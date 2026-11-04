@@ -1,5 +1,8 @@
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <ctime>
+#include <initializer_list>
 #include <string>
 #include <vector>
 #include "../engine/Engine.h"
@@ -18,20 +21,32 @@ struct Ic { int cx, cy, x0, y0, x1, y1; };
 constexpr Ic kFood{ 160, 480, 22, 13, 136, 150 }, kWood{ 320, 480, 5, 5, 155, 148 }, kStone{ 480, 480, 5, 19, 155, 148 }, kCrown{ 800, 480, 7, 17, 151, 143 };
 
 struct Entry {
-    bool defense; bool good;          // good = the player came out on top
-    const char* title; const char* who; int trophies; int percent; int stars; int delta;
-    int troops[6]; int loot[4]; float fill[4]; const char* ago;
+    bool defense = false, good = false;
+    std::string title, who; int trophies = 0, percent = 0, stars = 0, delta = 0, hero = 3;
+    int troops[6] = {}; int loot[4] = {}; float fill[4] = {}; std::string ago;
 };
 
-// Sample records (the real game fills these from your fights).
-static const Entry kEntries[] = {
-    { true,  false, "Your defense lost!", "DiFF7Skyns",      3405, 100, 3, -65, { 3, 2, 2, 2, 7, 4 }, { 50001, 50001, 19247, 207 }, { 1.f, 1.f, 1.f, 1.f },          "15m33s ago" },
-    { true,  false, "Your defense lost!", "VagueCrib69147",   1623,  40, 1, -30, { 2, 2, 9, 5, 2, 3 }, { 29334, 29349, 8438, 117 },  { 0.6f, 0.45f, 0.35f, 0.5f },     "15h20m ago" },
-    { true,  true,  "Your defense held!", "ShadowKnight_88",  2210,  22, 0, +14, { 4, 1, 3, 0, 5, 2 }, { 6200, 4100, 900, 12 },     { 0.12f, 0.08f, 0.05f, 0.04f },  "1d 3h ago" },
-    { false, true,  "Victory!",           "Raider_Jax",       1980,  87, 2, +31, { 24, 16, 8, 4, 3, 1 }, { 18200, 15400, 6100, 64 }, { 0.5f, 0.45f, 0.5f, 0.3f },     "2h10m ago" },
-    { false, false, "Defeat!",            "IronFist_Lars",    2760,  31, 1, -22, { 24, 16, 8, 4, 3, 1 }, { 4100, 3900, 700, 5 },    { 0.1f, 0.1f, 0.08f, 0.02f },    "6h44m ago" },
-    { false, true,  "Victory!",           "NightOwl_77",      1544, 100, 3, +40, { 20, 12, 8, 4, 2, 1 }, { 31000, 29800, 9900, 150 }, { 0.8f, 0.8f, 0.9f, 0.7f },     "1d 8h ago" },
-};
+// Defense records need other players attacking you (online), so these three are sample data for now.
+static std::vector<Entry> SampleDefense() {
+    auto mk = [](bool good, const char* t, const char* who, int tr, int pc, int st, int dl, std::initializer_list<int> tp, std::initializer_list<int> lo, std::initializer_list<float> fl, const char* ago) {
+        Entry e; e.defense = true; e.good = good; e.title = t; e.who = who; e.trophies = tr; e.percent = pc; e.stars = st; e.delta = dl; e.ago = ago;
+        int i = 0; for (int v : tp) e.troops[i++] = v; i = 0; for (int v : lo) e.loot[i++] = v; i = 0; for (float v : fl) e.fill[i++] = v; return e; };
+    return {
+        mk(false, "Your defense lost!", "DiFF7Skyns",     3405, 100, 3, -65, { 3, 2, 2, 2, 7, 4 }, { 50001, 50001, 19247, 207 }, { 1.f, 1.f, 1.f, 1.f }, "15m33s ago"),
+        mk(false, "Your defense lost!", "VagueCrib69147", 1623,  40, 1, -30, { 2, 2, 9, 5, 2, 3 }, { 29334, 29349, 8438, 117 }, { 0.6f, 0.45f, 0.35f, 0.5f }, "15h20m ago"),
+        mk(true,  "Your defense held!", "ShadowKnight_88", 2210, 22, 0, +14, { 4, 1, 3, 0, 5, 2 }, { 6200, 4100, 900, 12 }, { 0.12f, 0.08f, 0.05f, 0.04f }, "1d 3h ago"),
+    };
+}
+
+static std::string Ago(long long when) {
+    long long d = std::max(0LL, (long long)std::time(nullptr) - when);
+    char b[32];
+    if (d < 60) std::snprintf(b, sizeof b, "%llds ago", d);
+    else if (d < 3600) std::snprintf(b, sizeof b, "%lldm%02llds ago", d / 60, d % 60);
+    else if (d < 86400) std::snprintf(b, sizeof b, "%lldh%02lldm ago", d / 3600, (d / 60) % 60);
+    else std::snprintf(b, sizeof b, "%lldd %lldh ago", d / 86400, (d / 3600) % 24);
+    return b;
+}
 
 class BattleLogScene final : public IScene {
 public:
@@ -50,7 +65,7 @@ public:
         }
         // action buttons on each row
         actHot_ = -1;
-        std::vector<int> rows = Rows();
+        std::vector<Entry> rows = Rows();
         for (int r = 0; r < (int)rows.size(); ++r)
             if (my_ > 170 && Hit(ActRect(r))) actHot_ = r;
         if (in.mouseReleased) {
@@ -59,9 +74,9 @@ public:
             if (closeHot_) { s_->changeScene(CreateHomeScene()); return; }
             for (int i = 0; i < 3; ++i) if (tabHot_[i]) { if (i == 2) Toast("Nothing here yet"); else { tab_ = i; scroll_ = 0; } return; }
             if (!wasDrag && actHot_ >= 0) {
-                const Entry& e = kEntries[rows[actHot_]];
-                if (e.defense) s_->changeScene(CreateHeroSelectScene());     // revenge
-                else Toast("Replay is not available in this build");
+                const Entry& e = rows[actHot_];
+                if (e.defense) s_->changeScene(CreateHeroSelectScene());     // revenge: pick a hero, then fight
+                else { Game().hero = e.hero; s_->changeScene(CreateVillageScene()); }   // replay: same hero, new battle
             }
         }
     }
@@ -78,9 +93,9 @@ public:
         p.Fill(150, 0, 980, kCanvasH, RGB(0.08f, 0.10f, 0.18f, 0.85f));
 
         // records
-        std::vector<int> rows = Rows();
-        if (rows.empty()) gfx::DrawTextCentered(p, 640, 360, 28, "No battles yet", RGB(1, 1, 1));
-        for (int r = 0; r < (int)rows.size(); ++r) DrawEntry(p, kEntries[rows[r]], RowY(r), r);
+        std::vector<Entry> rows = Rows();
+        if (rows.empty()) gfx::DrawTextCentered(p, 640, 360, 28, tab_ == 1 ? "No attacks yet - go fight!" : "No battles yet", RGB(1, 1, 1));
+        for (int r = 0; r < (int)rows.size(); ++r) DrawEntry(p, rows[r], RowY(r), r);
 
         // header strip + stone tabs (drawn on top so the list scrolls under them)
         p.Fill(150, 0, 980, 172, RGB(0.08f, 0.10f, 0.18f));
@@ -110,9 +125,18 @@ public:
 private:
     static constexpr float kRowH = 212.f;
     float RowY(int r) const { return 184.f + r * kRowH + scroll_; }
-    std::vector<int> Rows() const {
-        std::vector<int> v;
-        for (int i = 0; i < (int)(sizeof(kEntries) / sizeof(kEntries[0])); ++i) if (kEntries[i].defense == (tab_ == 0)) v.push_back(i);
+    std::vector<Entry> Rows() const {
+        if (tab_ == 0) return SampleDefense();
+        std::vector<Entry> v;
+        const auto& h = BattleHistory();
+        for (int i = (int)h.size() - 1; i >= 0; --i) {                 // newest first
+            const BattleRecord& r = h[i]; Entry e;
+            e.defense = false; e.good = r.win; e.title = r.win ? "Victory!" : "Defeat!"; e.who = r.who; e.trophies = r.trophies;
+            e.percent = r.percent; e.stars = r.stars; e.delta = r.delta; e.hero = r.hero; e.ago = Ago(r.when);
+            for (int k = 0; k < 6; ++k) e.troops[k] = r.troops[k];
+            for (int k = 0; k < 4; ++k) { e.loot[k] = r.loot[k]; e.fill[k] = r.fill[k]; }
+            v.push_back(e);
+        }
         return v;
     }
     float MaxScroll() const { return std::max(0.f, (float)Rows().size() * kRowH - (kCanvasH - 184.f) + 10.f); }
@@ -192,6 +216,35 @@ private:
 };
 
 } // namespace
+
+// ---- history, kept in battlelog.txt next to the game so it survives restarts
+static std::vector<BattleRecord>& Hist() { static std::vector<BattleRecord> v; return v; }
+static bool g_loaded = false;
+static const char* kLogFile = "battlelog.txt";
+static void LoadHist() {
+    if (g_loaded) return; g_loaded = true;
+    FILE* f = std::fopen(kLogFile, "r"); if (!f) return;
+    char who[64];
+    for (;;) {
+        BattleRecord r; int win;
+        int n = std::fscanf(f, "%d %d %d %d %d %d %lld %63s %d %d %d %d %d %d %d %d %d %d %f %f %f %f", &win, &r.percent, &r.stars, &r.delta, &r.trophies, &r.hero, &r.when, who,
+                            &r.troops[0], &r.troops[1], &r.troops[2], &r.troops[3], &r.troops[4], &r.troops[5], &r.loot[0], &r.loot[1], &r.loot[2], &r.loot[3],
+                            &r.fill[0], &r.fill[1], &r.fill[2], &r.fill[3]);
+        if (n != 22) break;
+        r.win = win != 0; r.who = who; Hist().push_back(r);
+    }
+    std::fclose(f);
+}
+static void SaveHist() {
+    FILE* f = std::fopen(kLogFile, "w"); if (!f) return;
+    for (const auto& r : Hist())
+        std::fprintf(f, "%d %d %d %d %d %d %lld %s %d %d %d %d %d %d %d %d %d %d %f %f %f %f\n", r.win ? 1 : 0, r.percent, r.stars, r.delta, r.trophies, r.hero, r.when, r.who.c_str(),
+                     r.troops[0], r.troops[1], r.troops[2], r.troops[3], r.troops[4], r.troops[5], r.loot[0], r.loot[1], r.loot[2], r.loot[3],
+                     r.fill[0], r.fill[1], r.fill[2], r.fill[3]);
+    std::fclose(f);
+}
+void RecordBattle(const BattleRecord& r) { LoadHist(); Hist().push_back(r); if (Hist().size() > 30) Hist().erase(Hist().begin()); SaveHist(); }
+const std::vector<BattleRecord>& BattleHistory() { LoadHist(); return Hist(); }
 
 std::unique_ptr<IScene> CreateBattleLogScene() { return std::make_unique<BattleLogScene>(); }
 

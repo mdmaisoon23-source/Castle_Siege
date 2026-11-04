@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <ctime>
 #include <cmath>
 #include <cstring>
 #include <functional>
@@ -314,7 +315,23 @@ private:
     unsigned rng_ = 1;
     float Rnd() { rng_ = rng_ * 1664525u + 1013904223u; return ((rng_ >> 8) & 0xFFFFFF) / 16777216.f; }
 
-    void Finish() { if (over_) return; over_ = true; endT_ = 0; }
+    void Finish() {
+        if (over_) return;
+        over_ = true; endT_ = 0;
+        BattleRecord r;                                        // save this fight to the Battle Log
+        static const char* names[] = { "Raider_Jax", "IronFist_Lars", "NightOwl_77", "DiFF7Skyns", "VagueCrib69147", "ShadowKnight_88", "Baron_Voss", "LadyMorgana" };
+        unsigned h = (unsigned)std::time(nullptr);
+        r.who = names[h % 8]; r.trophies = 1200 + (int)(h / 8 % 2400);
+        r.percent = (int)std::round(Pct() * 100.f); r.stars = Stars(); r.win = r.stars > 0;
+        r.delta = r.stars > 0 ? 10 * r.stars + 5 : -(15 + (int)(h % 11));
+        r.hero = Game().hero;
+        for (int i = 0; i < 6; ++i) r.troops[i] = St(i).count - counts_[i];
+        static const float opp[3] = { 46705, 121789, 56535 };
+        for (int i = 0; i < 3; ++i) { r.loot[i] = (int)(opp[i] * 0.45f * Pct()); r.fill[i] = Pct(); }
+        r.loot[3] = (int)(150 * Pct()); r.fill[3] = Pct();
+        r.when = (long long)std::time(nullptr);
+        RecordBattle(r);
+    }
 
     void Deploy(int type, float gx, float gy) {
         Unit u; u.type = type; u.x = gx + (Rnd() - 0.5f) * 0.3f; u.y = gy + (Rnd() - 0.5f) * 0.3f;

@@ -145,6 +145,15 @@ std::unique_ptr<IScene> CreateBattleLogScene();  // Defense / Attack record
 std::unique_ptr<IScene> CreateVillageScene();   // the attack / battle screen
 
 // Small shared game state (survives scene changes).
+struct BattleRecord {                           // one of YOUR attacks, saved to battlelog.txt
+    bool win = false; int percent = 0, stars = 0, delta = 0, trophies = 0, hero = 3;
+    int troops[6] = {}, loot[4] = {};
+    float fill[4] = {};
+    long long when = 0;                         // unix time
+    std::string who;
+};
+void RecordBattle(const BattleRecord& r);       // called by the battle when it ends
+const std::vector<BattleRecord>& BattleHistory();
 struct GameState { int hero = 3; };             // chosen hero index = civ*3+row; 3 = Britons I, -1 = none
 inline GameState& Game() { static GameState g; return g; }
 
