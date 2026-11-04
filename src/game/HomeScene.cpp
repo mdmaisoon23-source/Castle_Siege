@@ -77,11 +77,24 @@ public:
         armyR_ = { 24, 420, 78, 78 };
         backR_ = { 24, 96, 70, 70 };
         upgradeR_ = { 744, 636, 124, 52 };
+        logR_ = { 24, 200, 78, 78 };
+        moveR_ = { 24, 310, 78, 78 };
+        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_);
         attackHot_ = Hit(attackR_); builderHot_ = Hit(builderR_); armyHot_ = Hit(armyR_); backHot_ = Hit(backR_);
-        upgradeHot_ = sel_ >= 0 && Hit(upgradeR_);
+        upgradeHot_ = sel_ >= 0 && !moveMode_ && Hit(upgradeR_);
         hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
 
+        if (moveMode_) {
+            if (in.mousePressed && drag_ < 0 && hover_ >= 0) {         // pick up
+                drag_ = hover_; dragStartGx_ = cells_[drag_].gx; dragStartGy_ = cells_[drag_].gy; sel_ = -1;
+            }
+            if (drag_ >= 0) UpdateDrag();
+            if (in.mouseReleased && drag_ >= 0) { DropDrag(); return; }
+        }
         if (in.mouseReleased) {
+            if (logHot_) { s_->changeScene(CreateBattleLogScene()); return; }
+            if (moveHot_) { moveMode_ = !moveMode_; drag_ = -1; sel_ = -1; Toast(moveMode_ ? "Move mode: drag buildings and walls. Tap a wall to turn it." : "Layout saved"); return; }
+            if (moveMode_) return;
             if (attackHot_) s_->changeScene(CreateHeroSelectScene());
             else if (backHot_) s_->changeScene(CreateTitleScene());
             else if (builderHot_) Toast("Build menu - coming in the next page");
@@ -99,11 +112,17 @@ public:
 
         DrawGround(p);
 
+        int sgx = 0, sgy = 0; float sdepth = 0;
+        if (drag_ >= 0) {                                              // show the carried building on its target tile
+            Cell& c = cells_[drag_]; sgx = c.gx; sgy = c.gy; sdepth = c.depth;
+            c.gx = dragTx_; c.gy = dragTy_; c.depth = 1000.f;
+        }
         items_.clear();
         for (int i = 0; i < (int)cells_.size(); ++i) items_.push_back({ cells_[i].depth, [=, this, &p] { DrawCell(p, i); } });
         for (auto& d : decor_) { auto q = d; items_.push_back({ q.gx + q.gy + 0.5f, [=, this, &p] { DrawDecor(p, q); } }); }
         std::stable_sort(items_.begin(), items_.end(), [](const Item& a, const Item& b) { return a.depth < b.depth; });
         for (auto& it : items_) it.fn();
+        if (drag_ >= 0) { Cell& c = cells_[drag_]; c.gx = sgx; c.gy = sgy; c.depth = sdepth; }
 
         if (!atlasOk_) gfx::DrawTextCentered(p, 640, 330, 26, "Loading art... (put atlas_packed.png in assets/home/)", RGB(1, 1, 1));
         DrawHud(p);
@@ -202,6 +221,7 @@ private:
             if ((sx < 300 && sy < 300) || (sx > 960 && sy < 260)) continue;
             decor_.push_back({ (i % 3 == 0) ? FLOWER : TREE, gx, gy, (i % 3 == 0) ? 0.7f : 0.85f });
         }
+        LoadLayout();
         res_[0] = 42630; res_[1] = 46257; res_[2] = 16778;
         resMax_[0] = 150000; resMax_[1] = 150000; resMax_[2] = 67500;
         peace_ = 14 * 3600 + 38 * 60 + 25;
@@ -240,7 +260,15 @@ private:
         float bob = sel ? std::sin(t_ * 6.f) * 2.f : 0.f;
         // soft ground shadow
         p.Ellipse(f.x + 6, f.y + 6, w * 0.45f, w * 0.2f, RGB(0.05f, 0.2f, 0.05f, 0.28f), 14);
-        if (hot || sel) {   // footprint highlight
+        if (moveMode_ && i != drag_) {     // faint footprint outline on every movable piece
+            Vec2 a = p.S((float)c.gx, (float)c.gy), b = p.S(c.gx + (float)c.n, (float)c.gy), d = p.S(c.gx + (float)c.n, c.gy + (float)c.n), e = p.S((float)c.gx, c.gy + (float)c.n);
+            p.Quad(a, b, d, e, RGB(1.f, 1.f, 1.f, hot ? 0.28f : 0.10f));
+        }
+        if (i == drag_) {
+            Vec2 a = p.S((float)c.gx, (float)c.gy), b = p.S(c.gx + (float)c.n, (float)c.gy), d = p.S(c.gx + (float)c.n, c.gy + (float)c.n), e = p.S((float)c.gx, c.gy + (float)c.n);
+            p.Quad(a, b, d, e, dragOk_ ? RGB(0.3f, 1.f, 0.3f, 0.5f) : RGB(1.f, 0.25f, 0.2f, 0.5f));
+            bob = 6.f;
+        } else if (hot || sel) {   // footprint highlight
             Vec2 a = p.S((float)c.gx, (float)c.gy), b = p.S(c.gx + (float)c.n, (float)c.gy), d = p.S(c.gx + (float)c.n, c.gy + (float)c.n), e = p.S((float)c.gx, c.gy + (float)c.n);
             p.Quad(a, b, d, e, sel ? RGB(1.f, 0.9f, 0.3f, 0.45f) : RGB(1.f, 1.f, 1.f, 0.25f));
         }
@@ -260,6 +288,47 @@ private:
             DrawFoot(TREE, f.x, f.y, 4.f, w * 0.9f);
         } else if (d.sp == ROAD) DrawFoot(ROAD, f.x, f.y, kTH * 0.5f, w * 1.0f);
         else DrawFoot(d.sp, f.x, f.y, kTH * 0.3f, w);
+    }
+
+    // ------------------------------------------------------------------ move mode
+    bool Overlaps(int a, int ax, int ay, int b) const {
+        const Cell& o = cells_[b];
+        return b != a && ax < o.gx + o.n && ax + cells_[a].n > o.gx && ay < o.gy + o.n && ay + cells_[a].n > o.gy;
+    }
+    void UpdateDrag() {
+        const Cell& c = cells_[drag_];
+        float dx = (mx_ - kOX) / (kTW * 0.5f), dy = (my_ + kTH * 0.6f - kOY) / (kTH * 0.5f);   // grab point is on the building body
+        float gx = (dx + dy) * 0.5f, gy = (dy - dx) * 0.5f;
+        dragTx_ = std::clamp((int)std::lround(gx - c.n * 0.5f), 0, N - c.n);
+        dragTy_ = std::clamp((int)std::lround(gy - c.n * 0.5f), 0, N - c.n);
+        dragOk_ = true;
+        for (int i = 0; i < (int)cells_.size(); ++i) if (Overlaps(drag_, dragTx_, dragTy_, i)) { dragOk_ = false; break; }
+        dragSwap_ = -1;                                                  // 1x1 piece dropped on another 1x1 piece -> swap
+        if (!dragOk_ && c.n == 1) {
+            int hit = -1, cnt = 0;
+            for (int i = 0; i < (int)cells_.size(); ++i) if (Overlaps(drag_, dragTx_, dragTy_, i)) { hit = i; ++cnt; }
+            if (cnt == 1 && cells_[hit].n == 1) { dragSwap_ = hit; dragOk_ = true; }
+        }
+    }
+    void DropDrag() {
+        Cell& c = cells_[drag_];
+        if (dragTx_ == dragStartGx_ && dragTy_ == dragStartGy_) {
+            if (c.c == 'W' || c.c == 'G') { c.flip = !c.flip; Toast("Turned"); }     // a tap on a wall turns it
+        } else if (dragOk_) {
+            if (dragSwap_ >= 0) { cells_[dragSwap_].gx = dragStartGx_; cells_[dragSwap_].gy = dragStartGy_; cells_[dragSwap_].depth = dragStartGx_ + dragStartGy_ + cells_[dragSwap_].n; }
+            c.gx = dragTx_; c.gy = dragTy_; c.depth = c.gx + c.gy + c.n;
+            SaveLayout();
+        } else Toast("Can't place it there");
+        drag_ = -1; dragSwap_ = -1;
+    }
+    // layout survives leaving the screen (Attack / Log and back)
+    struct Saved { int gx, gy; bool flip; };
+    static std::vector<Saved>& SavedLayout() { static std::vector<Saved> v; return v; }
+    void SaveLayout() { auto& v = SavedLayout(); v.clear(); for (auto& c : cells_) v.push_back({ c.gx, c.gy, c.flip }); }
+    void LoadLayout() {
+        auto& v = SavedLayout();
+        if (v.size() != cells_.size()) return;
+        for (size_t i = 0; i < v.size(); ++i) { cells_[i].gx = v[i].gx; cells_[i].gy = v[i].gy; cells_[i].flip = v[i].flip; cells_[i].depth = v[i].gx + v[i].gy + cells_[i].n; }
     }
 
     // ------------------------------------------------------------------ picking
@@ -305,7 +374,7 @@ private:
     // ------------------------------------------------------------------ HUD
     bool Hit(const Rect& r) const { return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h; }
     bool OverUi() const {
-        return Hit(attackR_) || Hit(builderR_) || Hit(armyR_) || Hit(backR_) || (sel_ >= 0 && Hit({ 420, 606, 460, 100 })) || my_ < 82 || (mx_ > 960 && my_ < 190);
+        return Hit(attackR_) || Hit(builderR_) || Hit(armyR_) || Hit(backR_) || Hit(logR_) || Hit(moveR_) || (sel_ >= 0 && Hit({ 420, 606, 460, 100 })) || my_ < 82 || (mx_ > 960 && my_ < 190);
     }
     void Toast(const std::string& s) { toast_ = s; toastT_ = 2.2f; }
 
@@ -358,6 +427,19 @@ private:
         p.Quad({ bx, by - 9 }, { bx + 22, by - 9 }, { bx + 22, by + 9 }, { bx, by + 9 }, RGB(0.2f, 0.72f, 0.2f));
         StoneButton(p, armyR_, armyHot_);
         DrawIconSp(ARMY, armyR_.x + armyR_.w / 2, armyR_.y + armyR_.h / 2, 56);
+        // battle log (scroll icon) and move-mode (four arrows) buttons
+        StoneButton(p, logR_, logHot_);
+        { float lx = logR_.x + logR_.w / 2, ly = logR_.y + logR_.h / 2;
+          p.Fill(lx - 18, ly - 22, 36, 44, RGB(0.96f, 0.88f, 0.66f)); p.Fill(lx - 22, ly - 26, 44, 8, RGB(0.7f, 0.45f, 0.2f)); p.Fill(lx - 22, ly + 18, 44, 8, RGB(0.7f, 0.45f, 0.2f));
+          for (int i = 0; i < 3; ++i) p.Fill(lx - 12, ly - 10 + i * 10, 24, 3, RGB(0.45f, 0.3f, 0.15f));
+          gfx::DrawTextCentered(p, lx, logR_.y - 24, 18, "LOG", RGB(1, 1, 1)); }
+        StoneButton(p, moveR_, moveHot_ || moveMode_);
+        { float mx = moveR_.x + moveR_.w / 2, my = moveR_.y + moveR_.h / 2; Color ac = moveMode_ ? RGB(0.2f, 0.85f, 0.2f) : RGB(0.95f, 0.75f, 0.2f);
+          p.RotRect(mx, my, 6, 44, 0, ac); p.RotRect(mx, my, 44, 6, 0, ac);
+          p.Tri({ mx - 7, my - 22 }, { mx + 7, my - 22 }, { mx, my - 33 }, ac); p.Tri({ mx - 7, my + 22 }, { mx + 7, my + 22 }, { mx, my + 33 }, ac);
+          p.Tri({ mx - 22, my - 7 }, { mx - 22, my + 7 }, { mx - 33, my }, ac); p.Tri({ mx + 22, my - 7 }, { mx + 22, my + 7 }, { mx + 33, my }, ac);
+          gfx::DrawTextCentered(p, mx, moveR_.y - 24, 18, moveMode_ ? "DONE" : "MOVE", RGB(1, 1, 1)); }
+        if (moveMode_) gfx::DrawTextCentered(p, 600, 96, 22, "MOVE MODE - drag to rearrange", RGB(1.f, 0.95f, 0.55f));
         StoneButton(p, builderR_, builderHot_);
         DrawIconSp(BUILDER, builderR_.x + builderR_.w / 2, builderR_.y + builderR_.h / 2, 58);
 
@@ -390,6 +472,9 @@ private:
     std::vector<Cell> cells_; std::vector<Dec> decor_; std::vector<Item> items_;
     int sel_ = -1, hover_ = -1, farms_ = 0, lumber_ = 0, quarries_ = 0;
     float res_[3] = {}, resMax_[3] = {};
+    Rect logR_{}, moveR_{};
+    bool logHot_ = false, moveHot_ = false, moveMode_ = false, dragOk_ = false;
+    int drag_ = -1, dragSwap_ = -1, dragTx_ = 0, dragTy_ = 0, dragStartGx_ = 0, dragStartGy_ = 0;
     Rect attackR_{}, builderR_{}, armyR_{}, backR_{}, upgradeR_{};
     bool attackHot_ = false, builderHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false;
 };

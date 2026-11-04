@@ -1,0 +1,198 @@
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <vector>
+#include "../engine/Engine.h"
+#include "../engine/Gfx.h"
+
+namespace cs {
+namespace {
+
+using gfx::RGB;
+
+constexpr float kCanvasW = 1280.f, kCanvasH = 720.f;
+constexpr const char* kTroops = "ui/troops_packed.png";     // 7 cells of 128px
+constexpr const char* kAtlas  = "home/atlas_packed.png";     // 1280x640, 160px cells
+// atlas cells (cx, cy, x0, y0, x1, y1) for the little resource / trophy icons
+struct Ic { int cx, cy, x0, y0, x1, y1; };
+constexpr Ic kFood{ 160, 480, 22, 13, 136, 150 }, kWood{ 320, 480, 5, 5, 155, 148 }, kStone{ 480, 480, 5, 19, 155, 148 }, kCrown{ 800, 480, 7, 17, 151, 143 };
+
+struct Entry {
+    bool defense; bool good;          // good = the player came out on top
+    const char* title; const char* who; int trophies; int percent; int stars; int delta;
+    int troops[6]; int loot[4]; float fill[4]; const char* ago;
+};
+
+// Sample records (the real game fills these from your fights).
+static const Entry kEntries[] = {
+    { true,  false, "Your defense lost!", "DiFF7Skyns",      3405, 100, 3, -65, { 3, 2, 2, 2, 7, 4 }, { 50001, 50001, 19247, 207 }, { 1.f, 1.f, 1.f, 1.f },          "15m33s ago" },
+    { true,  false, "Your defense lost!", "VagueCrib69147",   1623,  40, 1, -30, { 2, 2, 9, 5, 2, 3 }, { 29334, 29349, 8438, 117 },  { 0.6f, 0.45f, 0.35f, 0.5f },     "15h20m ago" },
+    { true,  true,  "Your defense held!", "ShadowKnight_88",  2210,  22, 0, +14, { 4, 1, 3, 0, 5, 2 }, { 6200, 4100, 900, 12 },     { 0.12f, 0.08f, 0.05f, 0.04f },  "1d 3h ago" },
+    { false, true,  "Victory!",           "Raider_Jax",       1980,  87, 2, +31, { 24, 16, 8, 4, 3, 1 }, { 18200, 15400, 6100, 64 }, { 0.5f, 0.45f, 0.5f, 0.3f },     "2h10m ago" },
+    { false, false, "Defeat!",            "IronFist_Lars",    2760,  31, 1, -22, { 24, 16, 8, 4, 3, 1 }, { 4100, 3900, 700, 5 },    { 0.1f, 0.1f, 0.08f, 0.02f },    "6h44m ago" },
+    { false, true,  "Victory!",           "NightOwl_77",      1544, 100, 3, +40, { 20, 12, 8, 4, 2, 1 }, { 31000, 29800, 9900, 150 }, { 0.8f, 0.8f, 0.9f, 0.7f },     "1d 8h ago" },
+};
+
+class BattleLogScene final : public IScene {
+public:
+    void OnEnter(Services& s) override { s_ = &s; }
+
+    void Update(float dt, const InputState& in) override {
+        t_ += dt; toastT_ = std::max(0.f, toastT_ - dt);
+        mx_ = in.mouseX; my_ = in.mouseY;
+        tabHot_[0] = Hit(TabRect(0)); tabHot_[1] = Hit(TabRect(1)); tabHot_[2] = Hit(TabRect(2));
+        closeHot_ = Hit(CloseRect());
+        // drag to scroll the list
+        if (in.mousePressed && my_ > 170) { dragging_ = true; dragY_ = my_; dragMoved_ = 0; }
+        if (dragging_ && in.mouseDown) {
+            float d = my_ - dragY_; dragY_ = my_; dragMoved_ += std::fabs(d);
+            scroll_ = std::clamp(scroll_ + d, -MaxScroll(), 0.f);
+        }
+        // action buttons on each row
+        actHot_ = -1;
+        std::vector<int> rows = Rows();
+        for (int r = 0; r < (int)rows.size(); ++r)
+            if (my_ > 170 && Hit(ActRect(r))) actHot_ = r;
+        if (in.mouseReleased) {
+            bool wasDrag = dragging_ && dragMoved_ > 8.f;
+            dragging_ = false;
+            if (closeHot_) { s_->changeScene(CreateHomeScene()); return; }
+            for (int i = 0; i < 3; ++i) if (tabHot_[i]) { if (i == 2) Toast("Nothing here yet"); else { tab_ = i; scroll_ = 0; } return; }
+            if (!wasDrag && actHot_ >= 0) {
+                const Entry& e = kEntries[rows[actHot_]];
+                if (e.defense) s_->changeScene(CreateHeroSelectScene());     // revenge
+                else Toast("Replay is not available in this build");
+            }
+        }
+    }
+
+    void Render() override {
+        gfx::Painter p = gfx::MakePainter(*s_);
+        atlasOk_ = s_->assets->TextureSize(kAtlas).x > 0;  atlas_ = s_->assets->LoadTexture(kAtlas);
+        troopsOk_ = s_->assets->TextureSize(kTroops).x > 0; troops_ = s_->assets->LoadTexture(kTroops);
+
+        // dim starry backdrop
+        p.VGrad(0, 0, kCanvasW, kCanvasH, RGB(0.04f, 0.06f, 0.12f), RGB(0.10f, 0.14f, 0.24f));
+        for (int i = 0; i < 40; ++i)
+            p.Disc(gfx::Hash01(i * 3) * kCanvasW, gfx::Hash01(i * 3 + 1) * kCanvasH, 1.2f + 1.5f * gfx::Hash01(i), RGB(1, 1, 1, 0.25f));
+        p.Fill(150, 0, 980, kCanvasH, RGB(0.08f, 0.10f, 0.18f, 0.85f));
+
+        // records
+        std::vector<int> rows = Rows();
+        if (rows.empty()) gfx::DrawTextCentered(p, 640, 360, 28, "No battles yet", RGB(1, 1, 1));
+        for (int r = 0; r < (int)rows.size(); ++r) DrawEntry(p, kEntries[rows[r]], RowY(r), r);
+
+        // header strip + stone tabs (drawn on top so the list scrolls under them)
+        p.Fill(150, 0, 980, 172, RGB(0.08f, 0.10f, 0.18f));
+        static const char* names[3] = { "Defense Log", "Attack Log", "" };
+        for (int i = 0; i < 3; ++i) {
+            Rect r = TabRect(i); bool sel = (i == tab_);
+            float k = tabHot_[i] ? 1.04f : 1.f;
+            float w = r.w * k, h = r.h * k, x = r.x - (w - r.w) / 2, y = r.y - (h - r.h) / 2;
+            if (sel) p.Bevel(x - 7, y - 7, w + 14, h + 14, RGB(1.f, 0.72f, 0.12f));
+            p.Bevel(x, y, w, h, RGB(0.70f, 0.71f, 0.75f));
+            if (names[i][0]) gfx::DrawTextCentered(p, x + w / 2, y + h / 2 - 14, 26, names[i], RGB(1, 1, 1));
+            else { p.Line({ x + 40, y + 20 }, { x + w - 70, y + h - 24 }, 2, RGB(0.5f, 0.5f, 0.55f, 0.6f)); }
+        }
+        // close
+        Rect c = CloseRect(); float ck = closeHot_ ? 1.08f : 1.f;
+        p.Bevel(c.x - 6, c.y - 6, c.w + 12, c.h + 12, RGB(0.66f, 0.67f, 0.72f));
+        float cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+        p.RotRect(cx, cy, 14, 56 * ck, 0.785f, RGB(0.85f, 0.10f, 0.08f)); p.RotRect(cx, cy, 14, 56 * ck, -0.785f, RGB(0.85f, 0.10f, 0.08f));
+
+        if (toastT_ > 0) {
+            float a = std::min(1.f, toastT_), w = p.TextWidth(toast_, 24) + 40;
+            p.Fill(640 - w / 2, 640, w, 44, RGB(0.05f, 0.06f, 0.1f, 0.8f * a));
+            gfx::DrawTextCentered(p, 640, 648, 24, toast_, RGB(1, 0.95f, 0.75f, a));
+        }
+    }
+
+private:
+    static constexpr float kRowH = 212.f;
+    float RowY(int r) const { return 184.f + r * kRowH + scroll_; }
+    std::vector<int> Rows() const {
+        std::vector<int> v;
+        for (int i = 0; i < (int)(sizeof(kEntries) / sizeof(kEntries[0])); ++i) if (kEntries[i].defense == (tab_ == 0)) v.push_back(i);
+        return v;
+    }
+    float MaxScroll() const { return std::max(0.f, (float)Rows().size() * kRowH - (kCanvasH - 184.f) + 10.f); }
+    Rect TabRect(int i) const {
+        static const float xs[3] = { 200.f, 470.f, 740.f };
+        return { xs[i], 40.f, 250.f, 100.f };
+    }
+    Rect CloseRect() const { return { 1012.f, 44.f, 84.f, 92.f }; }
+    Rect ActRect(int r) const { return { 990.f, RowY(r) + 56, 108.f, 90.f }; }
+
+    bool Hit(const Rect& r) const { return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h; }
+    void Toast(const std::string& s) { toast_ = s; toastT_ = 2.2f; }
+
+    void Icon(const Ic& d, float cx, float cy, float size) {
+        if (!atlasOk_) return;
+        float bw = (float)(d.x1 - d.x0), bh = (float)(d.y1 - d.y0), k = size / std::max(bw, bh);
+        float x = cx - ((d.x0 + d.x1) * 0.5f) * k, y = cy - ((d.y0 + d.y1) * 0.5f) * k;
+        Rect uv{ d.cx / 1280.f, d.cy / 640.f, 160.f / 1280.f, 160.f / 640.f };
+        s_->render->DrawSprite(atlas_, { x, y, 160.f * k, 160.f * k }, uv, RGB(1, 1, 1));
+    }
+
+    void Bar(gfx::Painter& p, float x, float y, float w, float frac, Color a, Color b, const std::string& txt) {
+        p.Fill(x - 2, y - 2, w + 4, 30, RGB(0.18f, 0.12f, 0.08f));
+        p.Fill(x, y, w, 26, RGB(0.62f, 0.62f, 0.66f));
+        p.VGrad(x, y, w * std::clamp(frac, 0.f, 1.f), 26, a, b);
+        p.Fill(x, y, w, 8, RGB(1, 1, 1, 0.14f));
+        gfx::DrawText(p, x + 8, y + 3, 19, txt, RGB(1, 1, 1));
+    }
+
+    void DrawEntry(gfx::Painter& p, const Entry& e, float y, int row) {
+        if (y > kCanvasH || y + kRowH < 150) return;
+        const float x = 170.f, w = 940.f, h = kRowH - 10.f;
+        // card
+        p.Fill(x + 4, y + 6, w, h, RGB(0, 0, 0, 0.35f));
+        p.VGrad(x, y, w, h, RGB(0.97f, 0.97f, 0.98f), RGB(0.80f, 0.81f, 0.85f));
+        p.VGrad(x, y, 250, h, e.good ? RGB(0.62f, 0.86f, 0.55f, 0.55f) : RGB(1.f, 0.62f, 0.45f, 0.55f), RGB(1, 1, 1, 0.f));
+        // headline
+        gfx::DrawTextOutlined(p, x + 22, y + 14, 22, e.title, e.good ? RGB(0.55f, 0.95f, 0.35f) : RGB(1.f, 0.55f, 0.15f));
+        // percent + stars + trophy change
+        gfx::DrawTextOutlined(p, x + 50, y + 54, 56, std::to_string(e.percent) + "%", RGB(1, 1, 1));
+        for (int s = 0; s < 3; ++s) p.Star(x + 62 + s * 52.f, y + 134, 24, s < e.stars ? RGB(1.f, 0.82f, 0.12f) : RGB(0.75f, 0.75f, 0.78f));
+        Icon(kCrown, x + 56, y + 170, 36);
+        gfx::DrawTextOutlined(p, x + 84, y + 154, 32, (e.delta > 0 ? "+" : "") + std::to_string(e.delta), RGB(1, 1, 1));
+        // opponent (green platform badge + name) and trophies
+        p.Fill(x + 290, y + 12, 30, 30, RGB(0.10f, 0.55f, 0.18f)); p.Disc(x + 305, y + 27, 9, RGB(1, 1, 1, 0.9f));
+        gfx::DrawTextOutlined(p, x + 328, y + 14, 22, e.who, RGB(1, 1, 1));
+        std::string tr = gfx::FmtInt(e.trophies);
+        gfx::DrawTextOutlined(p, x + 668 - p.TextWidth(tr, 24), y + 12, 24, tr, RGB(1, 1, 1));
+        Icon(kCrown, x + 692, y + 28, 36);
+        // time
+        gfx::DrawTextOutlined(p, x + w - 22 - p.TextWidth(e.ago, 20), y + 14, 20, e.ago, RGB(1, 1, 1));
+        // troops used
+        for (int i = 0; i < 6; ++i) {
+            float cx = x + 322 + i * 66.f, cy = y + 84;
+            if (troopsOk_) s_->render->DrawSprite(troops_, { cx - 30, cy - 30, 60, 60 }, { i * 128.f / 896.f, 0.f, 128.f / 896.f, 1.f }, RGB(1, 1, 1));
+            gfx::DrawTextOutlined(p, cx + 10, cy - 38, 18, "x" + std::to_string(e.troops[i]), RGB(1, 1, 1));
+        }
+        // loot
+        Icon(kFood, x + 296, y + 134, 36);   Bar(p, x + 330, y + 120, 200, e.fill[0], RGB(0.92f, 0.22f, 0.20f), RGB(0.65f, 0.08f, 0.08f), gfx::FmtInt(e.loot[0]));
+        Icon(kWood, x + 580, y + 134, 36);   Bar(p, x + 610, y + 120, 200, e.fill[1], RGB(1.f, 0.66f, 0.15f), RGB(0.85f, 0.42f, 0.04f), gfx::FmtInt(e.loot[1]));
+        Icon(kStone, x + 296, y + 176, 36);  Bar(p, x + 330, y + 162, 200, e.fill[2], RGB(0.35f, 0.65f, 1.f), RGB(0.12f, 0.35f, 0.80f), gfx::FmtInt(e.loot[2]));
+        p.Quad({ x + 568, y + 164 }, { x + 592, y + 160 }, { x + 594, y + 190 }, { x + 570, y + 192 }, RGB(0.62f, 0.45f, 0.85f));
+        Bar(p, x + 610, y + 162, 200, e.fill[3], RGB(0.72f, 0.45f, 0.95f), RGB(0.42f, 0.22f, 0.68f), gfx::FmtInt(e.loot[3]));
+        // revenge / replay button
+        Rect a = ActRect(row); bool hot = (actHot_ == row);
+        float k = hot ? 1.07f : 1.f, bw = a.w * k, bh = a.h * k, bx = a.x - (bw - a.w) / 2, by = a.y - (bh - a.h) / 2;
+        p.Bevel(bx, by, bw, bh, hot ? RGB(0.80f, 0.82f, 0.87f) : RGB(0.68f, 0.70f, 0.76f));
+        gfx::DrawTextCentered(p, bx + bw / 2, by + bh / 2 - 12, 22, e.defense ? "Revenge" : "Replay", RGB(1, 0.9f, 0.4f));
+    }
+
+    Services* s_ = nullptr;
+    float t_ = 0, mx_ = 0, my_ = 0, toastT_ = 0, scroll_ = 0, dragY_ = 0, dragMoved_ = 0;
+    std::string toast_;
+    int tab_ = 0, actHot_ = -1;
+    bool tabHot_[3] = {}, closeHot_ = false, dragging_ = false, atlasOk_ = false, troopsOk_ = false;
+    TextureHandle atlas_ = 0, troops_ = 0;
+};
+
+} // namespace
+
+std::unique_ptr<IScene> CreateBattleLogScene() { return std::make_unique<BattleLogScene>(); }
+
+} // namespace cs
