@@ -7,6 +7,7 @@ set(COMMON_SRC
     src/engine/Application.cpp
     src/game/TitleScene.cpp
     src/game/LoadingScene.cpp
+    src/game/HomeScene.cpp
     src/game/VillageScene.cpp)
 
 if(APPLE OR (UNIX AND NOT APPLE))

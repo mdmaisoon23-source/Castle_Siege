@@ -45,6 +45,19 @@ TextureHandle AssetManager::LoadTexture(const std::string& rel) {
         if (!p) return;  // missing asset: keep placeholder
         Decoded d{rel, w, h, std::vector<uint8_t>(p, p + (size_t)w * h * 4)};
         stbi_image_free(p);
+        // "*_packed.png": top half = colour, bottom half = alpha (grey). Survives tools that drop PNG transparency.
+        if (rel.size() > 11 && rel.compare(rel.size() - 11, 11, "_packed.png") == 0 && (h % 2) == 0) {
+            int h2 = h / 2;
+            std::vector<uint8_t> out((size_t)w * h2 * 4);
+            for (int y = 0; y < h2; ++y)
+                for (int x = 0; x < w; ++x) {
+                    const uint8_t* c = &d.px[((size_t)y * w + x) * 4];
+                    const uint8_t* a = &d.px[((size_t)(y + h2) * w + x) * 4];
+                    uint8_t* o = &out[((size_t)y * w + x) * 4];
+                    o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = a[0];
+                }
+            d.px.swap(out); d.h = h2;
+        }
         std::lock_guard<std::mutex> l(m_);
         ready_.push_back(std::move(d));
     });

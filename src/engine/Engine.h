@@ -139,7 +139,8 @@ struct Services {
 
 std::unique_ptr<IScene> CreateTitleScene();
 std::unique_ptr<IScene> CreateLoadingScene();
-std::unique_ptr<IScene> CreateVillageScene();
+std::unique_ptr<IScene> CreateHomeScene();      // your castle (screen after Loading)
+std::unique_ptr<IScene> CreateVillageScene();   // the attack / battle screen
 
 // ---------------------------------------------------------------- Application
 class Application {

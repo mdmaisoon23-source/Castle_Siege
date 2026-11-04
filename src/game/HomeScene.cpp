@@ -1,0 +1,401 @@
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <functional>
+#include <string>
+#include <vector>
+#include "../engine/Engine.h"
+#include "../engine/Gfx.h"
+
+namespace cs {
+namespace {
+
+using gfx::RGB;
+using gfx::Mul;
+using gfx::Alpha;
+
+constexpr float kCanvasW = 1280.f, kCanvasH = 720.f;
+
+// ------------------------------------------------------------------ sprite atlas (assets/home/atlas.png, 1280x640, 160px cells)
+enum Sp { KEEP, BARRACKS, ARCHERY, STABLE, CHURCH, QUARRY, LUMBER, MILL, FARM, SILO, STORE, GUARD, TOWER, WALL, GATE, TREE, FLOWER, WELL,
+          CAMP, ROAD, BALLISTA, ATTACK, ARMY, BUILDER, BUILDING, FOOD, WOOD, STONE, GOLD, CROWN, HONOR, PEACE, kSpN };
+struct SpD { Sp id; int cx, cy, x0, y0, x1, y1; };       // cell origin in atlas + opaque bounding box inside the 160px cell
+static const SpD kSp[kSpN] = {
+    { KEEP, 0, 0, 10, 10, 155, 151 },
+    { BARRACKS, 160, 0, 11, 10, 155, 150 },
+    { ARCHERY, 320, 0, 4, 9, 156, 151 },
+    { STABLE, 480, 0, 12, 10, 157, 150 },
+    { CHURCH, 640, 0, 14, 13, 154, 146 },
+    { QUARRY, 800, 0, 8, 24, 155, 133 },
+    { LUMBER, 960, 0, 12, 12, 153, 146 },
+    { MILL, 1120, 0, 14, 25, 148, 132 },
+    { FARM, 0, 160, 13, 33, 150, 131 },
+    { SILO, 160, 160, 16, 23, 153, 132 },
+    { STORE, 320, 160, 23, 28, 154, 131 },
+    { GUARD, 480, 160, 23, 12, 153, 148 },
+    { TOWER, 640, 160, 42, 20, 153, 140 },
+    { WALL, 800, 160, 18, 4, 138, 156 },
+    { GATE, 960, 160, 18, 4, 143, 155 },
+    { TREE, 1120, 160, 21, 5, 151, 154 },
+    { FLOWER, 0, 320, 27, 31, 145, 131 },
+    { WELL, 160, 320, 12, 12, 156, 155 },
+    { CAMP, 320, 320, 13, 34, 155, 125 },
+    { ROAD, 480, 320, 23, 37, 142, 131 },
+    { BALLISTA, 640, 320, 39, 21, 153, 139 },
+    { ATTACK, 800, 320, 14, 22, 158, 157 },
+    { ARMY, 960, 320, 23, 2, 135, 156 },
+    { BUILDER, 1120, 320, 2, 6, 158, 158 },
+    { BUILDING, 0, 480, 3, 9, 157, 150 },
+    { FOOD, 160, 480, 22, 13, 136, 150 },
+    { WOOD, 320, 480, 5, 5, 155, 148 },
+    { STONE, 480, 480, 5, 19, 155, 148 },
+    { GOLD, 640, 480, 14, 10, 146, 152 },
+    { CROWN, 800, 480, 7, 17, 151, 143 },
+    { HONOR, 960, 480, 48, 18, 116, 141 },
+    { PEACE, 1120, 480, 4, 13, 156, 153 },
+};
+constexpr const char* kAtlas = "home/atlas_packed.png";
+constexpr float kAtlasW = 1280.f, kAtlasH = 640.f, kCell = 160.f;
+
+// Your castle (the next screen after Loading): walled base with real building art, resources and the Attack button.
+class HomeScene final : public IScene {
+public:
+    void OnEnter(Services& s) override { s_ = &s; Build(); }
+
+    void Update(float dt, const InputState& in) override {
+        t_ += dt;
+        peace_ = std::max(0.f, peace_ - dt);
+        toastT_ = std::max(0.f, toastT_ - dt);
+        mx_ = in.mouseX; my_ = in.mouseY;
+        // resources trickle in from farms / lumber yards / quarries
+        res_[0] = std::min(resMax_[0], res_[0] + dt * 5.f * farms_);
+        res_[1] = std::min(resMax_[1], res_[1] + dt * 4.f * lumber_);
+        res_[2] = std::min(resMax_[2], res_[2] + dt * 2.5f * quarries_);
+
+        attackR_ = { 24, 596, 108, 108 };
+        builderR_ = { 1160, 616, 86, 86 };
+        armyR_ = { 24, 420, 78, 78 };
+        backR_ = { 24, 96, 70, 70 };
+        upgradeR_ = { 744, 636, 124, 52 };
+        attackHot_ = Hit(attackR_); builderHot_ = Hit(builderR_); armyHot_ = Hit(armyR_); backHot_ = Hit(backR_);
+        upgradeHot_ = sel_ >= 0 && Hit(upgradeR_);
+        hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
+
+        if (in.mouseReleased) {
+            if (attackHot_) s_->changeScene(CreateVillageScene());
+            else if (backHot_) s_->changeScene(CreateTitleScene());
+            else if (builderHot_) Toast("Build menu - coming in the next page");
+            else if (armyHot_) Toast("Army camp - coming in the next page");
+            else if (upgradeHot_) Toast("Upgrades - coming in the next page");
+            else if (!OverUi()) sel_ = hover_;
+        }
+    }
+
+    void Render() override {
+        gfx::Painter p = gfx::MakePainter(*s_);
+        p.ox = kOX; p.oy = kOY; p.tw = kTW; p.th = kTH;
+        atlasOk_ = s_->assets->TextureSize(kAtlas).x > 0;
+        atlas_ = s_->assets->LoadTexture(kAtlas);
+
+        DrawGround(p);
+
+        items_.clear();
+        for (int i = 0; i < (int)cells_.size(); ++i) items_.push_back({ cells_[i].depth, [=, this, &p] { DrawCell(p, i); } });
+        for (auto& d : decor_) { auto q = d; items_.push_back({ q.gx + q.gy + 0.5f, [=, this, &p] { DrawDecor(p, q); } }); }
+        std::stable_sort(items_.begin(), items_.end(), [](const Item& a, const Item& b) { return a.depth < b.depth; });
+        for (auto& it : items_) it.fn();
+
+        if (!atlasOk_) gfx::DrawTextCentered(p, 640, 330, 26, "Loading art... (put atlas_packed.png in assets/home/)", RGB(1, 1, 1));
+        DrawHud(p);
+        DrawInfo(p);
+        if (toastT_ > 0) {
+            float a = std::min(1.f, toastT_);
+            float w = p.TextWidth(toast_, 24) + 40;
+            p.Fill(640 - w / 2, 150, w, 44, RGB(0.05f, 0.06f, 0.1f, 0.75f * a));
+            gfx::DrawTextCentered(p, 640, 158, 24, toast_, RGB(1, 0.95f, 0.75f, a));
+        }
+    }
+
+private:
+    struct Item { float depth; std::function<void()> fn; };
+    struct Cell { char c; int gx, gy, n; Sp sp; float mult; bool flip; int level; float depth; float vs = 1.f; };
+    struct Dec { Sp sp; float gx, gy, w; };
+
+    // ------------------------------------------------------------------ layout
+    static constexpr int   N = 8;
+    static constexpr float kTW = 98.f, kTH = 67.f, kOX = 640.f, kOY = 128.f;
+    // W wall  G gate  T tower  K keep(2x2)  B barracks  A archery  S stable  C church  Q quarry  L lumber  M mill
+    // F farm  O silo  H store house  U guard house  Y well   . open ground
+    static const char* const* Layout() {
+        static const char* rows[N] = {
+            "TWWWWGWT",
+            "WFFMLLOW",
+            "WSHKKBAW",
+            "WCYKKUQW",
+            "G......G",
+            "WFFMYUHW",
+            "WLLO.CBW",
+            "TWGWWWWT",
+        };
+        return rows;
+    }
+
+    static const char* NameOf(char c) {
+        switch (c) {
+        case 'K': return "Keep"; case 'B': return "Barracks"; case 'A': return "Archery Range"; case 'S': return "Stable";
+        case 'C': return "Church"; case 'Q': return "Quarry"; case 'L': return "Lumber Yard"; case 'M': return "Mill";
+        case 'F': return "Farm"; case 'O': return "Silo"; case 'H': return "Store House"; case 'U': return "Guard House";
+        case 'T': return "Archer Tower"; case 'Y': return "Well"; case 'W': return "Wall"; case 'G': return "Gate"; default: return "";
+        }
+    }
+
+    void Build() {
+        cells_.clear(); decor_.clear();
+        const char* const* L = Layout();
+        bool used[N][N] = {};
+        farms_ = lumber_ = quarries_ = 0;
+        for (int gy = 0; gy < N; ++gy)
+            for (int gx = 0; gx < N; ++gx) {
+                char c = L[gy][gx];
+                if (used[gy][gx]) continue;
+                Cell k{ c, gx, gy, 1, WALL, 1.f, false, 3 + (int)(gfx::Hash01(gx * 17 + gy * 5) * 7), gx + gy + 1.f };
+                bool edgeH = (gy == 0 || gy == N - 1);
+                switch (c) {
+                case 'W': k.sp = WALL; k.mult = 1.0f; k.vs = 0.5f; k.flip = !edgeH; break;
+                case 'G': k.sp = GATE; k.mult = 1.0f; k.vs = 0.66f; k.flip = !edgeH; break;
+                case 'T': k.sp = TOWER; k.mult = 0.95f; break;
+                case 'K': k.sp = KEEP; k.n = 2; k.mult = 1.1f; k.depth = gx + gy + 2.f; used[gy][gx + 1] = used[gy + 1][gx] = used[gy + 1][gx + 1] = true; break;
+                case 'B': k.sp = BARRACKS; k.mult = 1.35f; break;
+                case 'A': k.sp = ARCHERY; k.mult = 1.35f; break;
+                case 'S': k.sp = STABLE; k.mult = 1.35f; break;
+                case 'C': k.sp = CHURCH; k.mult = 1.5f; break;
+                case 'Q': k.sp = QUARRY; k.mult = 1.4f; ++quarries_; break;
+                case 'L': k.sp = LUMBER; k.mult = 1.35f; ++lumber_; break;
+                case 'M': k.sp = MILL; k.mult = 1.35f; break;
+                case 'F': k.sp = FARM; k.mult = 1.4f; ++farms_; break;
+                case 'O': k.sp = SILO; k.mult = 1.2f; break;
+                case 'H': k.sp = STORE; k.mult = 1.3f; break;
+                case 'U': k.sp = GUARD; k.mult = 1.2f; break;
+                case 'Y': k.sp = WELL; k.mult = 0.9f; break;
+                default: continue;
+                }
+                cells_.push_back(k);
+            }
+        // paving + planting on the open ground inside the walls
+        for (int gx = 1; gx <= 6; ++gx) decor_.push_back({ ROAD, gx + 0.5f, 4.5f, 1.0f });
+        decor_.push_back({ FLOWER, 4.5f, 6.5f, 0.8f });
+        decor_.push_back({ TREE, 2.5f, 3.5f, 0.9f });
+        // road tiles leading out of every gate
+        for (int k = 1; k <= 5; ++k) {
+            decor_.push_back({ ROAD, 5.5f, -k + 0.5f, 1.0f });
+            decor_.push_back({ ROAD, 2.5f, N - 1 + k + 0.5f, 1.0f });
+            decor_.push_back({ ROAD, -k + 0.5f, 4.5f, 1.0f });
+            decor_.push_back({ ROAD, N - 1 + k + 0.5f, 4.5f, 1.0f });
+        }
+        // trees and flowers on the open land
+        for (int i = 0; i < 300 && (int)decor_.size() < 120; ++i) {
+            float gx = -6.f + gfx::Hash01(i * 5 + 1) * 20.f, gy = -6.f + gfx::Hash01(i * 5 + 2) * 20.f;
+            if (gx > -1.0f && gx < N + 1.0f && gy > -1.0f && gy < N + 1.0f) continue;
+            if (std::fabs(gy - 4.5f) < 1.0f || std::fabs(gx - 5.5f) < 1.0f || std::fabs(gx - 2.5f) < 1.0f) continue;
+            float sx = kOX + (gx - gy) * kTW / 2, sy = kOY + (gx + gy) * kTH / 2;
+            if (sx < 20 || sx > kCanvasW - 20 || sy < 150 || sy > 690) continue;
+            if ((sx < 300 && sy < 300) || (sx > 960 && sy < 260)) continue;
+            decor_.push_back({ (i % 3 == 0) ? FLOWER : TREE, gx, gy, (i % 3 == 0) ? 0.7f : 0.85f });
+        }
+        res_[0] = 42630; res_[1] = 46257; res_[2] = 16778;
+        resMax_[0] = 150000; resMax_[1] = 150000; resMax_[2] = 67500;
+        peace_ = 14 * 3600 + 38 * 60 + 25;
+        sel_ = hover_ = -1;
+    }
+
+    // ------------------------------------------------------------------ sprite drawing
+    // Footprint-centred: (fx, fy) = centre of the footprint on screen, widthPx = on-screen width of the opaque art.
+    void DrawFoot(Sp id, float fx, float fy, float footHalfH, float widthPx, bool flip = false, Color tint = RGB(1, 1, 1), float vs = 1.f) {
+        if (!atlasOk_) return;
+        const SpD& d = kSp[id];
+        float k = widthPx / (float)(d.x1 - d.x0), cxm = (d.x0 + d.x1) * 0.5f;
+        float x = flip ? fx - (kCell - cxm) * k : fx - cxm * k;
+        float y = fy + footHalfH - d.y1 * k * vs;
+        Rect uv{ d.cx / kAtlasW, d.cy / kAtlasH, kCell / kAtlasW, kCell / kAtlasH };
+        if (flip) { uv.x += uv.w; uv.w = -uv.w; }
+        s_->render->DrawSprite(atlas_, { x, y, kCell * k, kCell * k * vs }, uv, tint);
+    }
+    // Icons: fit the opaque art into a `size` box centred on (cx, cy).
+    void DrawIconSp(Sp id, float cx, float cy, float size, Color tint = RGB(1, 1, 1)) {
+        if (!atlasOk_) return;
+        const SpD& d = kSp[id];
+        float bw = (float)(d.x1 - d.x0), bh = (float)(d.y1 - d.y0), k = size / std::max(bw, bh);
+        float x = cx - ((d.x0 + d.x1) * 0.5f) * k, y = cy - ((d.y0 + d.y1) * 0.5f) * k;
+        Rect uv{ d.cx / kAtlasW, d.cy / kAtlasH, kCell / kAtlasW, kCell / kAtlasH };
+        s_->render->DrawSprite(atlas_, { x, y, kCell * k, kCell * k }, uv, tint);
+    }
+
+    Vec2 FootCentre(const gfx::Painter& p, const Cell& c) const { return p.S(c.gx + c.n * 0.5f, c.gy + c.n * 0.5f); }
+
+    void DrawCell(gfx::Painter& p, int i) {
+        const Cell& c = cells_[i];
+        Vec2 f = FootCentre(p, c);
+        float w = c.n * kTW * c.mult;
+        bool hot = (i == hover_), sel = (i == sel_);
+        float bob = sel ? std::sin(t_ * 6.f) * 2.f : 0.f;
+        // soft ground shadow
+        p.Ellipse(f.x + 6, f.y + 6, w * 0.45f, w * 0.2f, RGB(0.05f, 0.2f, 0.05f, 0.28f), 14);
+        if (hot || sel) {   // footprint highlight
+            Vec2 a = p.S((float)c.gx, (float)c.gy), b = p.S(c.gx + (float)c.n, (float)c.gy), d = p.S(c.gx + (float)c.n, c.gy + (float)c.n), e = p.S((float)c.gx, c.gy + (float)c.n);
+            p.Quad(a, b, d, e, sel ? RGB(1.f, 0.9f, 0.3f, 0.45f) : RGB(1.f, 1.f, 1.f, 0.25f));
+        }
+        DrawFoot(c.sp, f.x, f.y - bob, c.n * kTH * 0.5f, w, c.flip, (hot && !sel) ? RGB(1.12f, 1.12f, 1.12f) : RGB(1, 1, 1), c.vs);
+        if (c.c == 'Q' || c.c == 'F' || c.c == 'L') {   // little "ready to collect" pulse
+            float a = 0.5f + 0.5f * std::sin(t_ * 3.f + c.gx);
+            Vec2 top = { f.x, f.y - kTH * 0.9f };
+            DrawIconSp(c.c == 'F' ? FOOD : (c.c == 'L' ? WOOD : STONE), top.x, top.y - 6 * a, 20.f, RGB(1, 1, 1, 0.55f + 0.45f * a));
+        }
+    }
+
+    void DrawDecor(gfx::Painter& p, const Dec& d) {
+        Vec2 f = p.S(d.gx, d.gy);
+        float w = kTW * d.w;
+        if (d.sp == TREE) {
+            p.Ellipse(f.x + 5, f.y + 4, w * 0.35f, w * 0.12f, RGB(0.05f, 0.2f, 0.05f, 0.3f), 10);
+            DrawFoot(TREE, f.x, f.y, 4.f, w * 0.9f);
+        } else if (d.sp == ROAD) DrawFoot(ROAD, f.x, f.y, kTH * 0.5f, w * 1.0f);
+        else DrawFoot(d.sp, f.x, f.y, kTH * 0.3f, w);
+    }
+
+    // ------------------------------------------------------------------ picking
+    Rect CellRect(const gfx::Painter& p, const Cell& c) const {
+        Vec2 f = FootCentre(p, c);
+        const SpD& d = kSp[c.sp];
+        float w = c.n * kTW * c.mult, k = w / (float)(d.x1 - d.x0);
+        float x = f.x - w / 2, yb = f.y + c.n * kTH * 0.5f;
+        return { x, yb - d.y1 * k * c.vs, w, (d.y1 - d.y0) * k * c.vs };
+    }
+    int PickBuilding(float mx, float my) {
+        gfx::Painter p{ s_->render, s_->assets->White() };
+        p.ox = kOX; p.oy = kOY; p.tw = kTW; p.th = kTH;
+        int best = -1; float bd = -1;
+        for (int i = 0; i < (int)cells_.size(); ++i) {
+            Rect r = CellRect(p, cells_[i]);
+            if (mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h && cells_[i].depth > bd) { bd = cells_[i].depth; best = i; }
+        }
+        return best;
+    }
+
+    // ------------------------------------------------------------------ ground
+    void DrawGround(gfx::Painter& p) {
+        p.VGrad(0, 0, kCanvasW, kCanvasH, RGB(0.40f, 0.70f, 0.24f), RGB(0.52f, 0.80f, 0.30f));
+        for (int i = 0; i < 260; ++i) {
+            float x = gfx::Hash01(i * 3) * kCanvasW, y = gfx::Hash01(i * 3 + 1) * kCanvasH;
+            float sway = std::sin(t_ * 1.6f + i) * 1.5f;
+            Color c = (i & 1) ? RGB(0.30f, 0.56f, 0.16f, 0.65f) : RGB(0.62f, 0.85f, 0.38f, 0.6f);
+            p.Tri({ x - 3, y }, { x + 3, y }, { x + sway, y - 7 }, c);
+        }
+        // castle courtyard
+        for (int gy = 0; gy < N; ++gy)
+            for (int gx = 0; gx < N; ++gx) {
+                Color col = ((gx + gy) & 1) ? RGB(0.46f, 0.74f, 0.27f) : RGB(0.42f, 0.70f, 0.24f);
+                p.Quad(p.S((float)gx, (float)gy), p.S(gx + 1.f, (float)gy), p.S(gx + 1.f, gy + 1.f), p.S((float)gx, gy + 1.f), col);
+            }
+        for (int i = 0; i < 3; ++i) {
+            float x = std::fmod(t_ * (12.f + i * 5.f) + i * 500.f, kCanvasW + 600.f) - 300.f;
+            p.Ellipse(x, 230.f + i * 170.f, 230, 64, RGB(0.05f, 0.18f, 0.05f, 0.09f), 16);
+        }
+    }
+
+    // ------------------------------------------------------------------ HUD
+    bool Hit(const Rect& r) const { return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h; }
+    bool OverUi() const {
+        return Hit(attackR_) || Hit(builderR_) || Hit(armyR_) || Hit(backR_) || (sel_ >= 0 && Hit({ 420, 606, 460, 100 })) || my_ < 82 || (mx_ > 960 && my_ < 190);
+    }
+    void Toast(const std::string& s) { toast_ = s; toastT_ = 2.2f; }
+
+    void StoneButton(gfx::Painter& p, const Rect& r, bool hot) {
+        float k = hot ? 1.07f : 1.0f;
+        float w = r.w * k, h = r.h * k, x = r.x - (w - r.w) / 2, y = r.y - (h - r.h) / 2;
+        p.Ellipse(x + w / 2 + 3, y + h + 1, w * 0.55f, 8, RGB(0, 0, 0, 0.3f), 14);
+        p.Bevel(x, y, w, h, hot ? RGB(0.78f, 0.80f, 0.85f) : RGB(0.64f, 0.66f, 0.72f));
+    }
+
+    std::string Money(float v) { return gfx::FmtInt((int)v); }
+
+    void DrawHud(gfx::Painter& p) {
+        // top-left: player + trophies
+        p.Fill(14, 12, 230, 56, RGB(0.05f, 0.07f, 0.12f, 0.45f));
+        gfx::DrawTextOutlined(p, 24, 16, 22, "Player_421722", RGB(1, 1, 1));
+        DrawIconSp(CROWN, 38, 52, 26);
+        gfx::DrawTextOutlined(p, 58, 40, 24, "102", RGB(1.f, 0.9f, 0.4f));
+
+        // top-centre: build capacity + peace treaty
+        DrawIconSp(BUILDING, 360, 34, 34);
+        gfx::DrawTextOutlined(p, 384, 12, 18, "Build Capacity", RGB(1, 1, 1));
+        gfx::DrawTextOutlined(p, 384, 36, 22, "1/4", RGB(1.f, 0.95f, 0.6f));
+        DrawIconSp(PEACE, 770, 34, 36);
+        int sec = (int)peace_;
+        char buf[48]; std::snprintf(buf, sizeof buf, "%dh %02dm %02ds", sec / 3600, (sec / 60) % 60, sec % 60);
+        gfx::DrawTextOutlined(p, 796, 12, 18, "Peace Treaty", RGB(1, 1, 1));
+        gfx::DrawTextOutlined(p, 796, 36, 22, buf, RGB(1.f, 0.95f, 0.6f));
+
+        // top-right: resources
+        static const Sp ic[3] = { FOOD, WOOD, STONE };
+        for (int i = 0; i < 3; ++i) {
+            float y = 38.f + i * 54.f;
+            std::string mt = "Max: " + Money(resMax_[i]);
+            gfx::DrawTextOutlined(p, 980, y - 22, 15, mt, RGB(1, 1, 1));
+            p.Fill(978, y - 3, 244, 34, RGB(0.05f, 0.07f, 0.12f, 0.6f));
+            p.Fill(980, y, 240, 28, RGB(0.28f, 0.30f, 0.36f, 0.85f));
+            float f = std::clamp(res_[i] / resMax_[i], 0.f, 1.f);
+            p.VGrad(980, y, 240 * f, 28, i == 0 ? RGB(0.95f, 0.3f, 0.25f) : (i == 1 ? RGB(1.f, 0.72f, 0.22f) : RGB(0.4f, 0.65f, 1.f)),
+                    i == 0 ? RGB(0.7f, 0.1f, 0.1f) : (i == 1 ? RGB(0.85f, 0.45f, 0.06f) : RGB(0.15f, 0.38f, 0.82f)));
+            std::string v = Money(res_[i]);
+            gfx::DrawTextOutlined(p, 1212 - p.TextWidth(v, 22), y + 3, 22, v, RGB(1, 1, 1));
+            DrawIconSp(ic[i], 1246, y + 14, 46);
+        }
+
+        // buttons
+        StoneButton(p, backR_, backHot_);
+        float bx = backR_.x + backR_.w / 2, by = backR_.y + backR_.h / 2;
+        p.Tri({ bx - 24, by }, { bx + 2, by - 22 }, { bx + 2, by + 22 }, RGB(0.15f, 0.55f, 0.15f));
+        p.Quad({ bx, by - 9 }, { bx + 22, by - 9 }, { bx + 22, by + 9 }, { bx, by + 9 }, RGB(0.2f, 0.72f, 0.2f));
+        StoneButton(p, armyR_, armyHot_);
+        DrawIconSp(ARMY, armyR_.x + armyR_.w / 2, armyR_.y + armyR_.h / 2, 56);
+        StoneButton(p, builderR_, builderHot_);
+        DrawIconSp(BUILDER, builderR_.x + builderR_.w / 2, builderR_.y + builderR_.h / 2, 58);
+
+        // big Attack button
+        StoneButton(p, attackR_, attackHot_);
+        float pulse = 1.f + 0.04f * std::sin(t_ * 4.f);
+        DrawIconSp(ATTACK, attackR_.x + attackR_.w / 2, attackR_.y + attackR_.h / 2 - 4, 82 * pulse);
+        gfx::DrawTextCentered(p, attackR_.x + attackR_.w / 2, attackR_.y - 26, 20, "ATTACK", RGB(1, 1, 1));
+    }
+
+    void DrawInfo(gfx::Painter& p) {
+        if (sel_ < 0 || sel_ >= (int)cells_.size()) return;
+        const Cell& c = cells_[sel_];
+        p.Bevel(420, 614, 440, 92, RGB(0.55f, 0.50f, 0.42f));
+        gfx::DrawTextOutlined(p, 444, 626, 28, NameOf(c.c), RGB(1, 1, 1));
+        gfx::DrawTextOutlined(p, 444, 664, 22, "Level " + std::to_string(c.level), RGB(1.f, 0.9f, 0.5f));
+        float k = upgradeHot_ ? 1.06f : 1.f;
+        Rect r{ upgradeR_.x - upgradeR_.w * (k - 1) / 2, upgradeR_.y - upgradeR_.h * (k - 1) / 2, upgradeR_.w * k, upgradeR_.h * k };
+        p.Fill(r.x - 3, r.y - 3, r.w + 6, r.h + 6, RGB(0.08f, 0.1f, 0.08f));
+        p.Fill(r.x, r.y, r.w, r.h, RGB(0.18f, 0.5f, 0.18f));
+        p.Fill(r.x, r.y, r.w, r.h * 0.5f, RGB(0.28f, 0.68f, 0.26f));
+        gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 10, 24, "Upgrade", RGB(1, 1, 1));
+    }
+
+    Services* s_ = nullptr;
+    float t_ = 0, mx_ = 0, my_ = 0, peace_ = 0, toastT_ = 0;
+    std::string toast_;
+    bool atlasOk_ = false;
+    TextureHandle atlas_ = 0;
+    std::vector<Cell> cells_; std::vector<Dec> decor_; std::vector<Item> items_;
+    int sel_ = -1, hover_ = -1, farms_ = 0, lumber_ = 0, quarries_ = 0;
+    float res_[3] = {}, resMax_[3] = {};
+    Rect attackR_{}, builderR_{}, armyR_{}, backR_{}, upgradeR_{};
+    bool attackHot_ = false, builderHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false;
+};
+
+} // namespace
+
+std::unique_ptr<IScene> CreateHomeScene() { return std::make_unique<HomeScene>(); }
+
+} // namespace cs

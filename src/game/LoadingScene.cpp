@@ -18,7 +18,7 @@ public:
         // Phase 2: wait for real work here (network login, asset streaming). For now: minimum show time.
         if (!switched_ && t_ >= kMinSeconds) {
             switched_ = true;
-            s_->changeScene(CreateVillageScene());
+            s_->changeScene(CreateHomeScene());
         }
     }
 

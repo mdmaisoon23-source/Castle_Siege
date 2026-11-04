@@ -256,7 +256,7 @@ private:
             replayHot_ = Hit(replayRect_, in); homeHot_ = Hit(homeRect_, in);
             if (in.mouseReleased) {
                 if (replayHot_) { InitBattle(); return; }
-                if (homeHot_) { s_->changeScene(CreateTitleScene()); return; }
+                if (homeHot_) { s_->changeScene(CreateHomeScene()); return; }
             }
             return;
         }
@@ -272,7 +272,7 @@ private:
         if (!in.mouseDown) dragOK_ = false;
         if (in.mouseReleased) {
             if (closeHot_) {
-                if (!started_) s_->changeScene(CreateTitleScene());
+                if (!started_) s_->changeScene(CreateHomeScene());
                 else Finish();
             } else if (fastHot_) fast_ = !fast_;
         }
