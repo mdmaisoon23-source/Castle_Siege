@@ -140,7 +140,12 @@ struct Services {
 std::unique_ptr<IScene> CreateTitleScene();
 std::unique_ptr<IScene> CreateLoadingScene();
 std::unique_ptr<IScene> CreateHomeScene();      // your castle (screen after Loading)
+std::unique_ptr<IScene> CreateHeroSelectScene(); // "Select your heroes for battle!" (Home -> Attack)
 std::unique_ptr<IScene> CreateVillageScene();   // the attack / battle screen
+
+// Small shared game state (survives scene changes).
+struct GameState { int hero = 3; };             // chosen hero index = civ*3+row; 3 = Britons I, -1 = none
+inline GameState& Game() { static GameState g; return g; }
 
 // ---------------------------------------------------------------- Application
 class Application {

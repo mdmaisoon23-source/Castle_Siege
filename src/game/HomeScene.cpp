@@ -82,7 +82,7 @@ public:
         hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
 
         if (in.mouseReleased) {
-            if (attackHot_) s_->changeScene(CreateVillageScene());
+            if (attackHot_) s_->changeScene(CreateHeroSelectScene());
             else if (backHot_) s_->changeScene(CreateTitleScene());
             else if (builderHot_) Toast("Build menu - coming in the next page");
             else if (armyHot_) Toast("Army camp - coming in the next page");

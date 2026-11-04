@@ -80,13 +80,13 @@ private:
     struct UStat { const char* name; float hp, dmg, range, speed, cd; int count; bool hero, prefDef; };
     static const UStat& St(int t) {
         static const UStat s[kUT] = {
-            { "Swordsman", 70,  11, 0.9f, 1.7f, 0.80f, 24, false, false },
+            { "Infantry",  70,  11, 0.9f, 1.7f, 0.80f, 24, false, false },
             { "Archer",    40,   9, 3.4f, 1.6f, 0.90f, 16, false, false },
-            { "Knight",   160,  20, 0.9f, 2.8f, 0.90f,  8, false, false },
-            { "Giant",    700,  34, 0.9f, 1.0f, 1.20f,  4, false, true  },
+            { "Cavalry",  160,  20, 0.9f, 2.8f, 0.90f,  8, false, false },
+            { "Templar",  700,  34, 0.9f, 1.0f, 1.20f,  4, false, true  },
             { "Catapult", 160,  70, 6.0f, 0.8f, 2.60f,  3, false, false },
             { "King",    1100,  46, 1.0f, 1.8f, 0.70f,  1, true,  false },
-            { "Mage",     650,  60, 4.2f, 1.6f, 1.10f,  1, true,  false },
+            { "Sultan",    650,  60, 4.2f, 1.6f, 1.10f,  1, true,  false },
         };
         return s[t];
     }
@@ -1220,7 +1220,7 @@ private:
             float a0 = 2 * gfx::kPi * i / n, a1 = 2 * gfx::kPi * (i + 1) / n;
             p.Line({ mx_ + std::cos(a0) * 20 * pul, my_ + std::sin(a0) * 10 * pul }, { mx_ + std::cos(a1) * 20 * pul, my_ + std::sin(a1) * 10 * pul }, 2.2f, RGB(1, 1, 1, 0.85f));
         }
-        DrawUnitSprite(p, mx_, my_ + 3, sel_, 1.f, 0, false, 0, 0, 0.5f);
+        if (!TroopIcon(p, sel_, mx_, my_ - 26, 44.f, RGB(1, 1, 1, 0.85f))) DrawUnitSprite(p, mx_, my_ + 3, sel_, 1.f, 0, false, 0, 0, 0.5f);
     }
 
     // ============================================================ HUD
@@ -1367,6 +1367,27 @@ private:
         p.Bevel(x, y, w, h, hot ? RGB(0.78f, 0.80f, 0.85f) : RGB(0.64f, 0.66f, 0.72f));
     }
 
+    // Real troop / hero portraits from assets/ui/troops_packed.png (7 cells of 128px: troops then the 2 heroes).
+    bool TroopIcon(gfx::Painter& p, int type, float cx, float cy, float size, Color tint) {
+        (void)p;
+        if (type == kKing && Game().hero >= 0) {                 // the hero picked on the Hero Select page
+            const char* hr = "ui/heroes_packed.png";
+            TextureHandle ht = s_->assets->LoadTexture(hr);
+            if (s_->assets->TextureSize(hr).x > 0) {
+                int c = Game().hero / 3, r = Game().hero % 3;
+                Rect huv{ c * 128.f / 768.f, r * 128.f / 512.f, 128.f / 768.f, 128.f / 512.f };
+                s_->render->DrawSprite(ht, { cx - size / 2, cy - size / 2, size, size }, huv, tint);
+                return true;
+            }
+        }
+        const char* rel = "ui/troops_packed.png";
+        TextureHandle tex = s_->assets->LoadTexture(rel);
+        if (s_->assets->TextureSize(rel).x <= 0) return false;
+        Rect uv{ type * 128.f / 896.f, 0.f, 128.f / 896.f, 1.f };
+        s_->render->DrawSprite(tex, { cx - size / 2, cy - size / 2, size, size }, uv, tint);
+        return true;
+    }
+
     // ---- bottom deploy bar: 5 troop slots + 2 hero slots, counts update live
     void DrawTroopBar(gfx::Painter& p) {
         p.Fill(240, 606, 800, 114, RGB(0.04f, 0.04f, 0.07f, 0.55f));
@@ -1391,7 +1412,9 @@ private:
             p.Bevel(r.x, y, r.w, r.h, base);
             p.VGrad(r.x + 6, y + 6, r.w - 12, 56, hero ? RGB(0.45f, 0.30f, 0.62f) : RGB(0.42f, 0.62f, 0.86f),
                     hero ? RGB(0.22f, 0.14f, 0.36f) : RGB(0.22f, 0.36f, 0.58f));
-            DrawUnitSprite(p, r.x + r.w / 2, y + 60, i, IconMul(i), t_ * 5.f + i, false, (heroAlive && hu->rage > 0) ? 1.f : 0.f, 0, (avail || (deployed && heroAlive)) ? 1.f : 0.35f);
+            bool lit = (avail || (deployed && heroAlive));
+            if (!TroopIcon(p, i, r.x + r.w / 2, y + 40, 74.f, lit ? RGB(1, 1, 1) : RGB(0.45f, 0.45f, 0.5f)))
+                DrawUnitSprite(p, r.x + r.w / 2, y + 60, i, IconMul(i), t_ * 5.f + i, false, (heroAlive && hu->rage > 0) ? 1.f : 0.f, 0, lit ? 1.f : 0.35f);
 
             // count / status pill
             p.Fill(r.x + 8, y + r.h - 29, r.w - 16, 22, RGB(0.04f, 0.04f, 0.08f, 0.8f));
