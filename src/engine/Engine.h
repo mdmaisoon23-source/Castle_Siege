@@ -86,6 +86,9 @@ public:
     virtual void LoadBankAsync(const std::string& file) = 0;
     virtual bool IsBankLoaded(const std::string& file) = 0;
     virtual void PlayEvent(const std::string& path) = 0;
+    // Background music from assets/audio/music/*.mp3: plays the names in order; the whole list repeats if loop.
+    virtual void PlayMusic(const std::vector<std::string>& playlist, bool loop) { (void)playlist; (void)loop; }
+    virtual void StopMusic() {}
     virtual void Update() = 0;
     virtual void Shutdown() = 0;
 };
@@ -154,6 +157,10 @@ struct BattleRecord {                           // one of YOUR attacks, saved to
 };
 void RecordBattle(const BattleRecord& r);       // called by the battle when it ends
 const std::vector<BattleRecord>& BattleHistory();
+inline const char* CivName(int hero) {         // civilisation of a hero index (matches the soundtrack names)
+    static const char* n[6] = { "Teutonic Order", "Britons", "Byzantines", "Franks", "Kievan Rus", "Saracens" };
+    return n[(hero < 0 ? 3 : hero / 3) % 6];
+}
 struct GameState { int hero = 3; };             // chosen hero index = civ*3+row; 3 = Britons I, -1 = none
 inline GameState& Game() { static GameState g; return g; }
 

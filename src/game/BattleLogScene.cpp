@@ -50,7 +50,7 @@ static std::string Ago(long long when) {
 
 class BattleLogScene final : public IScene {
 public:
-    void OnEnter(Services& s) override { s_ = &s; }
+    void OnEnter(Services& s) override { s_ = &s; s.audio->PlayMusic({ "Battle Chests", std::string(CivName(Game().hero)) + " - Keep" }, true); }
 
     void Update(float dt, const InputState& in) override {
         t_ += dt; toastT_ = std::max(0.f, toastT_ - dt);

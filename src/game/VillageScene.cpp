@@ -24,7 +24,7 @@ constexpr float kPiHalf = 1.5707963f;
 // All art is original and procedural. Replace with sprites later; the game logic stays the same.
 class VillageScene final : public IScene {
 public:
-    void OnEnter(Services& s) override { s_ = &s; InitBattle(); }
+    void OnEnter(Services& s) override { s_ = &s; InitBattle(); s.audio->PlayMusic({ std::string(CivName(Game().hero)) + " - Attack" }, true); }
 
     void Update(float dt, const InputState& in) override {
         mx_ = in.mouseX; my_ = in.mouseY;
@@ -331,6 +331,7 @@ private:
         r.loot[3] = (int)(150 * Pct()); r.fill[3] = Pct();
         r.when = (long long)std::time(nullptr);
         RecordBattle(r);
+        s_->audio->PlayMusic({ r.win ? "Victory" : "Defeat" }, false);   // result jingle
     }
 
     void Deploy(int type, float gx, float gy) {

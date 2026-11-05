@@ -15,7 +15,10 @@ std::unique_ptr<IRenderDevice> CreateRenderDeviceGL();
 #else
 #define CS_CREATE_RENDER() CreateRenderDeviceD3D11()
 #endif
-#ifdef CS_NULL_AUDIO
+#if defined(CS_MAC_AUDIO)
+std::unique_ptr<IAudio> CreateMacAudio();
+#define CS_CREATE_AUDIO() CreateMacAudio()
+#elif defined(CS_NULL_AUDIO)
 std::unique_ptr<IAudio> CreateNullAudio();
 #define CS_CREATE_AUDIO() CreateNullAudio()
 #else

@@ -60,7 +60,11 @@ constexpr float kAtlasW = 1280.f, kAtlasH = 640.f, kCell = 160.f;
 // Your castle (the next screen after Loading): walled base with real building art, resources and the Attack button.
 class HomeScene final : public IScene {
 public:
-    void OnEnter(Services& s) override { s_ = &s; Build(); }
+    void OnEnter(Services& s) override {
+        s_ = &s; Build();
+        std::string civ = CivName(Game().hero);
+        s.audio->PlayMusic({ civ + " - Build 1", civ + " - Build 2" }, true);
+    }
 
     void Update(float dt, const InputState& in) override {
         t_ += dt;

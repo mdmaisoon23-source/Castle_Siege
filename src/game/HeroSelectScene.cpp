@@ -18,7 +18,7 @@ constexpr const char* kHeroes = "ui/heroes_packed.png";       // 6 columns x 4 r
 // "Select your heroes for battle!" - the page between Home (Attack) and the battle.
 class HeroSelectScene final : public IScene {
 public:
-    void OnEnter(Services& s) override { s_ = &s; t_ = 0; }
+    void OnEnter(Services& s) override { s_ = &s; t_ = 0; s.audio->PlayMusic({ std::string(CivName(Game().hero)) + " - Keep" }, true); }
 
     void Update(float dt, const InputState& in) override {
         t_ += dt;

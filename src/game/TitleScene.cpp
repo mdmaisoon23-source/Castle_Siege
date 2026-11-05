@@ -13,6 +13,7 @@ public:
     void OnEnter(Services& s) override {
         s_ = &s;
         s.audio->LoadBankAsync("Title.bank");
+        s.audio->PlayMusic({ "Britons - Intro", "Britons - Keep" }, true);
     }
 
     void Update(float dt, const InputState& in) override {

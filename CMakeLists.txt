@@ -12,7 +12,19 @@ set(COMMON_SRC
     src/game/BattleLogScene.cpp
     src/game/VillageScene.cpp)
 
-if(APPLE OR (UNIX AND NOT APPLE))
+if(APPLE)
+    # ---------------- macOS: SDL2 + OpenGL + AVFoundation music ----------------
+    enable_language(OBJCXX)
+    find_package(SDL2 REQUIRED)
+    add_executable(CastleSiege ${COMMON_SRC}
+        src/platform/main_sdl.cpp
+        src/engine/RenderDevice_GL.cpp
+        src/engine/Audio_Mac.mm)
+    set_source_files_properties(src/engine/Audio_Mac.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+    target_compile_definitions(CastleSiege PRIVATE CS_USE_GL CS_MAC_AUDIO)
+    target_include_directories(CastleSiege PRIVATE src/engine third_party/stb ${SDL2_INCLUDE_DIRS})
+    target_link_libraries(CastleSiege PRIVATE ${SDL2_LIBRARIES} "-framework OpenGL" "-framework AVFoundation" "-framework Foundation")
+elseif(UNIX)
     # ---------------- macOS / Linux dev build: SDL2 + OpenGL + silent audio ----------------
     find_package(SDL2 REQUIRED)
     add_executable(CastleSiege ${COMMON_SRC}
