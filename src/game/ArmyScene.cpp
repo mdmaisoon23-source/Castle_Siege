@@ -1,0 +1,289 @@
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <vector>
+#include "../engine/Engine.h"
+#include "../engine/Gfx.h"
+#include "../engine/Save.h"
+#include "ArmyData.h"
+
+namespace cs {
+namespace {
+
+using gfx::RGB;
+using gfx::Mul;
+using gfx::Alpha;
+
+constexpr float kCanvasW = 1280.f, kCanvasH = 720.f;
+constexpr int kCampCapacity = 50; // ESTIMATE
+constexpr int kTroopN = kTroopCount;
+constexpr const char* kTroopAtlas = "ui/troops_packed.png";
+constexpr float kTroopAtlasW = 896.f;
+
+class ArmyScene final : public IScene {
+public:
+    void OnEnter(Services& s) override {
+        s_ = &s;
+        t_ = 0.f;
+        toastT_ = 0.f;
+        s.audio->PlayMusic({ std::string(CivName(Game().hero)) + " - Build 1" }, true);
+        troopTex_ = s.assets->LoadTexture(kTroopAtlas);
+        SaveData save;
+        if (LoadGame(save) && save.exists) {
+            for (int i = 0; i < 3; ++i) res_[i] = save.resources[i];
+            for (int i = 0; i < kSaveTroopTypes; ++i) army_[i] = save.army[i];
+            training_ = save.training;
+        } else {
+            for (int i = 0; i < 3; ++i) res_[i] = 1000.f;
+            for (int i = 0; i < kSaveTroopTypes; ++i) army_[i] = 0;
+            training_.clear();
+        }
+    }
+
+    void Update(float dt, const InputState& in) override {
+        t_ += dt;
+        toastT_ = std::max(0.f, toastT_ - dt);
+        mx_ = in.mouseX;
+        my_ = in.mouseY;
+        backHot_ = Hit(backR_);
+        for (int i = 0; i < kTroopN; ++i) trainHot_[i] = Hit(TrainRect(i));
+
+        if (!training_.empty()) training_.front().remaining -= dt;
+        bool done = false;
+        while (!training_.empty() && training_.front().remaining <= 0.f) {
+            int tr = training_.front().troop;
+            if (tr >= 0 && tr < kSaveTroopTypes) ++army_[tr];
+            training_.erase(training_.begin());
+            done = true;
+        }
+        if (done) Persist();
+
+        if (!in.mouseReleased) return;
+        if (backHot_) {
+            Persist();
+            s_->changeScene(CreateHomeScene());
+            return;
+        }
+        for (int i = 0; i < kTroopN; ++i)
+            if (trainHot_[i]) {
+                TryTrain(i);
+                return;
+            }
+    }
+
+    void Render() override {
+        gfx::Painter p = gfx::MakePainter(*s_);
+        troopOk_ = s_->assets->TextureSize(kTroopAtlas).x > 0;
+        DrawGround(p);
+        DrawTop(p);
+        DrawCapacity(p);
+        DrawList(p);
+        DrawQueue(p);
+        if (toastT_ > 0) {
+            float a = std::min(1.f, toastT_);
+            float w = p.TextWidth(toast_, 22) + 40;
+            p.Fill(640 - w / 2, 682, w, 34, RGB(0.05f, 0.06f, 0.1f, 0.75f * a));
+            gfx::DrawTextCentered(p, 640, 688, 22, toast_, RGB(1.f, 0.95f, 0.75f, a));
+        }
+    }
+
+    void OnExit() override { Persist(); }
+
+private:
+    static Rect RowRect(int i) { return Rect{ 32.f, 166.f + i * 68.f, 824.f, 62.f }; }
+    static Rect TrainRect(int i) { return Rect{ 736.f, 166.f + i * 68.f + 11.f, 110.f, 40.f }; }
+
+    bool Hit(const Rect& r) const {
+        return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h;
+    }
+    void Toast(const std::string& s) { toast_ = s; toastT_ = 2.2f; }
+
+    static std::string CostStr(const TroopDef& d) {
+        std::string s;
+        auto add = [&](int v, char c) {
+            if (v <= 0) return;
+            if (!s.empty()) s += ' ';
+            s += std::to_string(v);
+            s += c;
+        };
+        add(d.costFood, 'F');
+        add(d.costWood, 'W');
+        add(d.costStone, 'S');
+        return s.empty() ? std::string("-") : s;
+    }
+
+    int UsedHousing() const {
+        int used = 0;
+        for (int i = 0; i < kSaveTroopTypes; ++i) used += army_[i] * kTroops[i].housing;
+        for (const auto& q : training_)
+            if (q.troop >= 0 && q.troop < kSaveTroopTypes) used += kTroops[q.troop].housing;
+        return used;
+    }
+
+    bool CanTrain(int i) const {
+        const TroopDef& d = kTroops[i];
+        return res_[0] >= d.costFood && res_[1] >= d.costWood && res_[2] >= d.costStone &&
+               UsedHousing() + d.housing <= kCampCapacity;
+    }
+
+    void TryTrain(int i) {
+        const TroopDef& d = kTroops[i];
+        if (res_[0] < d.costFood || res_[1] < d.costWood || res_[2] < d.costStone) {
+            Toast("Not enough resources");
+            return;
+        }
+        if (UsedHousing() + d.housing > kCampCapacity) {
+            Toast("Camp full");
+            return;
+        }
+        res_[0] -= d.costFood;
+        res_[1] -= d.costWood;
+        res_[2] -= d.costStone;
+        training_.push_back({ i, (float)d.trainSeconds, (float)d.trainSeconds });
+        Persist();
+        Toast(std::string("Training ") + d.name);
+    }
+
+    void Persist() {
+        SaveData save;
+        LoadGame(save);
+        save.exists = true;
+        for (int i = 0; i < 3; ++i) save.resources[i] = res_[i];
+        for (int i = 0; i < kSaveTroopTypes; ++i) save.army[i] = army_[i];
+        save.training = training_;
+        SaveGame(save);
+    }
+
+    void DrawGround(gfx::Painter& p) {
+        p.VGrad(0, 0, kCanvasW, kCanvasH, RGB(0.40f, 0.70f, 0.24f), RGB(0.52f, 0.80f, 0.30f));
+        for (int i = 0; i < 220; ++i) {
+            float x = gfx::Hash01(i * 3) * kCanvasW, y = gfx::Hash01(i * 3 + 1) * kCanvasH;
+            float sway = std::sin(t_ * 1.6f + i) * 1.5f;
+            Color c = (i & 1) ? RGB(0.30f, 0.56f, 0.16f, 0.65f) : RGB(0.62f, 0.85f, 0.38f, 0.6f);
+            p.Tri({ x - 3, y }, { x + 3, y }, { x + sway, y - 7 }, c);
+        }
+        for (int i = 0; i < 3; ++i) {
+            float x = std::fmod(t_ * (12.f + i * 5.f) + i * 500.f, kCanvasW + 600.f) - 300.f;
+            p.Ellipse(x, 230.f + i * 170.f, 230, 64, RGB(0.05f, 0.18f, 0.05f, 0.09f), 16);
+        }
+    }
+
+    void StoneButton(gfx::Painter& p, const Rect& r, bool hot) {
+        float k = hot ? 1.07f : 1.0f;
+        float w = r.w * k, h = r.h * k, x = r.x - (w - r.w) / 2, y = r.y - (h - r.h) / 2;
+        p.Ellipse(x + w / 2 + 3, y + h + 1, w * 0.55f, 8, RGB(0, 0, 0, 0.3f), 14);
+        p.Bevel(x, y, w, h, hot ? RGB(0.78f, 0.80f, 0.85f) : RGB(0.64f, 0.66f, 0.72f));
+    }
+
+    void DrawPortrait(gfx::Painter& p, int i, float cx, float cy, float size) {
+        if (!troopOk_) {
+            p.Fill(cx - size / 2, cy - size / 2, size, size, RGB(0.45f, 0.38f, 0.28f));
+            return;
+        }
+        Rect uv{ i * 128.f / kTroopAtlasW, 0.f, 128.f / kTroopAtlasW, 0.5f };
+        s_->render->DrawSprite(troopTex_, { cx - size / 2, cy - size / 2, size, size }, uv, RGB(1, 1, 1));
+    }
+
+    void TrainButton(gfx::Painter& p, const Rect& r, bool enabled, bool hot) {
+        Color base = enabled ? RGB(0.30f, 0.62f, 0.30f) : RGB(0.45f, 0.47f, 0.50f);
+        float k = hot ? 1.05f : 1.f;
+        float w = r.w * k, h = r.h * k, x = r.x - (w - r.w) / 2, y = r.y - (h - r.h) / 2;
+        p.Ellipse(x + w / 2 + 3, y + h + 1, w * 0.55f, 6, RGB(0, 0, 0, 0.3f), 14);
+        p.Bevel(x, y, w, h, base);
+        gfx::DrawTextCentered(p, x + w / 2, y + h / 2 - 13, 20, "TRAIN", RGB(1, 1, 1));
+    }
+
+    void DrawTop(gfx::Painter& p) {
+        p.Fill(0, 0, kCanvasW, 86, RGB(0.05f, 0.07f, 0.10f, 0.35f));
+        StoneButton(p, backR_, backHot_);
+        float bx = backR_.x + backR_.w / 2, by = backR_.y + backR_.h / 2;
+        p.Tri({ bx - 24, by }, { bx + 2, by - 22 }, { bx + 2, by + 22 }, RGB(0.15f, 0.55f, 0.15f));
+        p.Quad({ bx, by - 9 }, { bx + 22, by - 9 }, { bx + 22, by + 9 }, { bx, by + 9 }, RGB(0.2f, 0.72f, 0.2f));
+        gfx::DrawTextCentered(p, 640, 22, 36, "ARMY CAMP", RGB(1, 1, 1));
+
+        static const char* nm[3] = { "Food", "Wood", "Stone" };
+        static const Color cc[3] = { RGB(0.95f, 0.3f, 0.25f), RGB(1.f, 0.72f, 0.22f), RGB(0.4f, 0.65f, 1.f) };
+        for (int i = 0; i < 3; ++i) {
+            float x = 844.f + i * 140.f;
+            p.Fill(x, 18, 132, 52, RGB(0.05f, 0.07f, 0.10f, 0.55f));
+            p.Diamond(x + 24, 44, 24, 24, cc[i]);
+            gfx::DrawText(p, x + 42, 23, 15, nm[i], RGB(1, 1, 1));
+            gfx::DrawText(p, x + 42, 40, 20, gfx::FmtInt((int)res_[i]), RGB(1.f, 0.95f, 0.7f));
+        }
+    }
+
+    void DrawCapacity(gfx::Painter& p) {
+        p.Bevel(24, 96, 840, 48, RGB(0.52f, 0.48f, 0.42f));
+        int used = UsedHousing();
+        gfx::DrawTextOutlined(p, 40, 106, 24, "Army " + std::to_string(used) + "/" + std::to_string(kCampCapacity), RGB(1, 1, 1));
+        Rect b{ 220, 108, 624, 24 };
+        p.Fill(b.x - 2, b.y - 2, b.w + 4, b.h + 4, RGB(0.08f, 0.09f, 0.11f));
+        p.Fill(b.x, b.y, b.w, b.h, RGB(0.22f, 0.24f, 0.28f));
+        float f = std::clamp(used / (float)kCampCapacity, 0.f, 1.f);
+        if (f > 0) p.VGrad(b.x, b.y, b.w * f, b.h, RGB(0.40f, 0.82f, 0.32f), RGB(0.16f, 0.55f, 0.18f));
+    }
+
+    void DrawList(gfx::Painter& p) {
+        p.Bevel(24, 156, 840, 520, RGB(0.52f, 0.48f, 0.42f));
+        for (int i = 0; i < kTroopN; ++i) {
+            Rect row = RowRect(i);
+            if (i & 1) p.Fill(row.x, row.y, row.w, row.h, RGB(0.06f, 0.07f, 0.09f, 0.30f));
+            else p.Fill(row.x, row.y, row.w, row.h, RGB(0.04f, 0.05f, 0.07f, 0.18f));
+            DrawPortrait(p, i, row.x + 36, row.y + 31, 56);
+            const TroopDef& d = kTroops[i];
+            gfx::DrawTextOutlined(p, row.x + 74, row.y + 8, 24, d.name, RGB(1, 1, 1));
+            gfx::DrawTextOutlined(p, row.x + 74, row.y + 35, 18, "x " + std::to_string(army_[i]), RGB(0.85f, 0.9f, 1.f));
+            gfx::DrawTextOutlined(p, row.x + 268, row.y + 20, 20, CostStr(d), RGB(1.f, 0.92f, 0.62f));
+            gfx::DrawTextOutlined(p, row.x + 492, row.y + 20, 20, std::to_string(d.trainSeconds) + "s", RGB(0.9f, 0.95f, 1.f));
+            gfx::DrawTextOutlined(p, row.x + 570, row.y + 20, 20, "+" + std::to_string(d.housing) + " space", RGB(0.8f, 0.9f, 0.8f));
+            TrainButton(p, TrainRect(i), CanTrain(i), trainHot_[i]);
+        }
+    }
+
+    void DrawQueue(gfx::Painter& p) {
+        p.Bevel(884, 156, 372, 520, RGB(0.52f, 0.48f, 0.42f));
+        gfx::DrawTextCentered(p, 1070, 170, 28, "TRAINING", RGB(1, 1, 1));
+        p.Fill(908, 206, 324, 2, RGB(0.1f, 0.1f, 0.12f, 0.5f));
+        if (training_.empty()) {
+            gfx::DrawTextCentered(p, 1070, 330, 30, "Idle", RGB(0.85f, 0.87f, 0.9f));
+            return;
+        }
+        const SavedTraining& a = training_.front();
+        int tr = std::clamp(a.troop, 0, kTroopN - 1);
+        DrawPortrait(p, tr, 936, 250, 56);
+        gfx::DrawTextOutlined(p, 976, 222, 24, kTroops[tr].name, RGB(1, 1, 1));
+        int sec = (int)std::ceil(std::max(0.f, a.remaining));
+        std::string secs = std::to_string(sec) + "s";
+        gfx::DrawTextOutlined(p, 1196 - p.TextWidth(secs, 24), 222, 24, secs, RGB(1.f, 0.9f, 0.5f));
+        Rect bar{ 908, 288, 324, 22 };
+        p.Fill(bar.x - 2, bar.y - 2, bar.w + 4, bar.h + 4, RGB(0.08f, 0.09f, 0.11f));
+        p.Fill(bar.x, bar.y, bar.w, bar.h, RGB(0.22f, 0.24f, 0.28f));
+        float f = a.total > 0.f ? std::clamp(a.remaining / a.total, 0.f, 1.f) : 0.f;
+        if (f > 0) p.VGrad(bar.x, bar.y, bar.w * f, bar.h, RGB(0.40f, 0.82f, 0.32f), RGB(0.16f, 0.55f, 0.18f));
+        gfx::DrawTextOutlined(p, 908, 326, 18, "NEXT", RGB(0.9f, 0.9f, 0.9f));
+        int shown = 0;
+        for (size_t j = 1; j < training_.size() && shown < 4; ++j, ++shown) {
+            int t2 = std::clamp(training_[j].troop, 0, kTroopN - 1);
+            float y = 356.f + shown * 44.f;
+            p.Fill(908, y - 4, 324, 36, RGB(0.05f, 0.06f, 0.08f, 0.25f));
+            gfx::DrawTextOutlined(p, 920, y, 20, std::to_string(shown + 1) + ". " + kTroops[t2].name, RGB(0.92f, 0.94f, 0.98f));
+        }
+    }
+
+    Services* s_ = nullptr;
+    float t_ = 0.f, mx_ = 0.f, my_ = 0.f, toastT_ = 0.f;
+    std::string toast_;
+    float res_[3] = {};
+    int army_[kSaveTroopTypes] = {};
+    std::vector<SavedTraining> training_;
+    TextureHandle troopTex_ = 0;
+    bool troopOk_ = false, backHot_ = false;
+    bool trainHot_[kTroopN] = {};
+    Rect backR_{ 24, 18, 70, 70 };
+};
+
+}
+
+std::unique_ptr<IScene> CreateArmyScene() { return std::make_unique<ArmyScene>(); }
+
+}

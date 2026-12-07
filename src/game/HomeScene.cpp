@@ -109,7 +109,7 @@ public:
             if (attackHot_) s_->changeScene(CreateHeroSelectScene());
             else if (backHot_) s_->changeScene(CreateTitleScene());
             else if (builderHot_) Toast("Build menu - coming in the next page");
-            else if (armyHot_) Toast("Army camp - coming in the next page");
+            else if (armyHot_) { s_->changeScene(CreateArmyScene()); return; }
             else if (upgradeHot_) Toast("Upgrades - coming in the next page");
             else if (!OverUi()) sel_ = hover_;
         }
@@ -354,8 +354,10 @@ private:
         v.clear();
         for (auto& c : cells_) v.push_back({ c.gx, c.gy, c.flip });
         cs::SaveData save;
+        cs::LoadGame(save);
         save.exists = true;
         for (int i = 0; i < 3; ++i) save.resources[i] = res_[i];
+        save.buildings.clear();
         save.buildings.reserve(cells_.size());
         for (auto& c : cells_) save.buildings.push_back({ c.gx, c.gy, c.level, c.flip ? 1 : 0 });
         cs::SaveGame(save);

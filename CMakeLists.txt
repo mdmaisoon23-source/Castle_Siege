@@ -9,6 +9,7 @@ set(COMMON_SRC
     src/game/TitleScene.cpp
     src/game/LoadingScene.cpp
     src/game/HomeScene.cpp
+    src/game/ArmyScene.cpp
     src/game/HeroSelectScene.cpp
     src/game/BattleLogScene.cpp
     src/game/VillageScene.cpp)
