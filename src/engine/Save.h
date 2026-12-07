@@ -4,11 +4,21 @@
 
 namespace cs {
 
+// Number of troop types persisted for the army screen.
+constexpr int kSaveTroopTypes = 7;
+
 // One placed building. Positions are grid coordinates in the Home village.
 struct SavedBuilding {
     int gx = 0, gy = 0;
     int level = 1;
     int flip = 0;   // 0 or 1
+};
+
+// One slot of the sequential training queue. Index 0 is currently training.
+struct SavedTraining {
+    int troop = 0;
+    float remaining = 0.f;
+    float total = 0.f;
 };
 
 // The persistent Home-village state. The three stockpiles are the home resources
@@ -17,6 +27,8 @@ struct SaveData {
     bool exists = false;             // true only if an existing file was read successfully
     float resources[3] = {};          // food, wood, stone
     std::vector<SavedBuilding> buildings;
+    int army[kSaveTroopTypes] = {};   // owned counts per troop index
+    std::vector<SavedTraining> training;  // sequential training queue; [0] is training
 };
 
 // Loads ./save/castle.sav (or `path`). Returns false if the file is missing or

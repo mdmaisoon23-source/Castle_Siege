@@ -11,9 +11,10 @@ namespace cs {
 namespace {
 
 constexpr const char* kMagic = "CastleSiegeSave";
-constexpr int kVersion = 1;
-// Sanity bound so a corrupt count can never make us allocate/reserve wildly.
+constexpr int kVersion = 2;
+// Sanity bounds so a corrupt count can never make us allocate/reserve wildly.
 constexpr long long kMaxBuildings = 100000;
+constexpr long long kMaxTraining = 100000;
 
 std::string Trim(const std::string& s) {
     size_t b = 0, e = s.size();
@@ -68,8 +69,12 @@ bool LoadGame(SaveData& out, const std::string& path) {
     bool sawMagic = false;
     bool sawResources = false;
     bool sawCount = false;
+    bool sawArmy = false;
+    bool sawTraining = false;
     long long declaredCount = 0;
+    long long declaredTraining = 0;
     std::vector<SavedBuilding> buildings;
+    std::vector<SavedTraining> training;
 
     std::string line;
     while (std::getline(in, line)) {
@@ -121,14 +126,52 @@ bool LoadGame(SaveData& out, const std::string& path) {
             sb.level = static_cast<int>(std::clamp<long long>(level, 1, 100000));
             sb.flip = (flip != 0) ? 1 : 0;
             buildings.push_back(sb);
+        } else if (key == "army") {
+            std::string tok[kSaveTroopTypes];
+            bool ok = true;
+            for (int i = 0; i < kSaveTroopTypes; ++i) {
+                if (!(ss >> tok[i])) { ok = false; break; }
+            }
+            std::string extra;
+            if (ok && (ss >> extra)) ok = false;  // exactly seven tokens expected
+            long long vals[kSaveTroopTypes] = {};
+            for (int i = 0; i < kSaveTroopTypes && ok; ++i) {
+                if (!ParseInt(tok[i], vals[i])) ok = false;
+            }
+            if (!ok) continue;  // malformed army line: ignore, keep defaults
+            for (int i = 0; i < kSaveTroopTypes; ++i)
+                out.army[i] = static_cast<int>(std::clamp<long long>(vals[i], 0, 100000));
+            sawArmy = true;
+        } else if (key == "training") {
+            std::string tok;
+            long long n = 0;
+            if (!(ss >> tok) || !ParseInt(tok, n) || n < 0 || n > kMaxTraining) return false;
+            declaredTraining = n;
+            sawTraining = true;
+        } else if (key == "trainingentry") {
+            std::string a, b, c;
+            if (!(ss >> a >> b >> c)) continue;  // ignore incomplete entry
+            long long troop;
+            float remaining, total;
+            if (!ParseInt(a, troop) || !ParseFloat(b, remaining) || !ParseFloat(c, total))
+                continue;
+            SavedTraining st;
+            st.troop = static_cast<int>(std::clamp<long long>(troop, 0, kSaveTroopTypes - 1));
+            st.remaining = std::clamp(remaining, 0.f, 1.0e6f);
+            st.total = std::clamp(total, 0.f, 1.0e6f);
+            training.push_back(st);
         }
         // Anything else: unknown line, ignored for forward compatibility.
     }
 
     if (!sawMagic || !sawResources || !sawCount) return false;
     if (static_cast<long long>(buildings.size()) != declaredCount) return false;
+    if (sawTraining && static_cast<long long>(training.size()) != declaredTraining) return false;
+    if (!sawTraining) training.clear();  // ignore stray entries without a header
+    (void)sawArmy;                      // presence is optional; defaults are zeros
 
     out.buildings = std::move(buildings);
+    out.training = std::move(training);
     out.exists = true;
     return true;
 }
@@ -156,6 +199,13 @@ bool SaveGame(const SaveData& data, const std::string& path) {
         for (const SavedBuilding& b : data.buildings) {
             out << "building " << b.gx << ' ' << b.gy << ' ' << b.level << ' '
                 << (b.flip != 0 ? 1 : 0) << "\n";
+        }
+        out << "army";
+        for (int i = 0; i < kSaveTroopTypes; ++i) out << ' ' << data.army[i];
+        out << "\n";
+        out << "training " << data.training.size() << "\n";
+        for (const SavedTraining& t : data.training) {
+            out << "trainingentry " << t.troop << ' ' << t.remaining << ' ' << t.total << "\n";
         }
         out.flush();
         if (!out) return false;
