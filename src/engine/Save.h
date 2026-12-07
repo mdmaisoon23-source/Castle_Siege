@@ -1,0 +1,29 @@
+#pragma once
+#include <string>
+#include <vector>
+
+namespace cs {
+
+// One placed building. Positions are grid coordinates in the Home village.
+struct SavedBuilding {
+    int gx = 0, gy = 0;
+    int level = 1;
+    int flip = 0;   // 0 or 1
+};
+
+// The persistent Home-village state. The three stockpiles are the home resources
+// currently shown in the HUD as Food (0), Wood (1), Stone (2).
+struct SaveData {
+    bool exists = false;             // true only if an existing file was read successfully
+    float resources[3] = {};          // food, wood, stone
+    std::vector<SavedBuilding> buildings;
+};
+
+// Loads ./save/castle.sav (or `path`). Returns false if the file is missing or
+// malformed; `out.exists` tells the caller whether saved values are valid.
+bool LoadGame(SaveData& out, const std::string& path = "save/castle.sav");
+
+// Writes ./save/castle.sav (or `path`), creating the save/ directory if needed.
+bool SaveGame(const SaveData& data, const std::string& path = "save/castle.sav");
+
+} // namespace cs

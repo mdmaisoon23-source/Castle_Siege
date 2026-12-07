@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(COMMON_SRC
     src/engine/Application.cpp
+    src/engine/Save.cpp
     src/game/TitleScene.cpp
     src/game/LoadingScene.cpp
     src/game/HomeScene.cpp
