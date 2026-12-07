@@ -4,7 +4,8 @@
 #ifdef __APPLE__
 #include <OpenGL/gl3.h>
 #else
-#error "On Linux/Windows add a GL loader (e.g. glad) and include it here."
+#include "gl_linux.h"
+#define CS_LINUX_GL
 #endif
 #include <algorithm>
 #include <cstdio>
@@ -43,6 +44,9 @@ GLuint Compile(GLenum type, const char* src) {
 class GLDevice final : public IRenderDevice {
 public:
     bool Init(void* wnd, uint32_t w, uint32_t h) override {
+#ifdef CS_LINUX_GL
+        csLoadGL();
+#endif
         window_ = (SDL_Window*)wnd;
         bbW_ = (float)w; bbH_ = (float)h;
 

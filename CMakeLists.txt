@@ -25,15 +25,19 @@ if(APPLE)
     target_include_directories(CastleSiege PRIVATE src/engine third_party/stb ${SDL2_INCLUDE_DIRS})
     target_link_libraries(CastleSiege PRIVATE ${SDL2_LIBRARIES} "-framework OpenGL" "-framework AVFoundation" "-framework Foundation")
 elseif(UNIX)
-    # ---------------- macOS / Linux dev build: SDL2 + OpenGL + silent audio ----------------
-    find_package(SDL2 REQUIRED)
+    # ---------------- Linux dev build: SDL2 + OpenGL (runtime-loaded) + silent audio ----------------
+    find_package(SDL2 QUIET)
+    if(NOT SDL2_FOUND)
+        set(SDL2_INCLUDE_DIRS "${CMAKE_SOURCE_DIR}/third_party/sdl2inc;${CMAKE_SOURCE_DIR}/third_party/sdl2inc/SDL2" CACHE STRING "")
+        set(SDL2_LIBRARIES "/usr/lib/x86_64-linux-gnu/libSDL2-2.0.so.0" CACHE STRING "")
+    endif()
     add_executable(CastleSiege ${COMMON_SRC}
         src/platform/main_sdl.cpp
         src/engine/RenderDevice_GL.cpp
         src/engine/Audio_Null.cpp)
     target_compile_definitions(CastleSiege PRIVATE CS_USE_GL CS_NULL_AUDIO)
-    target_include_directories(CastleSiege PRIVATE src/engine third_party/stb ${SDL2_INCLUDE_DIRS})
-    target_link_libraries(CastleSiege PRIVATE ${SDL2_LIBRARIES} "-framework OpenGL")
+    target_include_directories(CastleSiege PRIVATE src/engine third_party third_party/stb ${SDL2_INCLUDE_DIRS})
+    target_link_libraries(CastleSiege PRIVATE ${SDL2_LIBRARIES} dl)
 else()
     # ---------------- Windows: D3D11 + FMOD ----------------
     set(FMOD_ROOT "C:/Program Files (x86)/FMOD SoundSystem/FMOD Studio API Windows/api" CACHE PATH "")
