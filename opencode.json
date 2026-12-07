@@ -10,5 +10,13 @@
       ],
       "enabled": true
     }
+  },
+  "permission": {
+    "edit": "allow",
+    "bash": "allow",
+    "webfetch": "allow",
+    "external_directory": "allow",
+    "task": "allow",
+    "doom_loop": "allow"
   }
 }

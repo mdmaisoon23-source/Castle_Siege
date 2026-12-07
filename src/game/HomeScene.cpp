@@ -6,6 +6,7 @@
 #include <vector>
 #include "../engine/Engine.h"
 #include "../engine/Gfx.h"
+#include "../engine/Save.h"
 
 namespace cs {
 namespace {
@@ -75,6 +76,12 @@ public:
         res_[0] = std::min(resMax_[0], res_[0] + dt * 5.f * farms_);
         res_[1] = std::min(resMax_[1], res_[1] + dt * 4.f * lumber_);
         res_[2] = std::min(resMax_[2], res_[2] + dt * 2.5f * quarries_);
+        // autosave every 10s, but never mid-drag
+        saveT_ += dt;
+        if (saveT_ >= 10.f) {
+            saveT_ = 0.f;
+            if (drag_ < 0) SaveLayout();
+        }
 
         attackR_ = { 24, 596, 108, 108 };
         builderR_ = { 1160, 616, 86, 86 };
@@ -229,8 +236,22 @@ private:
         res_[0] = 42630; res_[1] = 46257; res_[2] = 16778;
         resMax_[0] = 150000; resMax_[1] = 150000; resMax_[2] = 67500;
         peace_ = 14 * 3600 + 38 * 60 + 25;
+        cs::SaveData save;
+        if (cs::LoadGame(save) && save.exists) {
+            for (int i = 0; i < 3; ++i) res_[i] = std::clamp(save.resources[i], 0.f, resMax_[i]);
+            if (save.buildings.size() == cells_.size()) {
+                for (size_t i = 0; i < cells_.size(); ++i) {
+                    const cs::SavedBuilding& b = save.buildings[i];
+                    cells_[i].gx = b.gx; cells_[i].gy = b.gy;
+                    cells_[i].flip = b.flip != 0; cells_[i].level = b.level;
+                }
+                for (auto& c : cells_) c.depth = c.gx + c.gy + c.n;
+            }
+        }
         sel_ = hover_ = -1;
     }
+
+    void OnExit() override { SaveLayout(); }
 
     // ------------------------------------------------------------------ sprite drawing
     // Footprint-centred: (fx, fy) = centre of the footprint on screen, widthPx = on-screen width of the opaque art.
@@ -328,7 +349,17 @@ private:
     // layout survives leaving the screen (Attack / Log and back)
     struct Saved { int gx, gy; bool flip; };
     static std::vector<Saved>& SavedLayout() { static std::vector<Saved> v; return v; }
-    void SaveLayout() { auto& v = SavedLayout(); v.clear(); for (auto& c : cells_) v.push_back({ c.gx, c.gy, c.flip }); }
+    void SaveLayout() {
+        auto& v = SavedLayout();
+        v.clear();
+        for (auto& c : cells_) v.push_back({ c.gx, c.gy, c.flip });
+        cs::SaveData save;
+        save.exists = true;
+        for (int i = 0; i < 3; ++i) save.resources[i] = res_[i];
+        save.buildings.reserve(cells_.size());
+        for (auto& c : cells_) save.buildings.push_back({ c.gx, c.gy, c.level, c.flip ? 1 : 0 });
+        cs::SaveGame(save);
+    }
     void LoadLayout() {
         auto& v = SavedLayout();
         if (v.size() != cells_.size()) return;
@@ -469,7 +500,7 @@ private:
     }
 
     Services* s_ = nullptr;
-    float t_ = 0, mx_ = 0, my_ = 0, peace_ = 0, toastT_ = 0;
+    float t_ = 0, mx_ = 0, my_ = 0, peace_ = 0, toastT_ = 0, saveT_ = 0;
     std::string toast_;
     bool atlasOk_ = false;
     TextureHandle atlas_ = 0;
