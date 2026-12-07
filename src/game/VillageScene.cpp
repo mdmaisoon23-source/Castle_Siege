@@ -7,6 +7,7 @@
 #include <vector>
 #include "../engine/Engine.h"
 #include "../engine/Gfx.h"
+#include "../engine/Save.h"
 
 namespace cs {
 namespace {
@@ -331,6 +332,17 @@ private:
         r.loot[3] = (int)(150 * Pct()); r.fill[3] = Pct();
         r.when = (long long)std::time(nullptr);
         RecordBattle(r);
+        // Bank the loot in the persistent Home save exactly once per finished battle.
+        cs::SaveData home;
+        if (!cs::LoadGame(home) || !home.exists) {
+            home.resources[0] = 42630.f; home.resources[1] = 46257.f; home.resources[2] = 16778.f;
+            home.buildings.clear();
+        }
+        static const float kHomeMax[3] = { 150000.f, 150000.f, 67500.f };
+        for (int i = 0; i < 3; ++i)
+            home.resources[i] = std::clamp(home.resources[i] + (float)r.loot[i], 0.f, kHomeMax[i]);
+        home.exists = true;
+        cs::SaveGame(home);
         s_->audio->PlayMusic({ r.win ? "Victory" : "Defeat" }, false);   // result jingle
     }
 
