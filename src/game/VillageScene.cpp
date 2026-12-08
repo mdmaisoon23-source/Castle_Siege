@@ -211,7 +211,12 @@ private:
             d.x = d.wx = r.x; d.y = d.wy = r.y; d.phase = Rnd() * 6; d.hp = d.maxHp = 80;
             defs_.push_back(d);
         }
-        for (int i = 0; i < kUT; ++i) counts_[i] = St(i).count;
+        cs::SaveData save;                                 // battle troops come from the saved Home army
+        cs::LoadGame(save);
+        for (int i = 0; i < kUT; ++i) {
+            counts_[i] = save.exists ? std::max(0, save.army[i]) : St(i).count;
+            startCounts_[i] = counts_[i];
+        }
         heroId_[0] = heroId_[1] = -1; heroCd_[0] = heroCd_[1] = 0;
         sel_ = 0; started_ = false; over_ = false; endT_ = 0; idleT_ = 0; deployCd_ = 0; dragOK_ = false;
         timeLeft_ = 5 * 60 + 37; keepDead_ = false; pctDisp_ = 0; starT_[0] = starT_[1] = starT_[2] = -1.f;
@@ -326,7 +331,7 @@ private:
         r.percent = (int)std::round(Pct() * 100.f); r.stars = Stars(); r.win = r.stars > 0;
         r.delta = r.stars > 0 ? 10 * r.stars + 5 : -(15 + (int)(h % 11));
         r.hero = Game().hero;
-        for (int i = 0; i < 6; ++i) r.troops[i] = St(i).count - counts_[i];
+        for (int i = 0; i < 6; ++i) r.troops[i] = std::max(0, startCounts_[i] - counts_[i]);
         static const float opp[3] = { 46705, 121789, 56535 };
         for (int i = 0; i < 3; ++i) { r.loot[i] = (int)(opp[i] * 0.45f * Pct()); r.fill[i] = Pct(); }
         r.loot[3] = (int)(150 * Pct()); r.fill[3] = Pct();
@@ -1518,6 +1523,7 @@ private:
     std::vector<Prp> props_; std::vector<Tre> trees_; std::vector<Vec2> roads_;
     bool inside_[N][N] = {};
     int counts_[kUT] = {};
+    int startCounts_[kUT] = {};   // snapshot of deployable counts at battle start (for troop losses)
     int sel_ = 0, heroId_[2] = { -1, -1 };
     float heroCd_[2] = { 0, 0 };
     bool started_ = false, over_ = false, dragOK_ = false, keepDead_ = false;
