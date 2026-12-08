@@ -284,6 +284,7 @@ private:
     static constexpr int kMaxLevel = 10;
     static void UpgradeCost(int level, int out[3]) { out[0] = 100 * level; out[1] = 100 * level; out[2] = 50 * level; }
     void DoUpgrade() {
+        s_->audio->PlayEvent("ui/click");
         if (sel_ < 0 || sel_ >= (int)cells_.size()) return;
         Cell& c = cells_[sel_];
         if (c.level >= kMaxLevel) { Toast("Already at max level"); return; }

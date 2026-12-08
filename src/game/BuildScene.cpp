@@ -37,6 +37,7 @@ public:
     }
 
     void TryBuild(int i) {
+        s_->audio->PlayEvent("ui/click");
         const BuildingDef& d = kBuildings[i];
         if (!CanAfford(d)) { msg_ = std::string("Not enough resources for ") + d.name; msgT_ = 2.f; return; }
         res_[0] -= d.costFood; res_[1] -= d.costWood; res_[2] -= d.costStone;
