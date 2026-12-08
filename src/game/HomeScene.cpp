@@ -148,7 +148,7 @@ public:
 
 private:
     struct Item { float depth; std::function<void()> fn; };
-    struct Cell { char c; int gx, gy, n; Sp sp; float mult; bool flip; int level; float depth; float vs = 1.f; };
+    struct Cell { char c; int gx, gy, n; Sp sp; float mult; bool flip; int level; float depth; float vs = 1.f; int type = -1; };
     struct Dec { Sp sp; float gx, gy, w; };
 
     // ------------------------------------------------------------------ layout
@@ -239,17 +239,56 @@ private:
         cs::SaveData save;
         if (cs::LoadGame(save) && save.exists) {
             for (int i = 0; i < 3; ++i) res_[i] = std::clamp(save.resources[i], 0.f, resMax_[i]);
-            if (save.buildings.size() == cells_.size()) {
-                for (size_t i = 0; i < cells_.size(); ++i) {
+            baseCount_ = (int)cells_.size();
+            if ((int)save.buildings.size() >= baseCount_) {
+                for (int i = 0; i < baseCount_; ++i) {
                     const cs::SavedBuilding& b = save.buildings[i];
                     cells_[i].gx = b.gx; cells_[i].gy = b.gy;
                     cells_[i].flip = b.flip != 0; cells_[i].level = b.level;
                 }
+                for (size_t i = baseCount_; i < save.buildings.size(); ++i) {
+                    const cs::SavedBuilding& b = save.buildings[i];
+                    if (b.type < 0) continue;
+                    Cell k = MakeBuilt(b.type, b.gx, b.gy); k.flip = b.flip != 0; k.level = b.level;
+                    cells_.push_back(k);
+                }
                 for (auto& c : cells_) c.depth = c.gx + c.gy + c.n;
+                // buildings bought on the Build screen are placed on free ground, one per type left in the save
+                bool placed = false, noRoom = false;
+                for (int t = 0; t < cs::kSaveBuildTypes; ++t)
+                    while (save.built[t] > 0) {
+                        int fx = -1, fy = -1;
+                        for (int y = 1; y < N - 1 && fx < 0; ++y)
+                            for (int x = 1; x < N - 1 && fx < 0; ++x) {
+                                bool free = true;
+                                for (auto& o : cells_) if (x < o.gx + o.n && x + 1 > o.gx && y < o.gy + o.n && y + 1 > o.gy) { free = false; break; }
+                                if (free) { fx = x; fy = y; }
+                            }
+                        if (fx < 0) { noRoom = true; break; }
+                        Cell k = MakeBuilt(t, fx, fy); k.depth = fx + fy + 1.f;
+                        cells_.push_back(k); --save.built[t]; placed = true;
+                    }
+                if (placed) {
+                    save.buildings.clear();
+                    for (auto& c : cells_) save.buildings.push_back({ c.gx, c.gy, c.level, c.flip ? 1 : 0, c.type });
+                    cs::SaveGame(save);
+                    Toast("New building placed. Use Move to arrange it");
+                }
+                else if (noRoom) Toast("No free tile for new building");
             }
         }
         sel_ = hover_ = -1;
     }
+
+    Cell MakeBuilt(int t, int gx, int gy) {
+        static const char kCh[cs::kSaveBuildTypes] = { 'B', 'A', 'S', 'C', 'M', 'F', 'L', 'Q', 'H', 'U' };
+        static const Sp kSpr[cs::kSaveBuildTypes] = { BARRACKS, ARCHERY, STABLE, CHURCH, MILL, FARM, LUMBER, QUARRY, STORE, GUARD };
+        static const float kMul[cs::kSaveBuildTypes] = { 1.35f, 1.35f, 1.35f, 1.5f, 1.35f, 1.4f, 1.35f, 1.4f, 1.3f, 1.2f };
+        Cell k{ kCh[t], gx, gy, 1, kSpr[t], kMul[t], false, 1, gx + gy + 1.f };
+        k.type = t;
+        return k;
+    }
+    int baseCount_ = 0;
 
     void OnExit() override { SaveLayout(); }
 
@@ -359,7 +398,7 @@ private:
         for (int i = 0; i < 3; ++i) save.resources[i] = res_[i];
         save.buildings.clear();
         save.buildings.reserve(cells_.size());
-        for (auto& c : cells_) save.buildings.push_back({ c.gx, c.gy, c.level, c.flip ? 1 : 0 });
+        for (auto& c : cells_) save.buildings.push_back({ c.gx, c.gy, c.level, c.flip ? 1 : 0, c.type });
         cs::SaveGame(save);
     }
     void LoadLayout() {

@@ -14,6 +14,7 @@ struct SavedBuilding {
     int gx = 0, gy = 0;
     int level = 1;
     int flip = 0;   // 0 or 1
+    int type = -1;  // >=0: player-built extra, index into game/BuildingData.h; -1 = base layout piece
 };
 
 // One slot of the sequential training queue. Index 0 is currently training.

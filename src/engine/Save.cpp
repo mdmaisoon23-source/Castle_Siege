@@ -115,8 +115,10 @@ bool LoadGame(SaveData& out, const std::string& path) {
             declaredCount = n;
             sawCount = true;
         } else if (key == "building") {
-            std::string a, b, c, d;
+            std::string a, b, c, d, e;
             if (!(ss >> a >> b >> c >> d)) continue;  // ignore incomplete unknown-ish line
+            long long ty = -1;
+            if (ss >> e) { if (!ParseInt(e, ty)) ty = -1; }
             long long gx, gy, level, flip;
             if (!ParseInt(a, gx) || !ParseInt(b, gy) || !ParseInt(c, level) || !ParseInt(d, flip))
                 continue;
@@ -125,6 +127,7 @@ bool LoadGame(SaveData& out, const std::string& path) {
             sb.gy = static_cast<int>(std::clamp<long long>(gy, -100000, 100000));
             sb.level = static_cast<int>(std::clamp<long long>(level, 1, 100000));
             sb.flip = (flip != 0) ? 1 : 0;
+            sb.type = static_cast<int>(std::clamp<long long>(ty, -1, kSaveBuildTypes - 1));
             buildings.push_back(sb);
         } else if (key == "army") {
             std::string tok[kSaveTroopTypes];
@@ -206,7 +209,9 @@ bool SaveGame(const SaveData& data, const std::string& path) {
         out << "buildings " << data.buildings.size() << "\n";
         for (const SavedBuilding& b : data.buildings) {
             out << "building " << b.gx << ' ' << b.gy << ' ' << b.level << ' '
-                << (b.flip != 0 ? 1 : 0) << "\n";
+                << (b.flip != 0 ? 1 : 0);
+            if (b.type >= 0) out << ' ' << b.type;
+            out << "\n";
         }
         out << "army";
         for (int i = 0; i < kSaveTroopTypes; ++i) out << ' ' << data.army[i];
