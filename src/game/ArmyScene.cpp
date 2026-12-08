@@ -27,7 +27,6 @@ public:
         t_ = 0.f;
         toastT_ = 0.f;
         s.audio->PlayMusic({ std::string(CivName(Game().hero)) + " - Build 1" }, true);
-        troopTex_ = s.assets->LoadTexture(kTroopAtlas);
         SaveData save;
         if (LoadGame(save) && save.exists) {
             for (int i = 0; i < 3; ++i) res_[i] = save.resources[i];
@@ -176,12 +175,13 @@ private:
     }
 
     void DrawPortrait(gfx::Painter& p, int i, float cx, float cy, float size) {
+        TextureHandle tex = s_->assets->LoadTexture(kTroopAtlas);
         if (!troopOk_) {
             p.Fill(cx - size / 2, cy - size / 2, size, size, RGB(0.45f, 0.38f, 0.28f));
             return;
         }
-        Rect uv{ i * 128.f / kTroopAtlasW, 0.f, 128.f / kTroopAtlasW, 0.5f };
-        s_->render->DrawSprite(troopTex_, { cx - size / 2, cy - size / 2, size, size }, uv, RGB(1, 1, 1));
+        Rect uv{ i * 128.f / kTroopAtlasW, 0.f, 128.f / kTroopAtlasW, 1.f };
+        s_->render->DrawSprite(tex, { cx - size / 2, cy - size / 2, size, size }, uv, RGB(1, 1, 1));
     }
 
     void TrainButton(gfx::Painter& p, const Rect& r, bool enabled, bool hot) {
@@ -276,7 +276,6 @@ private:
     float res_[3] = {};
     int army_[kSaveTroopTypes] = {};
     std::vector<SavedTraining> training_;
-    TextureHandle troopTex_ = 0;
     bool troopOk_ = false, backHot_ = false;
     bool trainHot_[kTroopN] = {};
     Rect backR_{ 24, 18, 70, 70 };
