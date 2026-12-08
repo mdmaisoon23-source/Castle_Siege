@@ -6,6 +6,8 @@ namespace cs {
 
 // Number of troop types persisted for the army screen.
 constexpr int kSaveTroopTypes = 7;
+// Number of constructible building types (see game/BuildingData.h).
+constexpr int kSaveBuildTypes = 10;
 
 // One placed building. Positions are grid coordinates in the Home village.
 struct SavedBuilding {
@@ -28,6 +30,7 @@ struct SaveData {
     float resources[3] = {};          // food, wood, stone
     std::vector<SavedBuilding> buildings;
     int army[kSaveTroopTypes] = {};   // owned counts per troop index
+    int built[kSaveBuildTypes] = {};  // bought-but-not-yet-placed building counts per type
     std::vector<SavedTraining> training;  // sequential training queue; [0] is training
 };
 

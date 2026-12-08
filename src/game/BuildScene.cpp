@@ -20,16 +20,37 @@ public:
         s_ = &s;
         t_ = 0.f;
         s.audio->PlayMusic({ std::string(CivName(Game().hero)) + " - Build 1" }, true);
-        SaveData save;
-        if (LoadGame(save) && save.exists) {
-            for (int i = 0; i < 3; ++i) res_[i] = save.resources[i];
+        msg_.clear();
+        msgT_ = 0.f;
+        hasSave_ = LoadGame(save_) && save_.exists;
+        if (hasSave_) {
+            for (int i = 0; i < 3; ++i) res_[i] = save_.resources[i];
         } else {
             for (int i = 0; i < 3; ++i) res_[i] = 1000.f;
         }
     }
 
+    static Rect BtnRect(int i) { Rect r = RowRect(i); return Rect{ r.x + r.w - 130.f, r.y + 5.f, 120.f, 36.f }; }
+
+    bool CanAfford(const BuildingDef& d) const {
+        return res_[0] >= d.costFood && res_[1] >= d.costWood && res_[2] >= d.costStone;
+    }
+
+    void TryBuild(int i) {
+        const BuildingDef& d = kBuildings[i];
+        if (!CanAfford(d)) { msg_ = std::string("Not enough resources for ") + d.name; msgT_ = 2.f; return; }
+        res_[0] -= d.costFood; res_[1] -= d.costWood; res_[2] -= d.costStone;
+        if (!hasSave_) { save_ = SaveData{}; save_.exists = true; hasSave_ = true; }
+        for (int k = 0; k < 3; ++k) save_.resources[k] = res_[k];
+        save_.built[i]++;
+        SaveGame(save_);
+        msg_ = std::string(d.name) + " built (" + std::to_string(save_.built[i]) + " ready to place)";
+        msgT_ = 2.f;
+    }
+
     void Update(float dt, const InputState& in) override {
         t_ += dt;
+        if (msgT_ > 0.f) msgT_ -= dt;
         mx_ = in.mouseX;
         my_ = in.mouseY;
         backHot_ = Hit(backR_);
@@ -40,6 +61,8 @@ public:
             s_->changeScene(CreateHomeScene());
             return;
         }
+        for (int i = 0; i < kBuildingN; ++i)
+            if (Hit(BtnRect(i))) { TryBuild(i); break; }
     }
 
     void Render() override {
@@ -47,6 +70,7 @@ public:
         DrawGround(p);
         DrawTop(p);
         DrawList(p);
+        if (msgT_ > 0.f) gfx::DrawTextCentered(p, 450, 112, 26, msg_, RGB(1.f, 0.95f, 0.6f));
     }
 
 private:
@@ -114,12 +138,22 @@ private:
             DrawCost(p, row.x + 300, row.y + 12, d.costFood, cc[0]);
             DrawCost(p, row.x + 450, row.y + 12, d.costWood, cc[1]);
             DrawCost(p, row.x + 600, row.y + 12, d.costStone, cc[2]);
+            Rect b = BtnRect(i);
+            bool ok = CanAfford(d), hot = Hit(b);
+            p.Bevel(b.x, b.y, b.w, b.h, !ok ? RGB(0.40f, 0.40f, 0.42f) : hot ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.20f, 0.62f, 0.22f));
+            gfx::DrawTextCentered(p, b.x + b.w / 2, b.y + 6, 20, "BUILD", ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
+            if (save_.built[i] > 0)
+                gfx::DrawTextOutlined(p, row.x + 180, row.y + 11, 20, "x" + std::to_string(save_.built[i]), RGB(0.7f, 1.f, 0.7f));
         }
     }
 
     Services* s_ = nullptr;
     float t_ = 0.f, mx_ = 0.f, my_ = 0.f;
     float res_[3] = {};
+    SaveData save_;
+    bool hasSave_ = false;
+    std::string msg_;
+    float msgT_ = 0.f;
     bool backHot_ = false;
     bool rowHot_[kBuildingN] = {};
     Rect backR_{ 24, 18, 70, 70 };

@@ -142,6 +142,14 @@ bool LoadGame(SaveData& out, const std::string& path) {
             for (int i = 0; i < kSaveTroopTypes; ++i)
                 out.army[i] = static_cast<int>(std::clamp<long long>(vals[i], 0, 100000));
             sawArmy = true;
+        } else if (key == "built") {
+            long long v;
+            std::string tok;
+            int i = 0;
+            while (i < kSaveBuildTypes && (ss >> tok)) {
+                if (!ParseInt(tok, v)) break;
+                out.built[i++] = static_cast<int>(std::clamp<long long>(v, 0, 100000));
+            }
         } else if (key == "training") {
             std::string tok;
             long long n = 0;
@@ -202,6 +210,9 @@ bool SaveGame(const SaveData& data, const std::string& path) {
         }
         out << "army";
         for (int i = 0; i < kSaveTroopTypes; ++i) out << ' ' << data.army[i];
+        out << "\n";
+        out << "built";
+        for (int i = 0; i < kSaveBuildTypes; ++i) out << ' ' << data.built[i];
         out << "\n";
         out << "training " << data.training.size() << "\n";
         for (const SavedTraining& t : data.training) {
