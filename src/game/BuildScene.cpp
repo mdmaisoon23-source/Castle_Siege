@@ -1,0 +1,132 @@
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include "../engine/Engine.h"
+#include "../engine/Gfx.h"
+#include "../engine/Save.h"
+#include "BuildingData.h"
+
+namespace cs {
+namespace {
+
+using gfx::RGB;
+
+constexpr float kCanvasW = 1280.f, kCanvasH = 720.f;
+constexpr int kBuildingN = kBuildingCount;
+
+class BuildScene final : public IScene {
+public:
+    void OnEnter(Services& s) override {
+        s_ = &s;
+        t_ = 0.f;
+        s.audio->PlayMusic({ std::string(CivName(Game().hero)) + " - Build 1" }, true);
+        SaveData save;
+        if (LoadGame(save) && save.exists) {
+            for (int i = 0; i < 3; ++i) res_[i] = save.resources[i];
+        } else {
+            for (int i = 0; i < 3; ++i) res_[i] = 1000.f;
+        }
+    }
+
+    void Update(float dt, const InputState& in) override {
+        t_ += dt;
+        mx_ = in.mouseX;
+        my_ = in.mouseY;
+        backHot_ = Hit(backR_);
+        for (int i = 0; i < kBuildingN; ++i) rowHot_[i] = Hit(RowRect(i));
+
+        if (!in.mouseReleased) return;
+        if (backHot_) {
+            s_->changeScene(CreateHomeScene());
+            return;
+        }
+    }
+
+    void Render() override {
+        gfx::Painter p = gfx::MakePainter(*s_);
+        DrawGround(p);
+        DrawTop(p);
+        DrawList(p);
+    }
+
+private:
+    static Rect RowRect(int i) { return Rect{ 32.f, 160.f + i * 50.f, 840.f, 46.f }; }
+
+    bool Hit(const Rect& r) const {
+        return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h;
+    }
+
+    void StoneButton(gfx::Painter& p, const Rect& r, bool hot) {
+        float k = hot ? 1.07f : 1.0f;
+        float w = r.w * k, h = r.h * k, x = r.x - (w - r.w) / 2, y = r.y - (h - r.h) / 2;
+        p.Ellipse(x + w / 2 + 3, y + h + 1, w * 0.55f, 8, RGB(0, 0, 0, 0.3f), 14);
+        p.Bevel(x, y, w, h, hot ? RGB(0.78f, 0.80f, 0.85f) : RGB(0.64f, 0.66f, 0.72f));
+    }
+
+    void DrawGround(gfx::Painter& p) {
+        p.VGrad(0, 0, kCanvasW, kCanvasH, RGB(0.40f, 0.70f, 0.24f), RGB(0.52f, 0.80f, 0.30f));
+        for (int i = 0; i < 220; ++i) {
+            float x = gfx::Hash01(i * 3) * kCanvasW, y = gfx::Hash01(i * 3 + 1) * kCanvasH;
+            float sway = std::sin(t_ * 1.6f + i) * 1.5f;
+            Color c = (i & 1) ? RGB(0.30f, 0.56f, 0.16f, 0.65f) : RGB(0.62f, 0.85f, 0.38f, 0.6f);
+            p.Tri({ x - 3, y }, { x + 3, y }, { x + sway, y - 7 }, c);
+        }
+        for (int i = 0; i < 3; ++i) {
+            float x = std::fmod(t_ * (12.f + i * 5.f) + i * 500.f, kCanvasW + 600.f) - 300.f;
+            p.Ellipse(x, 230.f + i * 170.f, 230, 64, RGB(0.05f, 0.18f, 0.05f, 0.09f), 16);
+        }
+    }
+
+    void DrawTop(gfx::Painter& p) {
+        p.Fill(0, 0, kCanvasW, 86, RGB(0.05f, 0.07f, 0.10f, 0.35f));
+        StoneButton(p, backR_, backHot_);
+        float bx = backR_.x + backR_.w / 2, by = backR_.y + backR_.h / 2;
+        p.Tri({ bx - 24, by }, { bx + 2, by - 22 }, { bx + 2, by + 22 }, RGB(0.15f, 0.55f, 0.15f));
+        p.Quad({ bx, by - 9 }, { bx + 22, by - 9 }, { bx + 22, by + 9 }, { bx, by + 9 }, RGB(0.2f, 0.72f, 0.2f));
+        gfx::DrawTextCentered(p, 640, 22, 36, "BUILD", RGB(1, 1, 1));
+
+        static const char* nm[3] = { "Food", "Wood", "Stone" };
+        static const Color cc[3] = { RGB(0.95f, 0.3f, 0.25f), RGB(1.f, 0.72f, 0.22f), RGB(0.4f, 0.65f, 1.f) };
+        for (int i = 0; i < 3; ++i) {
+            float x = 844.f + i * 140.f;
+            p.Fill(x, 18, 132, 52, RGB(0.05f, 0.07f, 0.10f, 0.55f));
+            p.Diamond(x + 24, 44, 24, 24, cc[i]);
+            gfx::DrawText(p, x + 42, 23, 15, nm[i], RGB(1, 1, 1));
+            gfx::DrawText(p, x + 42, 40, 20, gfx::FmtInt((int)res_[i]), RGB(1.f, 0.95f, 0.7f));
+        }
+    }
+
+    void DrawCost(gfx::Painter& p, float x, float y, int value, Color col) {
+        p.Diamond(x + 9, y + 10, 16, 16, col);
+        gfx::DrawTextOutlined(p, x + 22, y, 20, gfx::FmtInt(value), RGB(1.f, 0.92f, 0.62f));
+    }
+
+    void DrawList(gfx::Painter& p) {
+        p.Bevel(24, 150, 840, 532, RGB(0.52f, 0.48f, 0.42f));
+        static const Color cc[3] = { RGB(0.95f, 0.3f, 0.25f), RGB(1.f, 0.72f, 0.22f), RGB(0.4f, 0.65f, 1.f) };
+        for (int i = 0; i < kBuildingN; ++i) {
+            Rect row = RowRect(i);
+            if (rowHot_[i]) p.Fill(row.x, row.y, row.w, row.h, RGB(1.f, 1.f, 1.f, 0.12f));
+            else if (i & 1) p.Fill(row.x, row.y, row.w, row.h, RGB(0.06f, 0.07f, 0.09f, 0.30f));
+            else p.Fill(row.x, row.y, row.w, row.h, RGB(0.04f, 0.05f, 0.07f, 0.18f));
+            const BuildingDef& d = kBuildings[i];
+            gfx::DrawTextOutlined(p, row.x + 24, row.y + 11, 24, d.name, RGB(1, 1, 1));
+            DrawCost(p, row.x + 300, row.y + 12, d.costFood, cc[0]);
+            DrawCost(p, row.x + 450, row.y + 12, d.costWood, cc[1]);
+            DrawCost(p, row.x + 600, row.y + 12, d.costStone, cc[2]);
+        }
+    }
+
+    Services* s_ = nullptr;
+    float t_ = 0.f, mx_ = 0.f, my_ = 0.f;
+    float res_[3] = {};
+    bool backHot_ = false;
+    bool rowHot_[kBuildingN] = {};
+    Rect backR_{ 24, 18, 70, 70 };
+};
+
+}
+
+std::unique_ptr<IScene> CreateBuildScene() { return std::make_unique<BuildScene>(); }
+
+}

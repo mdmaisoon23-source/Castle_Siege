@@ -108,7 +108,7 @@ public:
             if (moveMode_) return;
             if (attackHot_) s_->changeScene(CreateHeroSelectScene());
             else if (backHot_) s_->changeScene(CreateTitleScene());
-            else if (builderHot_) Toast("Build menu - coming in the next page");
+            else if (builderHot_) { s_->changeScene(CreateBuildScene()); return; }
             else if (armyHot_) { s_->changeScene(CreateArmyScene()); return; }
             else if (upgradeHot_) Toast("Upgrades - coming in the next page");
             else if (!OverUi()) sel_ = hover_;
