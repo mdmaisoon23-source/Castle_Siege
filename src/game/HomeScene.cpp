@@ -110,7 +110,7 @@ public:
             else if (backHot_) s_->changeScene(CreateTitleScene());
             else if (builderHot_) { s_->changeScene(CreateBuildScene()); return; }
             else if (armyHot_) { s_->changeScene(CreateArmyScene()); return; }
-            else if (upgradeHot_) Toast("Upgrades - coming in the next page");
+            else if (upgradeHot_) DoUpgrade();
             else if (!OverUi()) sel_ = hover_;
         }
     }
@@ -278,6 +278,21 @@ private:
             }
         }
         sel_ = hover_ = -1;
+    }
+
+    // ESTIMATE costs: replace from docs/spec when the wiki values are available.
+    static constexpr int kMaxLevel = 10;
+    static void UpgradeCost(int level, int out[3]) { out[0] = 100 * level; out[1] = 100 * level; out[2] = 50 * level; }
+    void DoUpgrade() {
+        if (sel_ < 0 || sel_ >= (int)cells_.size()) return;
+        Cell& c = cells_[sel_];
+        if (c.level >= kMaxLevel) { Toast("Already at max level"); return; }
+        int cost[3]; UpgradeCost(c.level, cost);
+        for (int i = 0; i < 3; ++i) if (res_[i] < cost[i]) { Toast("Not enough resources to upgrade"); return; }
+        for (int i = 0; i < 3; ++i) res_[i] -= cost[i];
+        ++c.level;
+        SaveLayout();
+        Toast(std::string(NameOf(c.c)) + " upgraded to level " + std::to_string(c.level));
     }
 
     Cell MakeBuilt(int t, int gx, int gy) {
@@ -538,6 +553,10 @@ private:
         p.Fill(r.x, r.y, r.w, r.h, RGB(0.18f, 0.5f, 0.18f));
         p.Fill(r.x, r.y, r.w, r.h * 0.5f, RGB(0.28f, 0.68f, 0.26f));
         gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 10, 24, "Upgrade", RGB(1, 1, 1));
+        if (c.level < kMaxLevel) {
+            int cost[3]; UpgradeCost(c.level, cost);
+            gfx::DrawText(p, 560, 668, 16, "Cost: " + std::to_string(cost[0]) + " food, " + std::to_string(cost[1]) + " wood, " + std::to_string(cost[2]) + " stone", RGB(1.f, 0.95f, 0.8f));
+        } else gfx::DrawText(p, 560, 668, 16, "Max level", RGB(1.f, 0.95f, 0.8f));
     }
 
     Services* s_ = nullptr;
