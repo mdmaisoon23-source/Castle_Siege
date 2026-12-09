@@ -1,0 +1,16 @@
+# Gaps vs the real Age of Empires: Castle Siege (prioritized)
+
+Ordered by impact on feeling like the real game. Plan phases in brackets (docs/plan.md).
+
+1. **Battle stats and rules** [Phase 3] - battle (VillageScene) uses hardcoded unit HP/damage and building HP; wire in real values from docs/spec/troops.md and docs/spec/buildings.md. Star rule is wrong: 3rd star currently at 80% destruction, real game requires 100%; towers may not count toward destruction % ("tower % bug" in plan). Loot should scale with destroyed storage.
+2. **Hero abilities in battle** [Phase 3] - heroes deploy but have no activated abilities (real game: each hero has a special ability, e.g. Richard's AoE).
+3. **Build/upgrade timers with builders** [Phase 2 remnant] - HUD shows "Build Capacity 1/4" but construction and upgrades are instant. Real game: each build/upgrade takes the spec's Upgrade Time and occupies a builder.
+4. **Age gating** [Phase 2 remnant] - Keep level (Age) does not gate anything; real game locks buildings and upgrade levels behind the spec's Age Required.
+5. **Research, campaign, shop** [Phase 4] - no University research, no campaign levels, no shop. Real game also has gold and pennants as currencies (clone has food/wood/stone only).
+6. **Defense variety and AI** [Phase 3-4] - only Archer-Tower-like defenses; real game has Ballista/Crossbow/Flame/Musket towers, Catapult and Trebuchet emplacements, traps, Guard House and Patrol Point troops that defend.
+7. **Sound coverage** [Phase 4] - procedural backend exists with click sounds; missing battle music, attack/deploy/destroy effects, and per-platform verification.
+8. **Squads and deployment** [Phase 3] - real game deploys squads (units-per-squad in troops.md infoboxes); clone deploys single units.
+9. **UI polish** [Phase 5] - asset-packed sprites for more building/troop art, animations.
+10. **Android port** [Phase 5].
+
+Done recently: save/load, real build/train/upgrade costs, real production/storage economy, Build/Upgrade/Army screens, training queue, auto-placement, basic battle with deploy bar and result screen, procedural audio (click events), full-game recording harness.
