@@ -116,8 +116,20 @@ private:
 
     // W wall  T tower  G gate  K keep  C cathedral  R barracks  E stables  H house  S smithy  M windmill
     // F farm  Q quarry/storage  A ballista  X market  L lumber  D vault  k cannon  B watch tower  + road
-    static const char* const* Layout() {
-        static const char* rows[N] = {
+    // ---- per-level village layouts --------------------------------------
+    // Level 0 (a random skirmish) keeps the hand-authored castle in kBase. Each campaign level
+    // generates its own walled castle: the footprint, the building roster and the toughness all
+    // grow with the level, so no two campaign levels fight the same village.
+    char lay_[N][N + 1] = {};
+    const char* layRows_[N] = {};
+    float hpScale_ = 1.f;          // per-level building toughness
+    int   lvl_ = 0;                // 0 = random skirmish, 1..10 = campaign level
+
+    const char* const* Layout() const { return layRows_; }
+    char At(int x, int y) const { return (x < 0 || y < 0 || x >= N || y >= N) ? '.' : lay_[y][x]; }
+
+    void BuildLayout(int lvl) {
+        static const char* kBase[N] = {
             "..............",
             ".....TGWT.....",
             ".....W+HW.....",
@@ -133,9 +145,63 @@ private:
             "....TWWWGWWWT.",
             "..............",
         };
-        return rows;
+        lvl_ = (lvl >= 1 && lvl <= 10) ? lvl : 0;
+        for (int y = 0; y < N; ++y) {
+            for (int x = 0; x < N; ++x) lay_[y][x] = lvl_ ? '.' : kBase[y][x];
+            lay_[y][N] = 0;
+            layRows_[y] = lay_[y];
+        }
+        if (!lvl_) { hpScale_ = 1.f; return; }
+
+        auto h = [&](int k) { return Hash01(lvl_ * 977 + k * 37); };
+
+        // walled footprint: grows wider at level 4/7 and taller at level 5/8
+        int x0 = 1 + (lvl_ % 2), y0 = 1 + ((lvl_ / 2) % 2);
+        int w = 8 + (lvl_ >= 4 ? 1 : 0) + (lvl_ >= 7 ? 1 : 0);
+        int hh = 7 + (lvl_ >= 5 ? 1 : 0) + (lvl_ >= 8 ? 1 : 0);
+        if (x0 + w > N - 2) w = N - 2 - x0;
+        if (y0 + hh > N - 2) hh = N - 2 - y0;
+        const int x1 = x0 + w - 1, y1 = y0 + hh - 1;
+        for (int y = y0; y <= y1; ++y)
+            for (int x = x0; x <= x1; ++x) {
+                const bool edge = (x == x0 || x == x1 || y == y0 || y == y1);
+                lay_[y][x] = edge ? 'W' : (Hash01(x * 53 + y * 17 + lvl_ * 131) > 0.80f ? '.' : '+');
+            }
+        lay_[y1][x0 + 1 + (int)(h(3) * (w - 2))] = 'G';                  // south gate, faces the deploy ground
+        if (lvl_ >= 3) lay_[y0 + 1 + (int)(h(5) * (hh - 2))][x0] = 'G';   // west gate opens at level 3
+        if (lvl_ >= 6) lay_[y0 + 1 + (int)(h(7) * (hh - 2))][x1] = 'G';   // east gate opens at level 6
+
+        auto put = [&](char c, int px, int py) {
+            if (px <= x0 || px >= x1 || py <= y0 || py >= y1) return false;
+            if (lay_[py][px] != '+') return false;
+            lay_[py][px] = c; return true;
+        };
+        auto scatter = [&](char c, int count) {
+            for (int k = 0; k < 240 && count > 0; ++k) {
+                const int px = x0 + 1 + (int)(h(k * 2 + 11) * (w - 2));
+                const int py = y0 + 1 + (int)(h(k * 2 + 12) * (hh - 2));
+                if (put(c, px, py)) --count;
+            }
+        };
+        const int cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        if (!put('K', cx, cy)) put('K', cx, cy + 1);                     // the Keep sits in the middle
+        put('T', x0 + 1, y0 + 1); put('T', x1 - 1, y0 + 1);
+        put('T', x0 + 1, y1 - 1);
+        if (lvl_ >= 4) put('T', x1 - 1, y1 - 1);
+        put('C', cx - 1, cy - 1); put('R', cx + 1, cy + 1);
+        scatter('H', 2 + lvl_ / 2);        // houses
+        scatter('F', 1 + lvl_ / 3);        // farms
+        scatter('M', 1 + lvl_ / 5);        // windmills
+        if (lvl_ >= 2) { scatter('L', 1); scatter('Q', 1); }
+        if (lvl_ >= 3) { scatter('E', 1); scatter('A', 1); }
+        if (lvl_ >= 4) { scatter('D', 1); scatter('X', 1); }
+        if (lvl_ >= 5) { scatter('k', 1); scatter('B', 1); }
+        if (lvl_ >= 6) { scatter('S', 1); scatter('t', 1); }
+        if (lvl_ >= 7) { scatter('T', 2); scatter('B', 1); }
+        if (lvl_ >= 9) { scatter('A', 1); scatter('k', 1); }
+        hpScale_ = 1.f + 0.09f * (float)(lvl_ - 1);                      // level 10 castles are ~1.8x tougher
     }
-    static char At(int x, int y) { return (x < 0 || y < 0 || x >= N || y >= N) ? '.' : Layout()[y][x]; }
+
     static bool WallLike(char c) { return c == 'W' || c == 'T' || c == 't' || c == 'G'; }
 
     static bool BInfo(char c, float& hp, float& top, int& def) {
@@ -179,7 +245,8 @@ private:
     void InitBattle() {
         blds_.clear(); units_.clear(); defs_.clear(); projs_.clear(); parts_.clear();
         trees_.clear(); props_.clear(); roads_.clear();
-        rng_ = 987654u;
+        BuildLayout(Game().campaignLevel >= 0 ? Game().campaignLevel + 1 : 0);
+        rng_ = lvl_ ? 987654u + (unsigned)lvl_ * 137u : 987654u;
         const char* const* L = Layout();
 
         // flood fill from the border: whatever it cannot reach is "inside the walls"
@@ -198,7 +265,7 @@ private:
                 inside_[y][x] = !out[y][x] && !WallLike(c);
                 Bld b; b.c = c; b.gx = x; b.gy = y;
                 if (BInfo(c, b.hp, b.top, b.def)) {
-                    b.hp *= 1.35f; b.maxHp = b.hp; b.cd = Hash01(x * 9 + y) * 1.f;
+                    b.hp *= 1.35f * hpScale_; b.maxHp = b.hp; b.cd = Hash01(x * 9 + y) * 1.f;
                     blds_.push_back(b);
                 } else if (inside_[y][x]) {
                     if (c == '+') roads_.push_back({ x + 0.5f, y + 0.5f });
@@ -215,9 +282,11 @@ private:
             trees_.push_back({ gx, gy, (float)i });
         }
         // defenders
-        for (int i = 0; i < 10 && !roads_.empty(); ++i) {
+        const int nDef = lvl_ ? 6 + lvl_ * 2 : 10;
+        const float defHp = lvl_ ? 80.f * (1.f + 0.07f * (float)(lvl_ - 1)) : 80.f;
+        for (int i = 0; i < nDef && !roads_.empty(); ++i) {
             Def d; Vec2 r = roads_[(size_t)(Rnd() * roads_.size()) % roads_.size()];
-            d.x = d.wx = r.x; d.y = d.wy = r.y; d.phase = Rnd() * 6; d.hp = d.maxHp = 80;
+            d.x = d.wx = r.x; d.y = d.wy = r.y; d.phase = Rnd() * 6; d.hp = d.maxHp = defHp;
             defs_.push_back(d);
         }
         cs::SaveData save;                                 // battle troops come from the saved Home army
