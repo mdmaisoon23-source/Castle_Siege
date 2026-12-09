@@ -81,12 +81,14 @@ private:
     enum UT { kSword, kArcher, kKnight, kGiant, kCata, kKing, kMage, kUT };
     struct UStat { const char* name; float hp, dmg, range, speed, cd; int count; bool hero, prefDef; };
     static const UStat& St(int t) {
+        // HP/per-hit damage from docs/spec/troops.md level 1 (King/Sultan stay ESTIMATE heroes).
+        // cd = attack / DPS so the sustained damage matches the spec's DPS column.
         static const UStat s[kUT] = {
-            { "Infantry",  70,  11, 0.9f, 1.7f, 0.80f, 24, false, false },
-            { "Archer",    40,   9, 3.4f, 1.6f, 0.90f, 16, false, false },
-            { "Cavalry",  160,  20, 0.9f, 2.8f, 0.90f,  8, false, false },
-            { "Templar",  700,  34, 0.9f, 1.0f, 1.20f,  4, false, true  },
-            { "Catapult", 160,  70, 6.0f, 0.8f, 2.60f,  3, false, false },
+            { "Infantry", 380,  10, 0.9f, 1.7f, 1.00f, 24, false, false },
+            { "Archer",   200,  30, 3.4f, 1.6f, 2.00f, 16, false, false },
+            { "Cavalry", 1200, 150, 0.9f, 2.8f, 1.00f,  8, false, false },
+            { "Templar", 1750,  83, 0.9f, 1.0f, 1.00f,  4, false, true  },
+            { "Catapult",2400, 280, 6.0f, 0.8f, 3.04f,  3, false, false },
             { "King",    1100,  46, 1.0f, 1.8f, 0.70f,  1, true,  false },
             { "Sultan",    650,  60, 4.2f, 1.6f, 1.10f,  1, true,  false },
         };
@@ -108,6 +110,7 @@ private:
     static constexpr int   N = 14;
     static constexpr float kTW = 80.f, kTH = 42.f, kOX = 640.f, kOY = 75.f;
     static constexpr float kS = kTW / 92.f;                 // art scale (art was authored for 92px tiles)
+    static constexpr float kHpScale = 0.15f;                // real L3 building HP -> battle pacing (see BInfo)
     static float Z(float h) { return h * kS; }
 
     // W wall  T tower  G gate  K keep  C cathedral  R barracks  E stables  H house  S smithy  M windmill
@@ -135,27 +138,33 @@ private:
     static bool WallLike(char c) { return c == 'W' || c == 'T' || c == 't' || c == 'G'; }
 
     static bool BInfo(char c, float& hp, float& top, int& def) {
+        // Health base = docs/spec/buildings.md level 3 (representative mid-game; the battle
+        // layout has no per-building levels). Mapping: T/t/B = Archer Tower, K = Keep,
+        // C = Cathedral, R = Barracks, E = Stable, M = Mill, F = Farm, Q = Quarry,
+        // L = Lumberyard, D = Storehouse. kHpScale (0.15) plus the existing 1.35 battle
+        // multiplier keeps the castle's total HP near the old pacing while preserving the
+        // real relative toughness (Archer Tower L3 5,250 -> ~1,063 effective HP).
         def = 0;
         switch (c) {
         case 'W': hp = 180; top = 26; return true;
-        case 'T': hp = 650; top = 100; def = 1; return true;
-        case 't': hp = 480; top = 70; def = 1; return true;
+        case 'T': hp = 5250 * kHpScale; top = 100; def = 1; return true;
+        case 't': hp = 5250 * kHpScale; top = 70; def = 1; return true;
         case 'G': hp = 520; top = 48; return true;
-        case 'K': hp = 3200; top = 130; return true;
-        case 'C': hp = 700; top = 105; return true;
-        case 'R': hp = 650; top = 60; return true;
-        case 'E': hp = 450; top = 46; return true;
+        case 'K': hp = 14500 * kHpScale; top = 130; return true;
+        case 'C': hp = 4590 * kHpScale; top = 105; return true;
+        case 'R': hp = 2112 * kHpScale; top = 60; return true;
+        case 'E': hp = 4025 * kHpScale; top = 46; return true;
         case 'H': hp = 260; top = 52; return true;
         case 'S': hp = 420; top = 56; return true;
-        case 'M': hp = 380; top = 78; return true;
-        case 'F': hp = 220; top = 22; return true;
-        case 'Q': hp = 300; top = 32; return true;
+        case 'M': hp = 1750 * kHpScale; top = 78; return true;
+        case 'F': hp = 1750 * kHpScale; top = 22; return true;
+        case 'Q': hp = 2650 * kHpScale; top = 32; return true;
         case 'A': hp = 460; top = 70; def = 3; return true;
         case 'X': hp = 340; top = 40; return true;
-        case 'L': hp = 320; top = 38; return true;
-        case 'D': hp = 420; top = 42; return true;
+        case 'L': hp = 2425 * kHpScale; top = 38; return true;
+        case 'D': hp = 3360 * kHpScale; top = 42; return true;
         case 'k': hp = 500; top = 34; def = 2; return true;
-        case 'B': hp = 480; top = 84; def = 1; return true;
+        case 'B': hp = 5250 * kHpScale; top = 84; def = 1; return true;
         default: return false;
         }
     }
@@ -182,14 +191,13 @@ private:
             out[y][x] = true;
             st.push_back({ x + 1, y }); st.push_back({ x - 1, y }); st.push_back({ x, y + 1 }); st.push_back({ x, y - 1 });
         }
-        totalHp_ = 0; lostHp_ = 0;
         for (int y = 0; y < N; ++y)
             for (int x = 0; x < N; ++x) {
                 char c = L[y][x];
                 inside_[y][x] = !out[y][x] && !WallLike(c);
                 Bld b; b.c = c; b.gx = x; b.gy = y;
                 if (BInfo(c, b.hp, b.top, b.def)) {
-                    b.hp *= 1.35f; b.maxHp = b.hp; b.cd = Hash01(x * 9 + y) * 1.f; totalHp_ += b.hp;
+                    b.hp *= 1.35f; b.maxHp = b.hp; b.cd = Hash01(x * 9 + y) * 1.f;
                     blds_.push_back(b);
                 } else if (inside_[y][x]) {
                     if (c == '+') roads_.push_back({ x + 0.5f, y + 0.5f });
@@ -315,8 +323,14 @@ private:
     }
 
     // ============================================================ battle simulation
-    float Pct() const { return totalHp_ > 0 ? std::min(1.f, lostHp_ / totalHp_) : 0.f; }
-    int Stars() const { return (Pct() >= 0.30f ? 1 : 0) + (keepDead_ ? 1 : 0) + (Pct() >= 0.80f ? 1 : 0); }
+    // Derive from blds_ so every BInfo building, including T/t/B defensive towers, counts.
+    float Pct() const {
+        float total = 0.f, lost = 0.f;
+        for (const Bld& b : blds_) { total += b.maxHp; lost += b.maxHp - std::max(0.f, b.hp); }
+        return total > 0.f ? std::min(1.f, lost / total) : 0.f;
+    }
+    // Real Castle Siege: 1 star at 50% destruction, 1 for the Keep, 1 at 100% destruction.
+    int Stars() const { return (Pct() >= 0.50f ? 1 : 0) + (keepDead_ ? 1 : 0) + (Pct() >= 0.999f ? 1 : 0); }
 
     unsigned rng_ = 1;
     float Rnd() { rng_ = rng_ * 1664525u + 1013904223u; return ((rng_ >> 8) & 0xFFFFFF) / 16777216.f; }
@@ -386,7 +400,7 @@ private:
             int alive = 0, left = 0;
             for (auto& u : units_) if (u.alive) ++alive;
             for (int i = 0; i < kUT; ++i) left += counts_[i];
-            if (Pct() >= 0.995f || timeLeft_ <= 0.f) Finish();
+            if (Pct() >= 0.9999f || timeLeft_ <= 0.f) Finish();
             else if (alive == 0 && left == 0) { idleT_ += dt; if (idleT_ > 1.5f) Finish(); }
             else idleT_ = 0;
         }
@@ -551,8 +565,7 @@ private:
 
     void HurtB(int i, float dmg) {
         Bld& b = blds_[i]; if (b.dead) return;
-        float real = std::min(dmg, b.hp);
-        b.hp -= dmg; lostHp_ += real; b.flash = 0.18f;
+        b.hp -= dmg; b.flash = 0.18f;
         if (b.hp <= 0) {
             b.hp = 0; b.dead = true; b.deadT = 0;
             if (b.c == 'K') keepDead_ = true;
@@ -1527,7 +1540,7 @@ private:
     int sel_ = 0, heroId_[2] = { -1, -1 };
     float heroCd_[2] = { 0, 0 };
     bool started_ = false, over_ = false, dragOK_ = false, keepDead_ = false;
-    float endT_ = 0, idleT_ = 0, deployCd_ = 0, totalHp_ = 1, lostHp_ = 0, pctDisp_ = 0;
+    float endT_ = 0, idleT_ = 0, deployCd_ = 0, pctDisp_ = 0;
     float starT_[3] = { -1, -1, -1 };
     int lootShown_[3] = { 0, 0, 0 };
 };
