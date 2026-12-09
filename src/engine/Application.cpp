@@ -1,4 +1,5 @@
 #include "Engine.h"
+#include "Gfx.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -128,7 +129,9 @@ void Application::Frame() {
         scene_ = std::move(pending_);
         input_.mousePressed = input_.mouseReleased = false;
         scene_->OnEnter(svc_);
+        fade_ = 1.0;                       // new scene fades up out of black
     }
+    if (fade_ > 0.0) fade_ = std::max(0.0, fade_ - dt / 0.22);
 
     assets_.PumpMainThread();
     audio_->Update();
@@ -143,6 +146,11 @@ void Application::Frame() {
 
     render_->BeginFrame({0.05f, 0.07f, 0.10f, 1});
     scene_->Render();
+    if (fade_ > 0.0) {                     // fade-in overlay on the 1280x720 canvas
+        Vec2 c = render_->CanvasSize();
+        gfx::Painter p = gfx::MakePainter(svc_);
+        p.Fill(0, 0, c.x, c.y, gfx::RGB(0.f, 0.f, 0.f, (float)fade_));
+    }
     render_->EndFrame();
 }
 

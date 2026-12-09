@@ -45,7 +45,6 @@ public:
         p.ox = kOX; p.oy = kOY; p.tw = kTW; p.th = kTH;
 
         DrawGround(p);
-
         items_.clear();
         for (int i = 0; i < (int)blds_.size(); ++i) {
             float d = blds_[i].gx + blds_[i].gy + (blds_[i].dead ? 0.3f : 1.f);
@@ -71,6 +70,7 @@ public:
         DrawProjectiles(p);
         DrawParticles(p);
         DrawCursor(p);
+        DrawDeployPreview(p);
         DrawHud(p);
         DrawTroopBar(p);
         if (over_) DrawResult(p);
@@ -872,6 +872,24 @@ private:
     }
 
     // ============================================================ buildings
+    // Where the next tap will land: a soft ring plus one dot per soldier in the squad.
+    void DrawDeployPreview(gfx::Painter& p) {
+        if (over_ || counts_[sel_] <= 0) return;
+        if (OverUi(mx_, my_) || !ValidDeploy(mx_, my_)) return;
+        const Vec2 g = ToGrid(mx_, my_);
+        const int n = std::min(SquadSize(sel_), counts_[sel_]);
+        const float pulse = 0.80f + 0.18f * std::sin(t_ * 7.f);
+        const Vec2 c = p.S(g.x, g.y);
+        p.Ellipse(c.x, c.y, 44, 22, RGB(1.f, 0.88f, 0.30f, 0.20f), 26);
+        for (int k = 0; k < n; ++k) {
+            const float a = (n > 1) ? (float)k * 6.28318f / (float)n : 0.f;
+            const float r = (n > 1) ? 0.52f : 0.f;
+            const Vec2 sp = p.S(g.x + std::cos(a) * r, g.y + std::sin(a) * r * 0.8f);
+            p.Disc(sp.x, sp.y, 6.5f, RGB(0.35f, 0.24f, 0.05f, pulse * 0.55f));
+            p.Disc(sp.x, sp.y, 5.0f, RGB(1.f, 0.93f, 0.45f, pulse));
+        }
+    }
+
     void CatapultEmplacement(gfx::Painter& p, const Bld& b) {
         const float gx = b.gx, gy = b.gy;
         Vec2 c = p.S(gx + 0.5f, gy + 0.5f);

@@ -29,6 +29,9 @@ def click(a):
 def drag(a):
     sh("xdotool", "mousemove", str(a["x1"]), str(a["y1"]), "mousedown", "1"); time.sleep(0.2)
     sh("xdotool", "mousemove", str(a["x2"]), str(a["y2"])); time.sleep(0.2); sh("xdotool", "mouseup", "1"); return "dragged"
+def move(a):
+    sh("xdotool", "mousemove", str(a["x"]), str(a["y"])); time.sleep(float(a.get("wait", 0.4)))
+    return "moved to %s,%s" % (a["x"], a["y"])
 def key(a):
     sh("xdotool", "key", a["key"]); time.sleep(0.3); return "key " + a["key"]
 def screenshot(a):
@@ -53,6 +56,7 @@ TOOLS = {
  "game_stop": (stop, "Stop the game", S({})),
  "click": (click, "Click at x,y (1280x720)", S({"x": N, "y": N, "wait": N}, ["x", "y"])),
  "drag": (drag, "Drag from x1,y1 to x2,y2", S({"x1": N, "y1": N, "x2": N, "y2": N}, ["x1", "y1", "x2", "y2"])),
+ "move": (move, "Move the mouse to x,y without clicking", S({"x": N, "y": N, "wait": N}, ["x", "y"])),
  "key": (key, "Press a key (xdotool name)", S({"key": STR}, ["key"])),
  "screenshot": (screenshot, "Save screenshot, returns path", S({"path": STR})),
  "record": (record, "Record video, returns mp4 path", S({"seconds": N, "fps": N, "path": STR})),

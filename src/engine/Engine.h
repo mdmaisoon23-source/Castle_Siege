@@ -188,6 +188,7 @@ private:
     AssetManager assets_;
     std::unique_ptr<IScene> scene_;
     std::unique_ptr<IScene> pending_;
+    double fade_ = 0.0;                 // 1 = just switched scenes, 0 = fully faded in
     Services svc_{};
     InputState input_{};
     uint32_t pw_ = 1, ph_ = 1;
