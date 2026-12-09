@@ -167,6 +167,82 @@ private:
         }
         if (!lvl_) { hpScale_ = 1.f; return; }
 
+        // Levels 1-4 are hand-authored so the early campaign reads like a designed castle
+        // (one gate, a courtyard, the Keep at the centre). Levels 5-10 still come from the
+        // per-level generator below.
+        static const char* kHand[4][N] = {
+        {   // level 1
+            "..............",
+            "..............",
+            "..............",
+            "...WWWWWWW....",
+            "...W..K..W....",
+            "...W.....W....",
+            "...WH.F..W....",
+            "...W...T.W....",
+            "...WWWGWWW....",
+            "..............",
+            "..............",
+            "..............",
+            "..............",
+            ".............."
+        },
+        {   // level 2
+            "..............",
+            "..............",
+            "...WWWWWWW....",
+            "...W..K..W....",
+            "...W.....W....",
+            "...WHH+.FW....",
+            "...W..+..W....",
+            "...WT.+..W....",
+            "...W.....W....",
+            "...WWWGWWW....",
+            "..............",
+            "..............",
+            "..............",
+            ".............."
+        },
+        {   // level 3
+            "..............",
+            "..WWWWWWWWW...",
+            "..W.......W...",
+            "..W..K....W...",
+            "..W...++..W...",
+            "..W..++++.W...",
+            "..WH.+F.+HW...",
+            "..W..+.M..W...",
+            "..W...R...W...",
+            "..W.......W...",
+            "..WWWWGWWWW...",
+            "..............",
+            "..............",
+            ".............."
+        },
+        {   // level 4
+            "..............",
+            "..WWWWWWWWWW..",
+            "..W........W..",
+            "..W...K....W..",
+            "..W.T.++...W..",
+            "..W...++...W..",
+            "..W.H.++H..W..",
+            "..W..++++..W..",
+            "..W.F.++F..W..",
+            "..W...++...W..",
+            "..W.A.++...W..",
+            "..WWWWGWWWWW..",
+            "..............",
+            ".............."
+        }
+        };
+        if (lvl_ >= 1 && lvl_ <= 4) {
+            for (int y = 0; y < N; ++y)
+                for (int x = 0; x < N; ++x) lay_[y][x] = kHand[lvl_ - 1][y][x];
+            hpScale_ = 1.f + 0.09f * (float)(lvl_ - 1);
+            return;
+        }
+
         auto h = [&](int k) { return Hash01(lvl_ * 977 + k * 37); };
 
         // walled footprint: grows wider at level 4/7 and taller at level 5/8

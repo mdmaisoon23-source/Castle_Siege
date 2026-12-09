@@ -101,3 +101,14 @@
 - Effect: knocking walls down no longer inflates the counter, and a castle at 40% with the Keep down scores 1 star, which is the real game's behaviour.
 - Verified: a level 1 castle reports `[pct] 10 of 36 buildings count toward destruction (walls and gates excluded)`, and a full clear still ends in a 100% three-star victory.
 - Hand-written (OpenCode subagents not used).
+
+## Hand-authored castle layouts for campaign levels 1-4
+
+- `BuildLayout` in `src/game/VillageScene.cpp` now starts with a hand-authored table `kHand[4][N]`: levels 1-4 are designed castles (one gate, a courtyard, the Keep at the centre, buildings growing with the level) instead of coming out of the per-level seed. Levels 5-10 still use the generator.
+  - 1: frontier post - Keep, a house, a farm and one archer tower behind a small wall.
+  - 2: adds a second house, a tower and a paved courtyard.
+  - 3: larger compound with a road cross, two houses, a farm, a mill and a barracks.
+  - 4: largest of the hand-made set - two towers, a ballista, two farms, two houses, a road cross.
+- The generator's HP scaling still applies, so per-building levels and health are unchanged.
+- Verified with screenshots of all four castles in-game.
+- Hand-written (OpenCode subagents not used). Levels 5-10 still need authoring.
