@@ -2,7 +2,7 @@
 
 Ordered by impact on feeling like the real game. Plan phases in brackets (docs/plan.md).
 
-1. **Battle stats and rules** [Phase 3] - battle (VillageScene) uses hardcoded unit HP/damage and building HP; wire in real values from docs/spec/troops.md and docs/spec/buildings.md. Star rule is wrong: 3rd star currently at 80% destruction, real game requires 100%; towers may not count toward destruction % ("tower % bug" in plan). Loot should scale with destroyed storage.
+1. **Battle stats and rules** [Phase 3] - PARTIAL (Dec 9): unit HP / per-hit damage now come from docs/spec/troops.md level 1 (cooldown = attack / DPS so sustained damage matches the DPS column), building HP from docs/spec/buildings.md level 3 through kHpScale, stars are 50% / Keep down / 100% as in the real game, and loot now comes out of the enemy's resource buildings (storehouse counts double, with a floor at a quarter of the overall destruction) instead of the raw destruction %. The result panel shows exactly the amounts that get banked. Still missing: real per-building levels in battle (every building fights at L3), and confirming whether the real game's tower-percentage quirk needs modelling.
 2. **Hero abilities in battle** [Phase 3] - heroes deploy but have no activated abilities (real game: each hero has a special ability, e.g. Richard's AoE).
 3. ~~**Build/upgrade timers with builders**~~ **DONE** (Dec 9): builds/upgrades take the spec Upgrade Time and occupy one of 4 builders; grey overlay + progress bar on the map, live HUD count, persists across restarts.
 4. ~~**Age gating**~~ **DONE** (Dec 9): the Keep's level is the player's Age (shown in the HUD); building and upgrade levels are locked behind the spec's Age Required, and the Keep uses the real wiki upgrade costs/times.

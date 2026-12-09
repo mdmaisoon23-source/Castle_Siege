@@ -448,9 +448,22 @@ private:
         r.delta = r.stars > 0 ? 10 * r.stars + 5 : -(15 + (int)(h % 11));
         r.hero = Game().hero;
         for (int i = 0; i < 6; ++i) r.troops[i] = std::max(0, startCounts_[i] - counts_[i]);
+        // Loot comes out of the enemy's storages: the share of the castle's resource buildings
+        // (storehouse counts double) that were destroyed, not just the overall destruction %.
+        float storTotal = 0.f, storLost = 0.f;
+        for (const Bld& b : blds_) {
+            const float w = (b.c == 'D') ? 2.f : ((b.c == 'F' || b.c == 'M' || b.c == 'Q' || b.c == 'L') ? 1.f : 0.f);
+            if (w <= 0.f) continue;
+            storTotal += w;
+            if (b.dead) storLost += w;
+        }
+        float lootShare = storTotal > 0.f ? storLost / storTotal : Pct();
+        lootShare = std::min(1.f, std::max(lootShare, Pct() * 0.25f));   // wrecking the rest still shakes some loose
         static const float opp[3] = { 46705, 121789, 56535 };
-        for (int i = 0; i < 3; ++i) { r.loot[i] = (int)(opp[i] * 0.45f * Pct()); r.fill[i] = Pct(); }
-        r.loot[3] = (int)(150 * Pct()); r.fill[3] = Pct();
+        for (int i = 0; i < 3; ++i) { r.loot[i] = (int)(opp[i] * 0.45f * lootShare); r.fill[i] = lootShare; }
+        r.loot[3] = (int)(150 * lootShare); r.fill[3] = lootShare;
+        for (int i = 0; i < 3; ++i) lootShown_[i] = r.loot[i];   // the result panel shows what is banked
+        goldShown_ = r.loot[3];
         r.when = (long long)std::time(nullptr);
         RecordBattle(r);
         // Bank the loot in the persistent Home save exactly once per finished battle.
@@ -1555,8 +1568,10 @@ private:
             mine[i] = std::min(oursMax[i], ours0[i] + loot[i]);
             theirs[i] = opp[i] - loot[i];
         }
-        lootShown_[0] = (int)loot[0]; lootShown_[1] = (int)loot[1]; lootShown_[2] = (int)loot[2];
-        goldShown_ = (int)(150.f * Pct());   // show exactly the amount Finish() banks
+        if (!over_) {                        // after the fight the panel keeps the amounts Finish() banked
+            lootShown_[0] = (int)loot[0]; lootShown_[1] = (int)loot[1]; lootShown_[2] = (int)loot[2];
+            goldShown_ = (int)(150.f * Pct());
+        }
 
         const Color rt = RGB(0.95f, 0.30f, 0.26f), rb = RGB(0.70f, 0.10f, 0.10f), rk = RGB(0.30f, 0.05f, 0.05f);
         const Color wt = RGB(1.00f, 0.72f, 0.22f), wb = RGB(0.85f, 0.45f, 0.06f), wk = RGB(0.35f, 0.18f, 0.03f);
