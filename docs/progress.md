@@ -80,3 +80,8 @@
 - `CS_DEBUG_BATTLE=1` now also logs one line per building type with its level and battle HP (`[bld] K lv 4 hp 2625`).
 - Verified: level 3 and level 10 castles logged, screenshot of the `TARGET LV 4` marker on a level 3 Keep.
 - Hand-written (OpenCode subagents not used).
+
+## Hero abilities verified (gap 2 was stale)
+
+- Both hero abilities already existed in the battle scene; they were never checked in-game, so the gap list still called them missing. Verified now: deploy the King, tap its slot again, and Rallying Cry fires (golden aura on the King, slot switches to a 45s cooldown sweep). The Sultan's slot works the same way and heals nearby troops.
+- Gap 2 marked DONE with the caveat that the ability effects themselves are ESTIMATEs, because docs/spec has no hero ability data.
