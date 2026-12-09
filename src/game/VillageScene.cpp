@@ -382,13 +382,42 @@ private:
             if (hit >= 0) OnSlot(hit);
             else if (!OverUi(in.mouseX, in.mouseY)) dragOK_ = true;
         }
-        if (!in.mouseDown) dragOK_ = false;
         if (in.mouseReleased) {
+            if (dragOK_ && deployCd_ <= 0.f && counts_[sel_] > 0 && ValidDeploy(in.mouseX, in.mouseY)) {
+                Vec2 g = ToGrid(in.mouseX, in.mouseY);
+                DeploySquad(sel_, g.x, g.y);
+                dragOK_ = false;
+                return;
+            }
+            dragOK_ = false;
             if (closeHot_) {
                 if (!started_) s_->changeScene(CreateHomeScene());
                 else Finish();
             } else if (fastHot_) fast_ = !fast_;
+            return;
         }
+        if (!in.mouseDown) dragOK_ = false;
+    }
+
+    // Real Castle Siege drops a whole squad per tap. The wiki pages we have do not state the
+    // squad sizes, so these are ESTIMATEs picked so a full army lands in a similar number of taps.
+    static int SquadSize(int t) {
+        switch (t) {
+        case kSword:  return 5;
+        case kArcher: return 4;
+        case kKnight: return 2;
+        default:      return 1;
+        }
+    }
+
+    void DeploySquad(int type, float gx, float gy) {
+        const int n = std::min(SquadSize(type), counts_[type]);
+        for (int k = 0; k < n; ++k) {
+            const float a = (n > 1) ? (float)k * 6.28318f / (float)n : 0.f;
+            const float r = (n > 1) ? 0.34f : 0.f;
+            Deploy(type, gx + std::cos(a) * r, gy + std::sin(a) * r * 0.8f);
+        }
+        deployCd_ = 0.28f;                       // one squad per tap, not a stream of units
     }
 
     void OnSlot(int i) {
@@ -540,10 +569,6 @@ private:
             }
         }
         deployCd_ -= dt;
-        if (dragOK_ && in.mouseDown && deployCd_ <= 0 && counts_[sel_] > 0 && ValidDeploy(in.mouseX, in.mouseY)) {
-            Vec2 g = ToGrid(in.mouseX, in.mouseY);
-            Deploy(sel_, g.x, g.y);
-        }
         if (sndGate_ > 0.f) sndGate_ -= dt;
         UpdateDefenses(dt); UpdateDefenders(dt); UpdateUnits(dt); UpdateProj(dt); UpdateTraps();
         for (auto& b : blds_) { if (b.flash > 0) b.flash -= dt; if (b.dead) b.deadT += dt; }
@@ -1717,6 +1742,11 @@ private:
             if (deployed && heroAlive && heroCd_[i - kKing] > 0)
                 p.Fill(r.x + 6, y + 6, r.w - 12, 56 * (heroCd_[i - kKing] / kAbilityCd), RGB(0, 0, 0, 0.45f));
             if (deployed && !heroAlive) p.Fill(r.x + 6, y + 6, r.w - 12, 56, RGB(0, 0, 0, 0.6f));
+            // squad size per tap
+            if (!hero && counts_[i] > 0 && SquadSize(i) > 1) {
+                p.Disc(r.x + r.w - 13, y + 15, 11, RGB(0.10f, 0.12f, 0.18f, 0.92f));
+                gfx::DrawTextCentered(p, r.x + r.w - 13, y + 8, 14, std::to_string(SquadSize(i)), RGB(1.f, 0.88f, 0.35f));
+            }
             // little name tag
             gfx::DrawTextOutlined(p, r.x + 8, y + 7, 12, st.name, RGB(1, 1, 1, 0.95f));
         }
