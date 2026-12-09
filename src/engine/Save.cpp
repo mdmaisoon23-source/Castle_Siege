@@ -189,6 +189,14 @@ bool LoadGame(SaveData& out, const std::string& path) {
                 if (!ParseInt(tok, v)) break;
                 out.campaign[i++] = static_cast<int>(std::clamp<long long>(v, 0, 3));
             }
+        } else if (key == "herolvl") {
+            long long v;
+            std::string tok;
+            int i = 0;
+            while (i < 2 && (ss >> tok)) {
+                if (!ParseInt(tok, v)) break;
+                out.heroLvl[i++] = static_cast<int>(std::clamp<long long>(v, 0, 5));
+            }
         } else if (key == "pennants") {
             long long v = 0;
             std::string tok;
@@ -279,6 +287,7 @@ bool SaveGame(const SaveData& data, const std::string& path) {
         for (int i = 0; i < 10; ++i) out << ' ' << data.campaign[i];
         out << "\n";
         out << "pennants " << data.pennants << "\n";
+        out << "herolvl " << data.heroLvl[0] << ' ' << data.heroLvl[1] << "\n";
         out << "training " << data.training.size() << "\n";
         for (const SavedTraining& t : data.training) {
             out << "trainingentry " << t.troop << ' ' << t.remaining << ' ' << t.total << "\n";

@@ -43,6 +43,7 @@ struct SaveData {
     float research_total = 0.f;
     int campaign[10] = {};            // campaign stars per level (0..3); 0 = not cleared
     int pennants = 0;                 // second currency, earned on first campaign clears
+    int heroLvl[2] = {};              // Hall of Heroes levels for the King (0) and the Sultan (1), 0..5
     std::vector<SavedTraining> training;  // sequential training queue; [0] is training
 };
 

@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <ctime>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <functional>
 #include <string>
@@ -317,6 +319,7 @@ private:
         }
         cs::SaveData save;                                 // battle troops come from the saved Home army
         cs::LoadGame(save);
+        heroLvl_[0] = save.heroLvl[0]; heroLvl_[1] = save.heroLvl[1];   // Hall of Heroes training
         resDmgLv_ = save.research[0];                      // University: Sharpened Blades / Padded Armor
         resHpLv_ = save.research[1];
         for (int i = 0; i < kUT; ++i) {
@@ -464,6 +467,7 @@ private:
     int Stars() const { return (Pct() >= 0.50f ? 1 : 0) + (keepDead_ ? 1 : 0) + (Pct() >= 0.999f ? 1 : 0); }
 
     float sndGate_ = 0.f;
+    int heroLvl_[2] = {};
     unsigned rng_ = 1;
     float Rnd() { rng_ = rng_ * 1664525u + 1013904223u; return ((rng_ >> 8) & 0xFFFFFF) / 16777216.f; }
 
@@ -527,10 +531,18 @@ private:
         s_->audio->PlayEvent(name);
     }
 
+    // Hall of Heroes: each pennant level adds 18% health and damage to that hero.
+    float HeroMul(int type) const {
+        const int h = type - kKing;
+        return (h < 0 || h > 1) ? 1.f : 1.f + 0.18f * (float)heroLvl_[h];
+    }
+
     void Deploy(int type, float gx, float gy) {
         s_->audio->PlayEvent("battle/deploy");
         Unit u; u.type = type; u.x = gx + (Rnd() - 0.5f) * 0.3f; u.y = gy + (Rnd() - 0.5f) * 0.3f;
-        u.hp = u.maxHp = St(type).hp * ResearchMultiplier(resHpLv_); u.phase = Rnd() * 6.f;
+        u.hp = u.maxHp = St(type).hp * ResearchMultiplier(resHpLv_) * HeroMul(type); u.phase = Rnd() * 6.f;
+        if (St(type).hero && std::getenv("CS_DEBUG_BATTLE"))
+            fprintf(stderr, "[hero] type %d lvl %d hp %.0f dmg x%.2f\n", type, heroLvl_[type - kKing], u.maxHp, HeroMul(type));
         units_.push_back(u);
         counts_[type]--; started_ = true;
         deployCd_ = St(type).hero ? 0.5f : 0.09f;
@@ -628,7 +640,7 @@ private:
                 u.flip = ((defs_[di].x - defs_[di].y) - (u.x - u.y)) < 0;
                 if (u.cd <= 0) {
                     u.cd = st.cd; u.atk = 1.f;
-                    HurtD(di, st.dmg * dmgMul); Snd("battle/sword");
+                    HurtD(di, st.dmg * dmgMul * HeroMul(u.type)); Snd("battle/sword");
                 }
                 continue;
             }
@@ -645,12 +657,12 @@ private:
             } else if (u.cd <= 0) {
                 u.cd = st.cd; u.atk = 1.f;
                 if (st.range < 1.5f) {
-                    HurtB(u.target, st.dmg * dmgMul); Snd("battle/sword");
+                    HurtB(u.target, st.dmg * dmgMul * HeroMul(u.type)); Snd("battle/sword");
                     parts_.push_back({ tx - 0.2f, ty + 0.2f, 12, (Rnd() - .5f) * 1.0f, 0.4f, 14, 0.35f, 0.35f, 5, RGB(0.9f, 0.85f, 0.7f, 0.7f), 0 });
                 } else {
                     int kind = (u.type == kCata) ? 2 : (u.type == kMage ? 3 : 0);
                     float aoe = u.type == kCata ? 1.1f : (u.type == kMage ? 0.9f : 0.f);
-                    Fire(false, kind, u.x, u.y, Z(24), tx, ty, st.dmg * dmgMul, aoe, u.target, -1, kind == 2 ? 4.5f : 8.f, kind == 2 ? 90.f : 22.f);
+                    Fire(false, kind, u.x, u.y, Z(24), tx, ty, st.dmg * dmgMul * HeroMul(u.type), aoe, u.target, -1, kind == 2 ? 4.5f : 8.f, kind == 2 ? 90.f : 22.f);
                 }
             }
         }

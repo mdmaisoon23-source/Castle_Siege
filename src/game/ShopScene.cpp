@@ -29,6 +29,13 @@ constexpr Offer kOffers[kOfferN] = {
     { "Merchant's Cart",  600, { 20000, 20000, 8000 } },
 };
 
+// Hall of Heroes: the real game unlocks and levels its heroes with pennants, so the second
+// currency buys hero training here. Each level adds 18% health and damage to that hero.
+constexpr int kHeroN = 2;
+constexpr int kHeroMax = 5;
+constexpr const char* kHeroName[kHeroN] = { "King", "Sultan" };
+inline int HeroCost(int lvl) { return 3 + lvl * 2; }   // 3, 5, 7, 9, 11 pennants
+
 class ShopScene final : public IScene {
 public:
     void OnEnter(Services& s) override {
@@ -39,6 +46,8 @@ public:
         msgT_ = 0.f;
         hasSave_ = LoadGame(save_) && save_.exists;
         gold_ = (hasSave_ && save_.hasGold) ? save_.gold : 500;
+        pennants_ = hasSave_ ? save_.pennants : 0;
+        for (int i = 0; i < kHeroN; ++i) heroLvl_[i] = hasSave_ ? save_.heroLvl[i] : 0;
         for (int i = 0; i < 3; ++i) res_[i] = hasSave_ ? save_.resources[i] : 0.f;
     }
 
@@ -56,6 +65,21 @@ public:
         msgT_ = 2.f;
     }
 
+    void TryHero(int i) {
+        if (heroLvl_[i] >= kHeroMax) { msg_ = std::string(kHeroName[i]) + " is fully trained"; msgT_ = 2.f; return; }
+        const int cost = HeroCost(heroLvl_[i]);
+        if (pennants_ < cost) { msg_ = "Not enough pennants"; msgT_ = 2.f; return; }
+        s_->audio->PlayEvent("ui/upgrade");
+        pennants_ -= cost;
+        ++heroLvl_[i];
+        if (!hasSave_) { save_ = SaveData{}; save_.exists = true; hasSave_ = true; }
+        save_.pennants = pennants_;
+        save_.heroLvl[i] = heroLvl_[i];
+        SaveGame(save_);
+        msg_ = std::string(kHeroName[i]) + " reached level " + std::to_string(heroLvl_[i]);
+        msgT_ = 2.5f;
+    }
+
     void Update(float dt, const InputState& in) override {
         t_ += dt;
         if (msgT_ > 0.f) msgT_ -= dt;
@@ -68,6 +92,8 @@ public:
         if (backHot_) { s_->changeScene(CreateHomeScene()); return; }
         for (int i = 0; i < kOfferN; ++i)
             if (Hit(BtnRect(i))) { TryBuy(i); break; }
+        for (int i = 0; i < kHeroN; ++i)
+            if (Hit(HeroBtnRect(i))) { TryHero(i); break; }
     }
 
     void Render() override {
@@ -81,6 +107,8 @@ public:
 private:
     static Rect RowRect(int i) { return Rect{ 32.f, 160.f + i * 50.f, 840.f, 46.f }; }
     static Rect BtnRect(int i) { Rect r = RowRect(i); return Rect{ r.x + r.w - 130.f, r.y + 5.f, 120.f, 36.f }; }
+    static Rect HeroRowRect(int i) { return Rect{ 32.f, 496.f + i * 56.f, 840.f, 48.f }; }
+    static Rect HeroBtnRect(int i) { Rect r = HeroRowRect(i); return Rect{ r.x + r.w - 130.f, r.y + 6.f, 120.f, 36.f }; }
 
     bool Hit(const Rect& r) const {
         return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h;
@@ -116,6 +144,11 @@ private:
         p.Diamond(1040, 44, 30, 30, RGB(1.f, 0.82f, 0.25f));
         gfx::DrawText(p, 1064, 23, 15, "Gold", RGB(1, 1, 1));
         gfx::DrawText(p, 1064, 40, 22, gfx::FmtInt(gold_), RGB(1.f, 0.92f, 0.6f));
+        p.Fill(1010, 78, 246, 44, RGB(0.05f, 0.07f, 0.10f, 0.55f));
+        p.Tri({ 1026, 100 }, { 1034, 82 }, { 1042, 100 }, RGB(0.55f, 0.85f, 1.f));
+        p.Fill(1031, 100, 6, 14, RGB(0.40f, 0.30f, 0.20f));
+        gfx::DrawText(p, 1064, 84, 15, "Pennants", RGB(1, 1, 1));
+        gfx::DrawText(p, 1160, 88, 20, gfx::FmtInt(pennants_), RGB(0.7f, 0.92f, 1.f));
     }
 
     void DrawCost(gfx::Painter& p, float x, float y, int value, Color col) {
@@ -144,6 +177,24 @@ private:
             p.Bevel(b.x, b.y, b.w, b.h, !ok ? RGB(0.40f, 0.40f, 0.42f) : hot ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.20f, 0.62f, 0.22f));
             gfx::DrawTextCentered(p, b.x + b.w / 2, b.y + 6, 20, "BUY", ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
         }
+        // Hall of Heroes: pennant training for the two heroes
+        gfx::DrawTextOutlined(p, 34, 468, 21, "HALL OF HEROES", RGB(1.f, 0.9f, 0.55f));
+        gfx::DrawText(p, 246, 474, 15, "pennants train a hero: +18% health and damage per level", RGB(1, 1, 1, 0.75f));
+        for (int i = 0; i < kHeroN; ++i) {
+            Rect row = HeroRowRect(i);
+            if (Hit(HeroBtnRect(i))) p.Fill(row.x, row.y, row.w, row.h, RGB(1.f, 1.f, 1.f, 0.10f));
+            else p.Fill(row.x, row.y, row.w, row.h, RGB(0.04f, 0.05f, 0.07f, 0.22f));
+            const int lvl = heroLvl_[i];
+            gfx::DrawTextOutlined(p, row.x + 24, row.y + 12, 22, kHeroName[i], RGB(1, 1, 1));
+            gfx::DrawText(p, row.x + 170, row.y + 17, 17, "Level " + std::to_string(lvl) + " / " + std::to_string(kHeroMax), RGB(0.9f, 0.95f, 1.f));
+            if (lvl < kHeroMax) DrawCost(p, row.x + 300, row.y + 12, HeroCost(lvl), RGB(0.55f, 0.85f, 1.f));
+            else gfx::DrawText(p, row.x + 300, row.y + 17, 17, "MAX", RGB(0.7f, 1.f, 0.7f));
+            Rect b = HeroBtnRect(i);
+            const bool ok = lvl < kHeroMax && pennants_ >= HeroCost(lvl);
+            p.Bevel(b.x, b.y, b.w, b.h, !ok ? RGB(0.40f, 0.40f, 0.42f) : Hit(b) ? RGB(0.30f, 0.70f, 0.90f) : RGB(0.18f, 0.50f, 0.72f));
+            gfx::DrawTextCentered(p, b.x + b.w / 2, b.y + 6, 19, lvl < kHeroMax ? "TRAIN" : "MAXED", ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
+        }
+
         // your stock, so the trade is easy to judge
         p.Fill(24, 690, 840, 22, RGB(0.05f, 0.07f, 0.10f, 0.35f));
         gfx::DrawText(p, 34, 692, 16, "You have", RGB(1, 1, 1));
@@ -157,6 +208,8 @@ private:
     float t_ = 0.f, mx_ = 0.f, my_ = 0.f;
     float res_[3] = {};
     int gold_ = 500;
+    int pennants_ = 0;
+    int heroLvl_[kHeroN] = {};
     SaveData save_;
     bool hasSave_ = false;
     std::string msg_;
