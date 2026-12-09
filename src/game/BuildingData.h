@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../engine/Save.h"
+
 namespace cs {
 
 constexpr int kBuildingCount = 10;
@@ -97,6 +99,46 @@ constexpr int kUpgradeSeconds[kBuildingCount][10] = {
     // Archer Tower (L1=15s)
     { 15,   1800,  7200, 21600, 57600, 86400, 144000, 201600, 345600, 518400 },
 };
+// Age Required per building level, from the "Age Required" column of
+// docs/spec/buildings.md. Index = level - 1. Where the real table has fewer than
+// 10 levels the last real value repeats (same convention as kUpgradeSeconds).
+constexpr int kAgeRequired[kBuildingCount][10] = {
+    // Barracks
+    { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 },
+    // Archery Range (real table ends at L9 = Age 10)
+    { 2, 3, 4, 5, 6, 7, 8, 9, 10, 10 },
+    // Stable (real table ends at L6 = Age 10)
+    { 5, 6, 7, 8, 9, 10, 10, 10, 10, 10 },
+    // Church / Cathedral (real table ends at L6 = Age 8)
+    { 3, 4, 5, 6, 7, 8, 8, 8, 8, 8 },
+    // Mill
+    { 1, 1, 2, 3, 4, 5, 6, 7, 8, 9 },
+    // Farm
+    { 1, 1, 2, 3, 4, 5, 6, 7, 8, 9 },
+    // Lumber Camp / Lumberyard
+    { 1, 1, 2, 3, 4, 5, 6, 7, 8, 9 },
+    // Quarry (real table ends at L8 = Age 9)
+    { 4, 4, 5, 6, 7, 8, 9, 9, 9, 9 },
+    // Storehouse (real table ends at L7 = Age 9)
+    { 3, 4, 5, 6, 7, 8, 9, 9, 9, 9 },
+    // Watch Tower / Archer Tower
+    { 1, 2, 3, 4, 5, 6, 6, 7, 8, 9 },
+};
+
+// Age needed to build/upgrade `type` to `level`. Unknown types are never gated.
+inline int BuildingAgeRequired(int type, int level) {
+    if (type >= 0 && type < kBuildingCount && level >= 1 && level <= 10) return kAgeRequired[type][level - 1];
+    return 1;
+}
+
+// The Keep's level IS the player's Age. Costs/times are the wiki Keep table
+// (docs/spec/buildings.md); index = current keep level (1..9) -> next level.
+constexpr int kKeepCostWood[9] = { 400, 2750, 6000, 20000, 65000, 265000, 825000, 1300000, 3500000 };
+constexpr int kKeepUpgradeSeconds[9] = { 45, 7200, 21600, 72000, 172800, 345600, 604800, 864000, 1209600 };
+
+inline int KeepUpgradeCostWood(int level) { return (level >= 1 && level <= 9) ? kKeepCostWood[level - 1] : 0; }
+inline int KeepUpgradeSeconds(int level) { return (level >= 1 && level <= 9) ? kKeepUpgradeSeconds[level - 1] : 3600; }
+
 // Production / storage per level from docs/spec/buildings.md. Index 0 = level 1;
 // levels above a table's real max reuse its last row (tables are already padded to 10).
 // kTimeScale: 1 game hour per 25 real seconds (144x), so L1 125/h -> 5/s.
@@ -155,6 +197,48 @@ inline void BuildingUpgradeCost(int type, int level, int out[3]) {
 inline int BuildingUpgradeSeconds(int type, int level) {
     if (type >= 0 && type < kBuildingCount && level >= 0 && level < 10) return kUpgradeSeconds[type][level];
     return 3600;
+}
+
+// Base village layout. Row-major, exactly the order HomeScene::Build() walks, so
+// the index of a cell here matches its index in SaveData::buildings.
+inline const char* const* BaseLayoutRows() {
+    static const char* rows[8] = {
+        "TWWWWGWT",
+        "WFFMLLOW",
+        "WSHKKBAW",
+        "WCYKKUQW",
+        "G......G",
+        "WFFMYUHW",
+        "WLLO.CBW",
+        "TWGWWWWT",
+    };
+    return rows;
+}
+
+// Index of the Keep in SaveData::buildings, or -1 if the layout has no Keep.
+inline int KeepSaveIndex() {
+    const char* const* L = BaseLayoutRows();
+    bool used[8][8] = {};
+    int idx = 0;
+    for (int gy = 0; gy < 8; ++gy)
+        for (int gx = 0; gx < 8; ++gx) {
+            if (used[gy][gx]) continue;
+            char ch = L[gy][gx];
+            if (ch == '.') continue;
+            if (ch == 'K') {
+                used[gy][gx + 1] = used[gy + 1][gx] = used[gy + 1][gx + 1] = true;
+                return idx;
+            }
+            ++idx;
+        }
+    return -1;
+}
+
+// The player's Age = the Keep's level in a save (1 when there is no save yet).
+inline int AgeOfSave(const SaveData& s) {
+    const int i = KeepSaveIndex();
+    if (i >= 0 && i < (int)s.buildings.size()) return s.buildings[i].level;
+    return 1;
 }
 
 inline const BuildingDef& BuildingStats(int index) {

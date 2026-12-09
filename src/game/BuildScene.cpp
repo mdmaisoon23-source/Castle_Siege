@@ -32,13 +32,24 @@ public:
 
     static Rect BtnRect(int i) { Rect r = RowRect(i); return Rect{ r.x + r.w - 130.f, r.y + 5.f, 120.f, 36.f }; }
 
+    int Age() const { return AgeOfSave(save_); }
+    bool AgeLocked(int i) const { return Age() < BuildingAgeRequired(i, 1); }
+
     bool CanAfford(const BuildingDef& d) const {
         return res_[0] >= d.costFood && res_[1] >= d.costWood && res_[2] >= d.costStone;
     }
 
+    // Kept separate from CanAfford so the row can show "AGE n" instead of a price problem.
+    bool CanBuy(int i) const { return !AgeLocked(i) && CanAfford(kBuildings[i]); }
+
     void TryBuild(int i) {
         s_->audio->PlayEvent("ui/click");
         const BuildingDef& d = kBuildings[i];
+        if (AgeLocked(i)) {
+            msg_ = std::string(d.name) + " requires Age " + std::to_string(BuildingAgeRequired(i, 1));
+            msgT_ = 2.f;
+            return;
+        }
         if (!CanAfford(d)) { msg_ = std::string("Not enough resources for ") + d.name; msgT_ = 2.f; return; }
         // check builder capacity
         int busy = 0;
@@ -144,9 +155,12 @@ private:
             DrawCost(p, row.x + 450, row.y + 12, d.costWood, cc[1]);
             DrawCost(p, row.x + 600, row.y + 12, d.costStone, cc[2]);
             Rect b = BtnRect(i);
-            bool ok = CanAfford(d), hot = Hit(b);
+            const bool locked = AgeLocked(i);
+            bool ok = CanBuy(i), hot = Hit(b);
             p.Bevel(b.x, b.y, b.w, b.h, !ok ? RGB(0.40f, 0.40f, 0.42f) : hot ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.20f, 0.62f, 0.22f));
-            gfx::DrawTextCentered(p, b.x + b.w / 2, b.y + 6, 20, "BUILD", ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
+            gfx::DrawTextCentered(p, b.x + b.w / 2, b.y + 6, 20,
+                locked ? ("AGE " + std::to_string(BuildingAgeRequired(i, 1))) : "BUILD",
+                ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
             if (save_.built[i] > 0)
                 gfx::DrawTextOutlined(p, row.x + 180, row.y + 11, 20, "x" + std::to_string(save_.built[i]), RGB(0.7f, 1.f, 0.7f));
         }

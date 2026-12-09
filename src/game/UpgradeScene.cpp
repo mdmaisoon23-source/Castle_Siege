@@ -111,7 +111,7 @@ public:
         for (int j = 0; j < kVisibleRows; ++j) {
             int i = scroll_ + j;
             if (i >= n) break;
-            if (Hit(BtnRect(j))) { if (CanAfford(i) && builders_busy_ < 4) TryUpgrade(i); break; }
+            if (Hit(BtnRect(j))) { TryUpgrade(i); break; }
         }
     }
 
@@ -144,10 +144,31 @@ private:
         return "Building";
     }
 
+    int Age() const { return AgeOfSave(save_); }
+
+    static bool IsKeep(const SavedBuilding& b) {
+        if (b.type >= 0) return false;
+        const char* n = BaseNameAt(b.gx, b.gy);
+        return n && std::string(n) == "Keep";
+    }
+
+    // Age gating only applies to the ten buildable types; the Keep and the other
+    // base-layout pieces (walls, gates, towers, storage) are never gated.
+    bool AgeGated(int i) const {
+        const SavedBuilding& b = save_.buildings[i];
+        return b.type >= 0 && b.level < kMaxLevel && Age() < BuildingAgeRequired(b.type, b.level + 1);
+    }
+
+    void UpgradeCostOf(const SavedBuilding& b, int out[3]) const {
+        if (IsKeep(b)) { out[0] = 0; out[1] = KeepUpgradeCostWood(b.level); out[2] = 0; }
+        else BuildingUpgradeCost(b.type, b.level, out);
+    }
+
     bool CanAfford(int i) const {
         const SavedBuilding& b = save_.buildings[i];
         if (b.level >= kMaxLevel) return false;
-        int cost[3]; BuildingUpgradeCost(b.type, b.level, cost);
+        if (AgeGated(i)) return false;
+        int cost[3]; UpgradeCostOf(b, cost);
         return res_[0] >= cost[0] && res_[1] >= cost[1] && res_[2] >= cost[2];
     }
 
@@ -156,13 +177,18 @@ private:
         if (b.level >= kMaxLevel) { msg_ = "Already at max level"; msgT_ = 2.f; return; }
         if (b.remaining_secs > 0.f) { msg_ = "Already under construction"; msgT_ = 2.f; return; }
         if (builders_busy_ >= 4) { msg_ = "No builders free"; msgT_ = 2.f; return; }
-        int cost[3]; BuildingUpgradeCost(b.type, b.level, cost);
+        if (AgeGated(i)) {
+            msg_ = "Requires Age " + std::to_string(BuildingAgeRequired(b.type, b.level + 1));
+            msgT_ = 2.f;
+            return;
+        }
+        int cost[3]; UpgradeCostOf(b, cost);
         if (res_[0] < cost[0] || res_[1] < cost[1] || res_[2] < cost[2]) {
             msg_ = "Not enough resources to upgrade"; msgT_ = 2.f; return;
         }
         s_->audio->PlayEvent("ui/click");
         for (int k = 0; k < 3; ++k) res_[k] -= cost[k];
-        b.remaining_secs = BuildingUpgradeSeconds(b.type, b.level);
+        b.remaining_secs = IsKeep(b) ? (float)KeepUpgradeSeconds(b.level) : (float)BuildingUpgradeSeconds(b.type, b.level);
         b.total_secs = b.remaining_secs;
         b.is_upgrade = true;
         builders_busy_++;
@@ -261,8 +287,9 @@ private:
             gfx::DrawTextOutlined(p, row.x + 230, row.y + 12, 22, "Lv " + std::to_string(b.level), RGB(1.f, 0.9f, 0.5f));
 
             bool maxed = b.level >= kMaxLevel;
+            const bool gated = AgeGated(i);
             if (!maxed) {
-                int cost[3]; BuildingUpgradeCost(b.type, b.level, cost);
+                int cost[3]; UpgradeCostOf(b, cost);
                 DrawCost(p, row.x + 340, row.y + 12, cost[0], cc[0]);
                 DrawCost(p, row.x + 480, row.y + 12, cost[1], cc[1]);
                 DrawCost(p, row.x + 620, row.y + 12, cost[2], cc[2]);
@@ -273,7 +300,8 @@ private:
             Rect btn = BtnRect(j);
             bool ok = CanAfford(i), hot = Hit(btn);
             p.Bevel(btn.x, btn.y, btn.w, btn.h, !ok ? RGB(0.40f, 0.40f, 0.42f) : hot ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.20f, 0.62f, 0.22f));
-            gfx::DrawTextCentered(p, btn.x + btn.w / 2, btn.y + 6, 20, maxed ? "MAX" : "UPGRADE", ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
+            std::string lbl = maxed ? "MAX" : (gated ? "AGE " + std::to_string(BuildingAgeRequired(b.type, b.level + 1)) : "UPGRADE");
+            gfx::DrawTextCentered(p, btn.x + btn.w / 2, btn.y + 6, 20, lbl, ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
         }
         DrawScroll(p);
     }

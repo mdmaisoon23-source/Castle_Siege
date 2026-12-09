@@ -183,18 +183,12 @@ private:
     static constexpr float kTW = 98.f, kTH = 67.f, kOX = 640.f, kOY = 128.f;
     // W wall  G gate  T tower  K keep(2x2)  B barracks  A archery  S stable  C church  Q quarry  L lumber  M mill
     // F farm  O silo  H store house  U guard house  Y well   . open ground
-    static const char* const* Layout() {
-        static const char* rows[N] = {
-            "TWWWWGWT",
-            "WFFMLLOW",
-            "WSHKKBAW",
-            "WCYKKUQW",
-            "G......G",
-            "WFFMYUHW",
-            "WLLO.CBW",
-            "TWGWWWWT",
-        };
-        return rows;
+    static const char* const* Layout() { return BaseLayoutRows(); }
+
+    // The player's Age is the Keep's level.
+    int Age() const {
+        for (const auto& c : cells_) if (c.c == 'K') return c.level;
+        return 1;
     }
 
     static const char* NameOf(char c) {
@@ -228,7 +222,7 @@ private:
                 case 'W': k.sp = WALL; k.mult = 1.0f; k.vs = 0.5f; k.flip = !edgeH; break;
                 case 'G': k.sp = GATE; k.mult = 1.0f; k.vs = 0.66f; k.flip = !edgeH; break;
                 case 'T': k.sp = TOWER; k.mult = 0.95f; break;
-                case 'K': k.sp = KEEP; k.n = 2; k.mult = 1.1f; k.depth = gx + gy + 2.f; used[gy][gx + 1] = used[gy + 1][gx] = used[gy + 1][gx + 1] = true; break;
+                case 'K': k.sp = KEEP; k.n = 2; k.level = 1; k.mult = 1.1f; k.depth = gx + gy + 2.f; used[gy][gx + 1] = used[gy + 1][gx] = used[gy + 1][gx + 1] = true; break;
                 case 'B': k.sp = BARRACKS; k.mult = 1.35f; break;
                 case 'A': k.sp = ARCHERY; k.mult = 1.35f; break;
                 case 'S': k.sp = STABLE; k.mult = 1.35f; break;
@@ -357,10 +351,17 @@ private:
         if (c.level >= kMaxLevel) { Toast("Already at max level"); return; }
         if (builders_busy_ >= 4) { Toast("No builders free"); return; }
         if (c.construction_remaining > 0.f) { Toast("Already under construction"); return; }
-        int cost[3]; BuildingUpgradeCost(c.type, c.level, cost);
+        const bool isKeep = (c.c == 'K');
+        if (c.type >= 0 && Age() < BuildingAgeRequired(c.type, c.level + 1)) {
+            Toast("Requires Age " + std::to_string(BuildingAgeRequired(c.type, c.level + 1)));
+            return;
+        }
+        int cost[3];
+        if (isKeep) { cost[0] = 0; cost[1] = KeepUpgradeCostWood(c.level); cost[2] = 0; }
+        else BuildingUpgradeCost(c.type, c.level, cost);
         for (int i = 0; i < 3; ++i) if (res_[i] < cost[i]) { Toast("Not enough resources to upgrade"); return; }
         for (int i = 0; i < 3; ++i) res_[i] -= cost[i];
-        c.construction_total = BuildingUpgradeSeconds(c.type, c.level);
+        c.construction_total = isKeep ? (float)KeepUpgradeSeconds(c.level) : (float)BuildingUpgradeSeconds(c.type, c.level);
         c.construction_remaining = c.construction_total;
         c.is_upgrade = true;
         builders_busy_++;
@@ -575,6 +576,8 @@ private:
         DrawIconSp(BUILDING, 360, 34, 34);
         gfx::DrawTextOutlined(p, 384, 12, 18, "Build Capacity", RGB(1, 1, 1));
         gfx::DrawTextOutlined(p, 384, 36, 22, std::to_string(builders_busy_) + "/4", RGB(1.f, 0.95f, 0.6f));
+        gfx::DrawTextOutlined(p, 600, 12, 18, "Age", RGB(1, 1, 1));
+        gfx::DrawTextOutlined(p, 600, 36, 22, std::to_string(Age()), RGB(1.f, 0.85f, 0.45f));
         DrawIconSp(PEACE, 770, 34, 36);
         int sec = (int)peace_;
         char buf[48]; std::snprintf(buf, sizeof buf, "%dh %02dm %02ds", sec / 3600, (sec / 60) % 60, sec % 60);
@@ -644,7 +647,8 @@ private:
         p.Fill(r.x - 3, r.y - 3, r.w + 6, r.h + 6, RGB(0.08f, 0.1f, 0.08f));
         p.Fill(r.x, r.y, r.w, r.h, RGB(0.18f, 0.5f, 0.18f));
         p.Fill(r.x, r.y, r.w, r.h * 0.5f, RGB(0.28f, 0.68f, 0.26f));
-        gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 10, 24, "Upgrade", RGB(1, 1, 1));
+        const bool ageGated = c.type >= 0 && Age() < BuildingAgeRequired(c.type, c.level + 1);
+        gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 10, 24, ageGated ? ("Age " + std::to_string(BuildingAgeRequired(c.type, c.level + 1))) : "Upgrade", RGB(1, 1, 1));
         if (c.level < kMaxLevel) {
             int cost[3]; BuildingUpgradeCost(c.type, c.level, cost);
             gfx::DrawText(p, 560, 668, 16, "Cost: " + std::to_string(cost[0]) + " food, " + std::to_string(cost[1]) + " wood, " + std::to_string(cost[2]) + " stone", RGB(1.f, 0.95f, 0.8f));
