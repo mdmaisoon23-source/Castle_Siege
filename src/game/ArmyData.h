@@ -3,7 +3,7 @@
 namespace cs {
 
 enum class Troop { Infantry, Archer, Cavalry, Templar, Catapult, King, Sultan };
-constexpr int kTroopCount = 7; // ESTIMATE, replace from wiki
+constexpr int kTroopCount = 7;
 
 struct TroopDef {
     const char* name;
@@ -15,13 +15,13 @@ struct TroopDef {
 };
 
 constexpr TroopDef kTroops[kTroopCount] = {
-    { "Infantry", 20, 0, 0, 5, 1 }, // ESTIMATE, replace from wiki
-    { "Archer", 30, 10, 0, 8, 1 }, // ESTIMATE, replace from wiki
-    { "Cavalry", 40, 20, 0, 12, 2 }, // ESTIMATE, replace from wiki
-    { "Templar", 60, 0, 30, 20, 3 }, // ESTIMATE, replace from wiki
-    { "Catapult", 0, 80, 60, 30, 4 }, // ESTIMATE, replace from wiki
-    { "King", 150, 100, 80, 60, 8 }, // ESTIMATE, replace from wiki
-    { "Sultan", 200, 120, 100, 90, 10 }, // ESTIMATE, replace from wiki
+    { "Infantry", 10, 0, 0, 30, 1 },
+    { "Archer", 25, 0, 0, 50, 1 },
+    { "Cavalry", 60, 0, 0, 130, 2 },
+    { "Templar", 80, 0, 0, 130, 2 }, // wiki: Knight Templar
+    { "Catapult", 70, 0, 0, 180, 3 }, // wiki: Onager
+    { "King", 150, 100, 80, 60, 8 }, // ESTIMATE (no real counterpart)
+    { "Sultan", 200, 120, 100, 90, 10 }, // ESTIMATE (no real counterpart)
 };
 
 inline const TroopDef& TroopStats(Troop t) {

@@ -7,6 +7,7 @@
 #include "../engine/Engine.h"
 #include "../engine/Gfx.h"
 #include "../engine/Save.h"
+#include "BuildingData.h"
 
 namespace cs {
 namespace {
@@ -282,15 +283,13 @@ private:
         sel_ = hover_ = -1;
     }
 
-    // ESTIMATE costs: replace from docs/spec when the wiki values are available.
     static constexpr int kMaxLevel = 10;
-    static void UpgradeCost(int level, int out[3]) { out[0] = 100 * level; out[1] = 100 * level; out[2] = 50 * level; }
     void DoUpgrade() {
         s_->audio->PlayEvent("ui/click");
         if (sel_ < 0 || sel_ >= (int)cells_.size()) return;
         Cell& c = cells_[sel_];
         if (c.level >= kMaxLevel) { Toast("Already at max level"); return; }
-        int cost[3]; UpgradeCost(c.level, cost);
+        int cost[3]; BuildingUpgradeCost(c.type, c.level, cost);
         for (int i = 0; i < 3; ++i) if (res_[i] < cost[i]) { Toast("Not enough resources to upgrade"); return; }
         for (int i = 0; i < 3; ++i) res_[i] -= cost[i];
         ++c.level;
@@ -563,7 +562,7 @@ private:
         p.Fill(r.x, r.y, r.w, r.h * 0.5f, RGB(0.28f, 0.68f, 0.26f));
         gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 10, 24, "Upgrade", RGB(1, 1, 1));
         if (c.level < kMaxLevel) {
-            int cost[3]; UpgradeCost(c.level, cost);
+            int cost[3]; BuildingUpgradeCost(c.type, c.level, cost);
             gfx::DrawText(p, 560, 668, 16, "Cost: " + std::to_string(cost[0]) + " food, " + std::to_string(cost[1]) + " wood, " + std::to_string(cost[2]) + " stone", RGB(1.f, 0.95f, 0.8f));
         } else gfx::DrawText(p, 560, 668, 16, "Max level", RGB(1.f, 0.95f, 0.8f));
     }

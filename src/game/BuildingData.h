@@ -2,7 +2,7 @@
 
 namespace cs {
 
-constexpr int kBuildingCount = 10; // ESTIMATE, replace from wiki
+constexpr int kBuildingCount = 10;
 
 struct BuildingDef {
     const char* name;
@@ -12,17 +12,70 @@ struct BuildingDef {
 };
 
 constexpr BuildingDef kBuildings[kBuildingCount] = {
-    { "Barracks", 0, 50, 20 }, // ESTIMATE, replace from wiki
-    { "Archery Range", 20, 60, 0 }, // ESTIMATE, replace from wiki
-    { "Stable", 30, 70, 0 }, // ESTIMATE, replace from wiki
-    { "Church", 0, 40, 60 }, // ESTIMATE, replace from wiki
-    { "Mill", 60, 30, 0 }, // ESTIMATE, replace from wiki
-    { "Farm", 50, 20, 0 }, // ESTIMATE, replace from wiki
-    { "Lumber Camp", 0, 40, 10 }, // ESTIMATE, replace from wiki
-    { "Quarry", 0, 30, 40 }, // ESTIMATE, replace from wiki
-    { "Storehouse", 0, 60, 30 }, // ESTIMATE, replace from wiki
-    { "Watch Tower", 0, 80, 60 }, // ESTIMATE, replace from wiki
+    { "Barracks", 0, 0, 0 }, // free in tutorial
+    { "Archery Range", 900, 0, 0 },
+    { "Stable", 20000, 0, 0 },
+    { "Church", 3600, 0, 0 }, // wiki: Cathedral
+    { "Mill", 125, 0, 0 },
+    { "Farm", 0, 125, 0 },
+    { "Lumber Camp", 150, 0, 0 }, // wiki: Lumberyard
+    { "Quarry", 0, 4000, 0 },
+    { "Storehouse", 0, 2500, 0 },
+    { "Watch Tower", 0, 200, 0 }, // wiki: Archer Tower
 };
+
+struct BuildCost {
+    int food;
+    int wood;
+    int stone;
+};
+
+// Cost to reach the next level: [type][0] upgrades 1->2, ... [type][8] upgrades 9->10.
+// Values are the wiki "Upgrade Cost" for level N+1 (level N cost = cost to reach N).
+// Buildings with fewer than 10 real levels reuse their last real cost for the extras.
+constexpr BuildCost kUpgradeCosts[kBuildingCount][9] = {
+    // Barracks (food)
+    { { 1300, 0, 0 }, { 3000, 0, 0 }, { 8000, 0, 0 }, { 22500, 0, 0 }, { 100000, 0, 0 },
+      { 325000, 0, 0 }, { 520000, 0, 0 }, { 1400000, 0, 0 }, { 2400000, 0, 0 } },
+    // Archery Range (food; real game has 9 levels, reuse L9 cost)
+    { { 2500, 0, 0 }, { 6000, 0, 0 }, { 22500, 0, 0 }, { 100000, 0, 0 }, { 325000, 0, 0 },
+      { 520000, 0, 0 }, { 1400000, 0, 0 }, { 2400000, 0, 0 }, { 2400000, 0, 0 } },
+    // Stable (food; real game has 6 levels, reuse L6 cost)
+    { { 90000, 0, 0 }, { 275000, 0, 0 }, { 500000, 0, 0 }, { 1400000, 0, 0 }, { 2400000, 0, 0 },
+      { 2400000, 0, 0 }, { 2400000, 0, 0 }, { 2400000, 0, 0 }, { 2400000, 0, 0 } },
+    // Church / Cathedral (food; real game has 6 levels, reuse L6 cost)
+    { { 12000, 0, 0 }, { 40000, 0, 0 }, { 160000, 0, 0 }, { 500000, 0, 0 }, { 800000, 0, 0 },
+      { 800000, 0, 0 }, { 800000, 0, 0 }, { 800000, 0, 0 }, { 800000, 0, 0 } },
+    // Mill (food)
+    { { 200, 0, 0 }, { 800, 0, 0 }, { 2000, 0, 0 }, { 6000, 0, 0 }, { 20000, 0, 0 },
+      { 50000, 0, 0 }, { 120000, 0, 0 }, { 400000, 0, 0 }, { 900000, 0, 0 } },
+    // Farm (wood)
+    { { 0, 200, 0 }, { 0, 800, 0 }, { 0, 2000, 0 }, { 0, 6000, 0 }, { 0, 20000, 0 },
+      { 0, 50000, 0 }, { 0, 120000, 0 }, { 0, 400000, 0 }, { 0, 900000, 0 } },
+    // Lumber Camp / Lumberyard (food)
+    { { 250, 0, 0 }, { 900, 0, 0 }, { 2500, 0, 0 }, { 8000, 0, 0 }, { 27500, 0, 0 },
+      { 100000, 0, 0 }, { 150000, 0, 0 }, { 400000, 0, 0 }, { 1500000, 0, 0 } },
+    // Quarry (wood; real game has 8 levels, reuse L8 cost)
+    { { 0, 8000, 0 }, { 0, 20000, 0 }, { 0, 50000, 0 }, { 0, 250000, 0 }, { 0, 375000, 0 },
+      { 0, 900000, 0 }, { 0, 1400000, 0 }, { 0, 1400000, 0 }, { 0, 1400000, 0 } },
+    // Storehouse (wood; real game has 7 levels, reuse L7 cost)
+    { { 0, 8000, 0 }, { 0, 27500, 0 }, { 0, 50000, 0 }, { 0, 150000, 0 }, { 0, 500000, 0 },
+      { 0, 1500000, 0 }, { 0, 1500000, 0 }, { 0, 1500000, 0 }, { 0, 1500000, 0 } },
+    // Watch Tower / Archer Tower (wood then stone)
+    { { 0, 1600, 0 }, { 0, 2750, 0 }, { 0, 0, 4500 }, { 0, 0, 14500 }, { 0, 0, 40000 },
+      { 0, 0, 80000 }, { 0, 0, 200000 }, { 0, 0, 300000 }, { 0, 0, 450000 } },
+};
+
+// Cost to upgrade `type` FROM `level` (so it uses the entry for level + 1).
+// Unknown types (e.g. old saves without the type token) keep the legacy ESTIMATE formula.
+inline void BuildingUpgradeCost(int type, int level, int out[3]) {
+    if (type >= 0 && type < kBuildingCount && level >= 1 && level < 10) {
+        const BuildCost& c = kUpgradeCosts[type][level - 1];
+        out[0] = c.food; out[1] = c.wood; out[2] = c.stone;
+    } else {
+        out[0] = 100 * level; out[1] = 100 * level; out[2] = 50 * level;
+    }
+}
 
 inline const BuildingDef& BuildingStats(int index) {
     if (index < 0 || index >= kBuildingCount) return kBuildings[0];

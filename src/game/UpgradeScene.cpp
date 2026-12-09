@@ -118,8 +118,6 @@ private:
         return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h;
     }
 
-    static void UpgradeCost(int level, int out[3]) { out[0] = 100 * level; out[1] = 100 * level; out[2] = 50 * level; }
-
     const char* NameOf(int i) const {
         const SavedBuilding& b = save_.buildings[i];
         if (b.type >= 0) return BuildingName(b.type);
@@ -130,14 +128,14 @@ private:
     bool CanAfford(int i) const {
         const SavedBuilding& b = save_.buildings[i];
         if (b.level >= kMaxLevel) return false;
-        int cost[3]; UpgradeCost(b.level, cost);
+        int cost[3]; BuildingUpgradeCost(b.type, b.level, cost);
         return res_[0] >= cost[0] && res_[1] >= cost[1] && res_[2] >= cost[2];
     }
 
     void TryUpgrade(int i) {
         SavedBuilding& b = save_.buildings[i];
         if (b.level >= kMaxLevel) { msg_ = "Already at max level"; msgT_ = 2.f; return; }
-        int cost[3]; UpgradeCost(b.level, cost);
+        int cost[3]; BuildingUpgradeCost(b.type, b.level, cost);
         if (res_[0] < cost[0] || res_[1] < cost[1] || res_[2] < cost[2]) {
             msg_ = "Not enough resources to upgrade"; msgT_ = 2.f; return;
         }
@@ -240,7 +238,7 @@ private:
 
             bool maxed = b.level >= kMaxLevel;
             if (!maxed) {
-                int cost[3]; UpgradeCost(b.level, cost);
+                int cost[3]; BuildingUpgradeCost(b.type, b.level, cost);
                 DrawCost(p, row.x + 340, row.y + 12, cost[0], cc[0]);
                 DrawCost(p, row.x + 480, row.y + 12, cost[1], cc[1]);
                 DrawCost(p, row.x + 620, row.y + 12, cost[2], cc[2]);
