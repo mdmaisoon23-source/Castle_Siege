@@ -11,6 +11,7 @@
 #include "../engine/Gfx.h"
 #include "../engine/Save.h"
 #include "ResearchData.h"
+#include "BuildingHp.h"
 
 namespace cs {
 namespace {
@@ -102,7 +103,7 @@ private:
     struct Unit { int type = 0; float x = 0, y = 0, hp = 1, maxHp = 1, cd = 0, phase = 0, rage = 0, atk = 0, retarget = 0, deadT = 0, aimX = 1;
                   int target = -1; bool alive = true, flip = false; bool ordered = false; float dmgMul = 1.f; float speedMul = 1.f; };
     struct Def  { float x = 0, y = 0, hp = 80, maxHp = 80, cd = 0, phase = 0, wx = 0, wy = 0, deadT = 0; bool alive = true, flip = false; };
-    struct Bld  { char c = '.'; int gx = 0, gy = 0; float hp = 1, maxHp = 1, top = 30, cd = 0, aim = 0, flash = 0, deadT = 0; int def = 0; bool dead = false; };
+    struct Bld  { char c = '.'; int gx = 0, gy = 0, lvl = 3; float hp = 1, maxHp = 1, top = 30, cd = 0, aim = 0, flash = 0, deadT = 0; int def = 0; bool dead = false; };
     struct Proj { float x0, y0, z0, x1, y1, t = 0, dur = 1, delay = 0, arc = 0, dmg = 0, aoe = 0; int kind = 0, tb = -1, tu = -1; bool fromDef = false; };
     struct Part { float x, y, z, vx, vy, vz, life, maxLife, size; Color col; int kind; };
     struct Trap { float gx = 0, gy = 0; bool armed = true; };
@@ -226,6 +227,26 @@ private:
 
     static bool WallLike(char c) { return c == 'W' || c == 'T' || c == 't' || c == 'G'; }
 
+    // Which wiki building a layout letter stands for (so its health can come from the spec table).
+    static int BldKindFor(char c) {
+        switch (c) {
+        case 'K': return cs::kKeep;      case 'R': return cs::kBarracks;
+        case 'C': return cs::kCathedral; case 'M': return cs::kMill;
+        case 'F': return cs::kFarm;      case 'L': return cs::kLumberyard;
+        case 'Q': return cs::kQuarry;    case 'D': return cs::kStorehouse;
+        case 'E': return cs::kStable;    case 'B': case 'T': case 't': return cs::kArcherTower;
+        default: return -1;
+        }
+    }
+
+    // Campaign level N fields buildings at level N; the Keep and the archer towers run a level ahead.
+    static int BldLevelFor(char c, int campaign) {
+        if (campaign <= 0) return 3;                       // the skirmish keeps the old level-3 baseline
+        int lv = campaign;
+        if (c == 'K' || c == 'T' || c == 't' || c == 'B') lv += 1;
+        return std::min(10, std::max(1, lv));
+    }
+
     static bool BInfo(char c, float& hp, float& top, int& def) {
         // Health base = docs/spec/buildings.md level 3 (representative mid-game; the battle
         // layout has no per-building levels). Mapping: T/t/B = Archer Tower, K = Keep,
@@ -294,13 +315,26 @@ private:
                 inside_[y][x] = !out[y][x] && !WallLike(c);
                 Bld b; b.c = c; b.gx = x; b.gy = y;
                 if (BInfo(c, b.hp, b.top, b.def)) {
-                    b.hp *= 1.35f * hpScale_; b.maxHp = b.hp; b.cd = Hash01(x * 9 + y) * 1.f;
+                    b.lvl = BldLevelFor(c, lvl_);
+                    const int kind = BldKindFor(c);
+                    const float shp = kind >= 0 ? cs::SpecBuildingHp(kind, b.lvl) : 0.f;
+                    if (shp > 0.f) b.hp = shp * kHpScale;   // real wiki health for this building at its level
+                    else b.hp *= 1.35f * hpScale_;          // walls, gates, houses, defenses: no wiki table
+                    b.maxHp = b.hp; b.cd = Hash01(x * 9 + y) * 1.f;
                     blds_.push_back(b);
                 } else if (inside_[y][x]) {
                     if (c == '+') roads_.push_back({ x + 0.5f, y + 0.5f });
                     else if (Hash01(x * 31 + y * 17) > 0.2f) props_.push_back({ (float)x, (float)y, Hash01(x * 13 + y * 5) });
                 }
             }
+        if (std::getenv("CS_DEBUG_BATTLE")) {                 // dev: what every building type is worth in this battle
+            bool seen[128] = {};
+            for (const Bld& b : blds_) {
+                if (seen[(int)(unsigned char)b.c]) continue;
+                seen[(int)(unsigned char)b.c] = true;
+                fprintf(stderr, "[bld] %c lv %d hp %.0f\n", b.c, b.lvl, b.maxHp);
+            }
+        }
         // trees on the open land around the castle
         for (int i = 0; i < 400 && (int)trees_.size() < 34; ++i) {
             float gx = -7.f + Hash01(i * 5 + 1) * 28.f, gy = -7.f + Hash01(i * 5 + 2) * 28.f;
@@ -939,7 +973,7 @@ private:
         p.Line({ tp.x - 8, tp.y }, { tp.x + 8, tp.y }, 2.2f, RGB(1.f, 0.32f, 0.26f, 0.95f));
         p.Line({ tp.x, tp.y - 8 }, { tp.x, tp.y + 8 }, 2.2f, RGB(1.f, 0.32f, 0.26f, 0.95f));
         p.Disc(tp.x, tp.y, 2.4f, RGB(1.f, 0.86f, 0.32f));
-        gfx::DrawTextCentered(p, tp.x, tp.y - 24, 15, "TARGET", RGB(1.f, 0.45f, 0.36f, 0.95f));
+        gfx::DrawTextCentered(p, tp.x, tp.y - 24, 15, "TARGET  LV " + std::to_string(b.lvl), RGB(1.f, 0.45f, 0.36f, 0.95f));
     }
 
     void DrawDeployPreview(gfx::Painter& p) {

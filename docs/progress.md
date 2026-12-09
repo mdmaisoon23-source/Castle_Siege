@@ -70,3 +70,13 @@
 - On screen: red brackets round the target tile, a crosshair and a TARGET label above the building, plus a one-line hint ("Tap a wall or building to send your next squad at it") while no target is set.
 - Verified with screenshots: tapping the Keep shows the marker and does not deploy a squad; the squad deployed afterwards marches to the wall in front of the Keep and breaks through it.
 - Hand-written (OpenCode subagents not used).
+
+## Per-building levels in battle (real health per level from the wiki tables)
+
+- New generator `scripts/gen_building_hp.py` reads the health columns out of `docs/spec/buildings.md` and writes `src/game/BuildingHp.h` (`cs::SpecBuildingHp(kind, level)` for levels 1-10, holding a building's last listed level where the wiki table stops early - Stable, Cathedral, Quarry and Storehouse do not go to 10).
+- `Bld` now carries `lvl`. Campaign level N fields its buildings at level N, with the Keep and the archer towers one level ahead (`BldLevelFor`). The skirmish keeps the old level-3 baseline. Health comes from the spec table times `kHpScale`, so the real curve is what you fight: a level 3 castle's Keep has 2,625 battle HP, a level 10 castle's has 8,076, and a level 3 barracks has 317 against 832 at level 10.
+- Buildings with no wiki table (walls, gates, houses, smithy, market, vault, ballista, cannon, flame/musket/crossbow towers, trebuchet, catapult, guard/patrol points) keep the previous generic scaling.
+- The target marker now reads `TARGET  LV n`, so the level of the building you are ordering troops onto is visible.
+- `CS_DEBUG_BATTLE=1` now also logs one line per building type with its level and battle HP (`[bld] K lv 4 hp 2625`).
+- Verified: level 3 and level 10 castles logged, screenshot of the `TARGET LV 4` marker on a level 3 Keep.
+- Hand-written (OpenCode subagents not used).
