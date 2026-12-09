@@ -368,6 +368,15 @@ private:
         for (int i = 0; i < 3; ++i)
             home.resources[i] = std::clamp(home.resources[i] + (float)r.loot[i], 0.f, kHomeMax[i]);
         home.gold = std::clamp(home.gold + r.loot[3], 0, 1000000);   // gold loot, same one-shot banking
+        if (Game().campaignLevel >= 0) {                             // campaign: record stars, pay pennants on a first clear
+            const int lvl = Game().campaignLevel;
+            if (lvl >= 0 && lvl < 10) {
+                const bool firstClear = home.campaign[lvl] == 0;
+                if (r.stars > home.campaign[lvl]) home.campaign[lvl] = r.stars;
+                if (firstClear && r.stars > 0) home.pennants += 3;
+            }
+            Game().campaignLevel = -1;
+        }
         home.exists = true;
         cs::SaveGame(home);
         s_->audio->PlayMusic({ r.win ? "Victory" : "Defeat" }, false);   // result jingle

@@ -181,6 +181,19 @@ bool LoadGame(SaveData& out, const std::string& path) {
             out.research_active = static_cast<int>(std::clamp<long long>(active, -1, 4));
             out.research_remaining = std::clamp(rem, 0.f, 1.0e6f);
             out.research_total = std::clamp(tot, 0.f, 1.0e6f);
+        } else if (key == "campaign") {
+            long long v;
+            std::string tok;
+            int i = 0;
+            while (i < 10 && (ss >> tok)) {
+                if (!ParseInt(tok, v)) break;
+                out.campaign[i++] = static_cast<int>(std::clamp<long long>(v, 0, 3));
+            }
+        } else if (key == "pennants") {
+            long long v = 0;
+            std::string tok;
+            if ((ss >> tok) && ParseInt(tok, v))
+                out.pennants = static_cast<int>(std::clamp<long long>(v, 0, 1000000000));
         } else if (key == "built") {
             long long v;
             std::string tok;
@@ -262,6 +275,10 @@ bool SaveGame(const SaveData& data, const std::string& path) {
         out << "\n";
         out << "researchtimer " << data.research_active << ' ' << data.research_remaining << ' '
             << data.research_total << "\n";
+        out << "campaign";
+        for (int i = 0; i < 10; ++i) out << ' ' << data.campaign[i];
+        out << "\n";
+        out << "pennants " << data.pennants << "\n";
         out << "training " << data.training.size() << "\n";
         for (const SavedTraining& t : data.training) {
             out << "trainingentry " << t.troop << ' ' << t.remaining << ' ' << t.total << "\n";

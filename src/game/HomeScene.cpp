@@ -132,7 +132,8 @@ public:
         moveR_ = { 24, 310, 78, 78 };
         shopR_ = { 1160, 420, 86, 86 };
         researchR_ = { 1160, 296, 86, 86 };
-        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_); shopHot_ = Hit(shopR_); researchHot_ = Hit(researchR_);
+        campaignR_ = { 24, 496, 78, 68 };
+        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_); shopHot_ = Hit(shopR_); researchHot_ = Hit(researchR_); campaignHot_ = Hit(campaignR_);
         attackHot_ = Hit(attackR_); builderHot_ = Hit(builderR_); upgradeBtnHot_ = Hit(upgradeBtnR_); armyHot_ = Hit(armyR_); backHot_ = Hit(backR_);
         upgradeHot_ = sel_ >= 0 && !moveMode_ && Hit(upgradeR_);
         hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
@@ -155,6 +156,7 @@ public:
             else if (armyHot_) { s_->changeScene(CreateArmyScene()); return; }
             else if (shopHot_) { s_->changeScene(CreateShopScene()); return; }
             else if (researchHot_) { s_->changeScene(CreateResearchScene()); return; }
+            else if (campaignHot_) { s_->changeScene(CreateCampaignScene()); return; }
             else if (upgradeHot_) DoUpgrade();
             else if (!OverUi()) sel_ = hover_;
         }
@@ -341,6 +343,7 @@ private:
         RecomputeEconomy();
         if (loaded) for (int i = 0; i < 3; ++i) res_[i] = std::clamp(save.resources[i], 0.f, resMax_[i]);
         gold_ = (loaded && save.hasGold) ? save.gold : 500;
+        pennants_ = loaded ? save.pennants : 0;
         for (int i = 0; i < kResearchN; ++i) researchLv_[i] = loaded ? save.research[i] : 0;
         researchActive_ = loaded ? save.research_active : -1;
         researchRemaining_ = loaded ? save.research_remaining : 0.f;
@@ -522,6 +525,7 @@ private:
         for (int i = 0; i < 3; ++i) save.resources[i] = res_[i];
         save.gold = gold_;
         save.hasGold = true;
+        save.pennants = pennants_;
         for (int i = 0; i < kResearchN; ++i) save.research[i] = researchLv_[i];
         save.research_active = researchActive_;
         save.research_remaining = researchRemaining_;
@@ -584,7 +588,7 @@ private:
     // ------------------------------------------------------------------ HUD
     bool Hit(const Rect& r) const { return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h; }
     bool OverUi() const {
-        return Hit(attackR_) || Hit(builderR_) || Hit(upgradeBtnR_) || Hit(armyR_) || Hit(backR_) || Hit(logR_) || Hit(moveR_) || Hit(shopR_) || Hit(researchR_) || (sel_ >= 0 && Hit({ 420, 606, 460, 100 })) || my_ < 82 || (mx_ > 960 && my_ < 190);
+        return Hit(attackR_) || Hit(builderR_) || Hit(upgradeBtnR_) || Hit(armyR_) || Hit(backR_) || Hit(logR_) || Hit(moveR_) || Hit(shopR_) || Hit(researchR_) || Hit(campaignR_) || (sel_ >= 0 && Hit({ 420, 606, 460, 100 })) || my_ < 82 || (mx_ > 960 && my_ < 190);
     }
     void Toast(const std::string& s) { toast_ = s; toastT_ = 2.2f; }
 
@@ -605,6 +609,8 @@ private:
         gfx::DrawTextOutlined(p, 58, 40, 24, "102", RGB(1.f, 0.9f, 0.4f));
         DrawIconSp(GOLD, 146, 52, 26);
         gfx::DrawTextOutlined(p, 164, 40, 24, gfx::FmtInt(gold_), RGB(1.f, 0.85f, 0.35f));
+        p.Tri({ 706, 52 }, { 726, 52 }, { 716, 24 }, RGB(0.85f, 0.25f, 0.3f));
+        gfx::DrawTextOutlined(p, 730, 30, 20, gfx::FmtInt(pennants_), RGB(1.f, 0.72f, 0.72f));
 
         // top-centre: build capacity + peace treaty
         DrawIconSp(BUILDING, 360, 34, 34);
@@ -664,6 +670,9 @@ private:
         StoneButton(p, researchR_, researchHot_);
         DrawIconSp(HONOR, researchR_.x + researchR_.w / 2, researchR_.y + researchR_.h / 2 - 2, 52);
         gfx::DrawTextCentered(p, researchR_.x + researchR_.w / 2, researchR_.y - 24, 18, "RESEARCH", RGB(1, 1, 1));
+        StoneButton(p, campaignR_, campaignHot_);
+        DrawIconSp(CAMP, campaignR_.x + campaignR_.w / 2, campaignR_.y + 24, 34);
+        gfx::DrawTextCentered(p, campaignR_.x + campaignR_.w / 2, campaignR_.y + 44, 13, "CAMPAIGN", RGB(1, 1, 1));
         if (moveMode_) gfx::DrawTextCentered(p, 600, 96, 22, "MOVE MODE - drag to rearrange", RGB(1.f, 0.95f, 0.55f));
         StoneButton(p, builderR_, builderHot_);
         DrawIconSp(BUILDER, builderR_.x + builderR_.w / 2, builderR_.y + builderR_.h / 2, 58);
@@ -710,11 +719,12 @@ private:
     int sel_ = -1, hover_ = -1;
     float res_[3] = {}, resMax_[3] = {}, prod_[3] = {};
     int gold_ = 500;   // soft currency: battle rewards, shop spending
+    int pennants_ = 0; // campaign currency: paid on first clears
     int researchLv_[kResearchN] = {};
     int researchActive_ = -1;
     float researchRemaining_ = 0.f, researchTotal_ = 0.f;
-    Rect logR_{}, moveR_{}, shopR_{}, researchR_{};
-    bool logHot_ = false, moveHot_ = false, shopHot_ = false, researchHot_ = false, moveMode_ = false, dragOk_ = false;
+    Rect logR_{}, moveR_{}, shopR_{}, researchR_{}, campaignR_{};
+    bool logHot_ = false, moveHot_ = false, shopHot_ = false, researchHot_ = false, campaignHot_ = false, moveMode_ = false, dragOk_ = false;
     int drag_ = -1, dragSwap_ = -1, dragTx_ = 0, dragTy_ = 0, dragStartGx_ = 0, dragStartGy_ = 0;
     Rect attackR_{}, builderR_{}, upgradeBtnR_{}, armyR_{}, backR_{}, upgradeR_{};
     bool attackHot_ = false, builderHot_ = false, upgradeBtnHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false;

@@ -147,6 +147,7 @@ std::unique_ptr<IScene> CreateArmyScene();
 std::unique_ptr<IScene> CreateBuildScene();
 std::unique_ptr<IScene> CreateShopScene();     // gold shop (Home -> Shop)
 std::unique_ptr<IScene> CreateResearchScene(); // University research (Home -> Research)
+std::unique_ptr<IScene> CreateCampaignScene(); // campaign levels (Home -> Campaign)
 std::unique_ptr<IScene> CreateUpgradeScene();   // upgrade placed buildings (Home -> Upgrade)
 std::unique_ptr<IScene> CreateHeroSelectScene(); // "Select your heroes for battle!" (Home -> Attack)
 std::unique_ptr<IScene> CreateBattleLogScene();  // Defense / Attack record
@@ -166,7 +167,10 @@ inline const char* CivName(int hero) {         // civilisation of a hero index (
     static const char* n[6] = { "Teutonic Order", "Britons", "Byzantines", "Franks", "Kievan Rus", "Saracens" };
     return n[(hero < 0 ? 3 : hero / 3) % 6];
 }
-struct GameState { int hero = 3; };             // chosen hero index = civ*3+row; 3 = Britons I, -1 = none
+struct GameState {
+    int hero = 3;              // chosen hero index = civ*3+row; 3 = Britons I, -1 = none
+    int campaignLevel = -1;    // >= 0 while a campaign level is being fought, -1 for a random battle
+};
 inline GameState& Game() { static GameState g; return g; }
 
 // ---------------------------------------------------------------- Application

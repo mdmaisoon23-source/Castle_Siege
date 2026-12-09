@@ -41,6 +41,8 @@ struct SaveData {
     int research_active = -1;         // index of the research being studied, -1 = none
     float research_remaining = 0.f;   // spec seconds left on the active research
     float research_total = 0.f;
+    int campaign[10] = {};            // campaign stars per level (0..3); 0 = not cleared
+    int pennants = 0;                 // second currency, earned on first campaign clears
     std::vector<SavedTraining> training;  // sequential training queue; [0] is training
 };
 
