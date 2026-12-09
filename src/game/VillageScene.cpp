@@ -102,7 +102,7 @@ private:
     }
     struct Unit { int type = 0; float x = 0, y = 0, hp = 1, maxHp = 1, cd = 0, phase = 0, rage = 0, atk = 0, retarget = 0, deadT = 0, aimX = 1;
                   int target = -1; bool alive = true, flip = false; bool ordered = false; float dmgMul = 1.f; float speedMul = 1.f; };
-    struct Def  { float x = 0, y = 0, hp = 80, maxHp = 80, cd = 0, phase = 0, wx = 0, wy = 0, deadT = 0; bool alive = true, flip = false; };
+    struct Def  { float x = 0, y = 0, hp = 80, maxHp = 80, cd = 0, phase = 0, wx = 0, wy = 0, rx = 0, ry = 0, deadT = 0; bool alive = true, flip = false, routing = false; };
     struct Bld  { char c = '.'; int gx = 0, gy = 0, lvl = 3; float hp = 1, maxHp = 1, top = 30, cd = 0, aim = 0, flash = 0, deadT = 0; int def = 0; bool dead = false; };
     struct Proj { float x0, y0, z0, x1, y1, t = 0, dur = 1, delay = 0, arc = 0, dmg = 0, aoe = 0; int kind = 0, tb = -1, tu = -1; bool fromDef = false; };
     struct Part { float x, y, z, vx, vy, vz, life, maxLife, size; Color col; int kind; };
@@ -774,6 +774,9 @@ private:
                 d.flip = ((u.x - u.y) - (d.x - d.y)) < 0;
                 if (best > 0.7f) { d.x += (u.x - d.x) / best * 1.5f * dt; d.y += (u.y - d.y) / best * 1.5f * dt; d.phase += dt * 11.f; }
                 else if (d.cd <= 0) { d.cd = 0.9f; HurtU(ti, 7.f); }
+            } else if (d.routing) {
+                float dd = Dist(d.x, d.y, d.rx, d.ry);
+                if (dd > 0.12f) { d.x += (d.rx - d.x) / dd * 1.45f * dt; d.y += (d.ry - d.y) / dd * 1.45f * dt; d.phase += dt * 9.f; d.flip = ((d.rx - d.ry) - (d.x - d.y)) < 0; }
             } else if (!roads_.empty()) {
                 float dd = Dist(d.x, d.y, d.wx, d.wy);
                 if (dd < 0.15f) { Vec2 r = roads_[(size_t)(Rnd() * roads_.size()) % roads_.size()]; d.wx = r.x + (Rnd() - .5f) * .4f; d.wy = r.y + (Rnd() - .5f) * .4f; }
@@ -870,7 +873,25 @@ private:
                                    (k & 1) ? RGB(0.62f, 0.56f, 0.46f) : RGB(0.45f, 0.30f, 0.16f), 1 });
             for (int k = 0; k < 3; ++k)
                 parts_.push_back({ b.gx + 0.5f, b.gy + 0.5f, 10, (Rnd() - .5f) * 0.6f, (Rnd() - .5f) * 0.6f, 30, 1.4f, 1.4f, 9, RGB(1.f, 0.85f, 0.2f), 3 });
+            RoutNear(b.gx + 0.5f, b.gy + 0.5f);
         }
+    }
+
+    // When a post falls, the guards around it fall back on the Keep (or off the field if the Keep is gone).
+    void RoutNear(float cx, float cy) {
+        int keep = -1;
+        for (int i = 0; i < (int)blds_.size(); ++i)
+            if (blds_[i].c == 'K' && !blds_[i].dead) { keep = i; break; }
+        int n = 0;
+        for (auto& d : defs_) {
+            if (!d.alive || d.routing) continue;
+            if (Dist(d.x, d.y, cx, cy) > 3.5f) continue;
+            d.routing = true; ++n;
+            if (keep >= 0) { d.rx = blds_[keep].gx + 0.5f + (Rnd() - .5f) * 1.6f; d.ry = blds_[keep].gy + 0.5f + (Rnd() - .5f) * 1.6f; }
+            else { d.rx = d.x + (d.x > N * 0.5f ? 6.f : -6.f); d.ry = d.y + (d.y > N * 0.5f ? 6.f : -6.f); }
+        }
+        if (n && std::getenv("CS_DEBUG_BATTLE"))
+            fprintf(stderr, "[rout] post at %.1f,%.1f fell -> %d guards fall back (keep %d)\n", cx, cy, n, keep);
     }
     void HurtU(int i, float dmg) {
         Unit& u = units_[i]; if (!u.alive) return;

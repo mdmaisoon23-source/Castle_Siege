@@ -85,3 +85,11 @@
 
 - Both hero abilities already existed in the battle scene; they were never checked in-game, so the gap list still called them missing. Verified now: deploy the King, tap its slot again, and Rallying Cry fires (golden aura on the King, slot switches to a 45s cooldown sweep). The Sultan's slot works the same way and heals nearby troops.
 - Gap 2 marked DONE with the caveat that the ability effects themselves are ESTIMATEs, because docs/spec has no hero ability data.
+
+## Defenders fall back on the Keep when their post falls
+
+- `RoutNear` in `src/game/VillageScene.cpp`: when a building is destroyed, every defender within 3.5 tiles of it stops wandering and heads for the Keep (or off the field, if the Keep is already down). They still fight any troop that comes within reach on the way, and once at the Keep they hold position instead of drifting back out.
+- `Def` gained `routing`, `rx`, `ry`. `UpdateDefenders` moves a routing guard at 1.45 tiles/s toward its rally slot, with each guard getting its own small offset so they do not stack on one point.
+- This closes the last line of gap 6 ("defenders that retreat to a rally point when their post falls").
+- Verified: a level 6 battle with the whole army deployed at fast-forward logged eight rout events (`[rout] post at 6.5,9.5 fell -> 6 guards fall back (keep 26)`) as the wall sections came down, and the 69% destruction screenshot shows the surviving guards clustered on the Keep. `CS_DEBUG_BATTLE=1` prints the rout lines.
+- Hand-written (OpenCode subagents not used).
