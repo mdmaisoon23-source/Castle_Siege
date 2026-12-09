@@ -170,7 +170,7 @@ private:
         // Levels 1-4 are hand-authored so the early campaign reads like a designed castle
         // (one gate, a courtyard, the Keep at the centre). Levels 5-10 still come from the
         // per-level generator below.
-        static const char* kHand[4][N] = {
+        static const char* kHand[10][N] = {
         {   // level 1
             "..............",
             "..............",
@@ -234,9 +234,105 @@ private:
             "..WWWWGWWWWW..",
             "..............",
             ".............."
+        },
+        {   // level 5
+            "..............",
+            "..WWWWWWWWWW..",
+            "..WHT.+..H.W..",
+            "..W...+..P.W..",
+            "..W.C.+.R..W..",
+            "..W...K....W..",
+            "..W++++++T+W..",
+            "..WE..+....W..",
+            "..W...+.M..W..",
+            "..WZF.A..F.W..",
+            "..W...+....W..",
+            "..WWWWGWWWWW..",
+            "..............",
+            ".............."
+        },
+        {   // level 6
+            "..............",
+            ".WWWWWWWWWWWW.",
+            ".WTL.k+.BZ.TW.",
+            ".WH...+...H.W.",
+            ".W..C.+.R...W.",
+            ".W....K.....W.",
+            ".W++++++++++W.",
+            ".W....+.....W.",
+            ".W.EP.+A.M..W.",
+            ".WH..F+.F..TW.",
+            ".W....+.....W.",
+            ".WWWWWGWWWWWW.",
+            "..............",
+            ".............."
+        },
+        {   // level 7
+            "..............",
+            ".WWWWWWWWWWWW.",
+            ".WL..F+...QTW.",
+            ".W....+.....W.",
+            ".WH.C.+.R.P.W.",
+            ".W....+....DW.",
+            ".W+t++K+++++W.",
+            ".GT.U.+..BH.W.",
+            ".W....+.A...W.",
+            ".WZE..+..M.OW.",
+            ".W..H.+.H...W.",
+            ".WF...T....FW.",
+            ".WWWWWGWWWWWW.",
+            ".............."
+        },
+        {   // level 8
+            "..............",
+            ".WWWWWWWWWWWW.",
+            ".WL..F+.ZFQ.W.",
+            ".W....+.....W.",
+            ".GT.C.+.R..TW.",
+            ".W....+.....W.",
+            ".WHT++K++THOW.",
+            ".W..P.+.....W.",
+            ".W...A+.B.PAW.",
+            ".W.E..+..M..W.",
+            ".WZ.H.+.HV.DW.",
+            ".W.FU.t...F.W.",
+            ".WWWWWGWWWWWW.",
+            ".............."
+        },
+        {   // level 9
+            "..............",
+            ".WWWWWWWWWWWW.",
+            ".WL.F.T.FYQAW.",
+            ".W....+.....W.",
+            ".WH.C.+.R.H.W.",
+            ".W....+....UW.",
+            ".GZT++K++T++G.",
+            ".W..P.+.P.p.W.",
+            ".WT...+B..OTW.",
+            ".W.E.A+..M..W.",
+            ".WV...+..Z.DW.",
+            ".W.HUFtF.H..W.",
+            ".WWWWWGWWWWWW.",
+            ".............."
+        },
+        {   // level 10
+            "..............",
+            ".WWWWWWWWWWWW.",
+            ".WL.F.T.FYQAW.",
+            ".W.p..+..p..W.",
+            ".WH.C.+.R.H.W.",
+            ".W....+....ZW.",
+            ".GZT++K++T+UG.",
+            ".W..P.+.PAP.W.",
+            ".WTO..+B..OTW.",
+            ".WTE.A+..M..W.",
+            ".WV...+.VZ.DW.",
+            ".W.HUFtF.H..W.",
+            ".WWWWWGWWWWWW.",
+            ".............."
         }
         };
-        if (lvl_ >= 1 && lvl_ <= 4) {
+        if (lvl_ >= 1 && lvl_ <= 10) {
             for (int y = 0; y < N; ++y)
                 for (int x = 0; x < N; ++x) lay_[y][x] = kHand[lvl_ - 1][y][x];
             hpScale_ = 1.f + 0.09f * (float)(lvl_ - 1);

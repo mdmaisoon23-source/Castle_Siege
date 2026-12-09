@@ -112,3 +112,15 @@
 - The generator's HP scaling still applies, so per-building levels and health are unchanged.
 - Verified with screenshots of all four castles in-game.
 - Hand-written (OpenCode subagents not used). Levels 5-10 still need authoring.
+
+## Hand-authored castle layouts for campaign levels 5-10
+
+- The hand-authored table `kHand` now covers all ten campaign levels. Levels 5-10 were laid out with a small offline script (rectangular wall, one south gate, a road spine up to the Keep and a cross road at the Keep row) and then placed by hand:
+  - 5: 10x12 compound, Keep, cathedral, barracks, stable, mill, 2 houses, 2 farms, archer towers, flame tower, ballista, guard house.
+  - 6: wider, adds lumberyard, quarry-side props, musket tower, small towers, more houses and farms.
+  - 7: full 12x12, west gate opens, adds storehouse, catapult emplacement, crossbow tower.
+  - 8: adds a second flame tower, trebuchet, more ballistae, a second west-gate pair.
+  - 9: west and east gates both open, five archer towers, two guard houses, a patrol point.
+  - 10: the densest castle, three gates, seven archer towers, three flame towers, two trebuchets, three ballistae, three guard houses, two patrol points.
+- Verified: `CS_DEBUG_BATTLE=1` on level 10 reports 42 of 86 buildings counting toward destruction (86 = 44 wall tiles + 42 buildings), all at building level 10, Keep 8,076 HP. Screenshots of all six castles taken in game.
+- Layout only; HP, levels and the destruction rule are unchanged. The generator still runs for the skirmish map (level 0).
