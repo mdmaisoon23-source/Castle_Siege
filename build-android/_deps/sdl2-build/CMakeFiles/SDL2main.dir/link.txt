@@ -1,0 +1,2 @@
+/tmp/ndk/android-ndk-r27/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar qc libSDL2main.a CMakeFiles/SDL2main.dir/src/main/android/SDL_android_main.c.o
+/tmp/ndk/android-ndk-r27/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ranlib libSDL2main.a

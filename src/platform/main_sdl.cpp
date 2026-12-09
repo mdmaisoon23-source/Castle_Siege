@@ -2,25 +2,50 @@
 #include <SDL.h>
 #include <cstdio>
 #include "../engine/Engine.h"
+#ifdef __ANDROID__
+#include <SDL_system.h>
+#include <unistd.h>
+#endif
 
 int main(int, char**) {
+#ifdef __ANDROID__
+    // The APK's assets are unpacked to the app's files directory by MainActivity, and that is
+    // also the only place we may write: run from there so "assets/..." and "save/..." resolve.
+    if (const char* dir = SDL_AndroidGetInternalStoragePath()) { if (chdir(dir) != 0) std::fprintf(stderr, "chdir %s failed\n", dir); }
+#endif
     if (SDL_Init(SDL_INIT_VIDEO) != 0) { std::fprintf(stderr, "SDL_Init: %s\n", SDL_GetError()); return 1; }
     if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) std::fprintf(stderr, "Audio init failed: %s\n", SDL_GetError());  // optional
 
+#ifdef __ANDROID__
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);   // GLES 3.0
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+#else
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 2);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);  // required on macOS
+#endif
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 
     // Smooth (anti-aliased) edges: try 4x MSAA first, fall back to none if the GPU refuses.
     SDL_Window* win = nullptr;
     SDL_GLContext ctx = nullptr;
-    for (int samples : { 4, 0 }) {
+    for (int samples : {
+#ifdef __ANDROID__
+        0                                   // phones pick their own; MSAA on ES is driver-dependent
+#else
+        4, 0
+#endif
+    }) {
         SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, samples ? 1 : 0);
         SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, samples);
         win = SDL_CreateWindow("Castle Siege (dev)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+#ifdef __ANDROID__
+            1280, 720, SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN);
+#else
             1280, 720, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+#endif
         if (!win) continue;
         ctx = SDL_GL_CreateContext(win);
         if (ctx) break;

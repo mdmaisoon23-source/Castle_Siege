@@ -1,0 +1,11 @@
+# Hashes of file build rules.
+e825b90314053848814c7d843063386a CMakeFiles/sdl2-populate
+66912c254e4d2283bdac96e845b2e43b CMakeFiles/sdl2-populate-complete
+968e045b02581a15fbe6c2fa0e573185 sdl2-populate-prefix/src/sdl2-populate-stamp/sdl2-populate-build
+a37880552ec1377eedd4079c197f9cc5 sdl2-populate-prefix/src/sdl2-populate-stamp/sdl2-populate-configure
+a90574e11efd141536fe97703e5cc054 sdl2-populate-prefix/src/sdl2-populate-stamp/sdl2-populate-download
+a445830102c52833a7b265521a771dd4 sdl2-populate-prefix/src/sdl2-populate-stamp/sdl2-populate-install
+33ffd376fe95335f273ee43dc5255b46 sdl2-populate-prefix/src/sdl2-populate-stamp/sdl2-populate-mkdir
+5415a3d78a7587ba7207785d0d7f0e0f sdl2-populate-prefix/src/sdl2-populate-stamp/sdl2-populate-patch
+8f2282d4c8fe523c2778e8bd203e51be sdl2-populate-prefix/src/sdl2-populate-stamp/sdl2-populate-test
+1ac03bfb7445d31a733ec3a58f8369c4 sdl2-populate-prefix/src/sdl2-populate-stamp/sdl2-populate-update

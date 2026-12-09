@@ -1,0 +1,14 @@
+# Target labels
+ sdl2-populate
+# Source files and their labels
+/tmp/Castle_Siege/build-android/_deps/sdl2-subbuild/CMakeFiles/sdl2-populate
+/tmp/Castle_Siege/build-android/_deps/sdl2-subbuild/CMakeFiles/sdl2-populate.rule
+/tmp/Castle_Siege/build-android/_deps/sdl2-subbuild/CMakeFiles/sdl2-populate-complete.rule
+/tmp/Castle_Siege/build-android/_deps/sdl2-subbuild/sdl2-populate-prefix/src/sdl2-populate-stamp/sdl2-populate-build.rule
+/tmp/Castle_Siege/build-android/_deps/sdl2-subbuild/sdl2-populate-prefix/src/sdl2-populate-stamp/sdl2-populate-configure.rule
+/tmp/Castle_Siege/build-android/_deps/sdl2-subbuild/sdl2-populate-prefix/src/sdl2-populate-stamp/sdl2-populate-download.rule
+/tmp/Castle_Siege/build-android/_deps/sdl2-subbuild/sdl2-populate-prefix/src/sdl2-populate-stamp/sdl2-populate-install.rule
+/tmp/Castle_Siege/build-android/_deps/sdl2-subbuild/sdl2-populate-prefix/src/sdl2-populate-stamp/sdl2-populate-mkdir.rule
+/tmp/Castle_Siege/build-android/_deps/sdl2-subbuild/sdl2-populate-prefix/src/sdl2-populate-stamp/sdl2-populate-patch.rule
+/tmp/Castle_Siege/build-android/_deps/sdl2-subbuild/sdl2-populate-prefix/src/sdl2-populate-stamp/sdl2-populate-test.rule
+/tmp/Castle_Siege/build-android/_deps/sdl2-subbuild/sdl2-populate-prefix/src/sdl2-populate-stamp/sdl2-populate-update.rule

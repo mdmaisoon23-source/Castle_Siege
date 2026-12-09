@@ -1,7 +1,10 @@
 // OpenGL 3.2 core backend (macOS-first; uses SDL2 for window/context). Same sprite pipeline as the D3D11 backend.
 #define GL_SILENCE_DEPRECATION
 #include <SDL.h>
-#ifdef __APPLE__
+#if defined(__ANDROID__)
+#include <GLES3/gl3.h>
+#define CS_GLES                        // Android only offers GLES: same pipeline, ES shaders
+#elif defined(__APPLE__)
 #include <OpenGL/gl3.h>
 #else
 #include "gl_linux.h"
@@ -17,6 +20,23 @@ namespace {
 
 struct Vertex { float x, y, u, v, r, g, b, a; };
 
+#ifdef CS_GLES
+const char* kVS = R"(#version 300 es
+in vec2 pos; in vec2 uv; in vec4 col;
+uniform vec2 canvas;
+out vec2 vUV; out vec4 vCol;
+void main() {
+    gl_Position = vec4(pos.x / canvas.x * 2.0 - 1.0, 1.0 - pos.y / canvas.y * 2.0, 0.0, 1.0);
+    vUV = uv; vCol = col;
+})";
+
+const char* kFS = R"(#version 300 es
+precision mediump float;
+in vec2 vUV; in vec4 vCol;
+uniform sampler2D tex;
+out vec4 outColor;
+void main() { outColor = texture(tex, vUV) * vCol; })";
+#else
 const char* kVS = R"(#version 150
 in vec2 pos; in vec2 uv; in vec4 col;
 uniform vec2 canvas;
@@ -31,6 +51,7 @@ in vec2 vUV; in vec4 vCol;
 uniform sampler2D tex;
 out vec4 outColor;
 void main() { outColor = texture(tex, vUV) * vCol; })";
+#endif
 
 GLuint Compile(GLenum type, const char* src) {
     GLuint s = glCreateShader(type);
@@ -71,7 +92,9 @@ public:
         glEnable(GL_BLEND);
         glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
         glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE);
-        glEnable(GL_MULTISAMPLE);
+#ifndef CS_GLES
+        glEnable(GL_MULTISAMPLE);   // GLES has no such toggle: the EGL config decides
+#endif
         return true;
     }
 

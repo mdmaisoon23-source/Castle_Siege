@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'org.instinct.castlesiege'
+    compileSdk 34
+    ndkVersion "27.0.12077973"
+
+    defaultConfig {
+        applicationId "org.instinct.castlesiege"
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+        ndk { abiFilters 'arm64-v8a' }
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_STL=c++_shared"
+                cppFlags "-std=c++20 -O2"
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake { path "../../CMakeLists.txt"; version "3.22.1" }
+    }
+
+    // The game reads "assets/..." from its working directory, so the asset folder ships in the APK
+    // and MainActivity unpacks it to the app's files directory on first launch.
+    sourceSets { main { assets.srcDirs = ["../../assets"] } }
+
+    buildTypes {
+        release { minifyEnabled false }
+        debug { debuggable true }
+    }
+}

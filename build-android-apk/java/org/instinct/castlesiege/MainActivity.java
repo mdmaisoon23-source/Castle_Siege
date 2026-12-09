@@ -1,0 +1,58 @@
+package org.instinct.castlesiege;
+
+import android.os.Bundle;
+
+import org.libsdl.app.SDLActivity;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+
+/**
+ * SDL entry point. The native game reads "assets/..." and writes "save/..." relative to its
+ * working directory, and an APK's assets are not files, so this unpacks the asset folder into
+ * the app's files directory once. The native side chdirs there before starting.
+ */
+public class MainActivity extends SDLActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        unpackAssets();
+        super.onCreate(savedInstanceState);
+    }
+
+    private void unpackAssets() {
+        // aapt2 packs the asset folder's contents at the APK root, so every top-level entry
+        // belongs under files/assets/, which is where the native side looks.
+        final File root = new File(getFilesDir(), "assets");
+        try {
+            final String[] top = getAssets().list("");
+            if (top == null) return;
+            for (String name : top) {
+                final File dest = name.equals("assets") ? root : new File(root, name);
+                copyDir(name, dest);
+            }
+        } catch (IOException e) {
+            // The game draws placeholders when art is missing, so a failed unpack is not fatal.
+        }
+    }
+
+    private void copyDir(String assetPath, File dest) throws IOException {
+        final String[] names = getAssets().list(assetPath);
+        if (names == null || names.length == 0) { copyFile(assetPath, dest); return; }
+        if (!dest.exists() && !dest.mkdirs()) throw new IOException("mkdirs " + dest);
+        for (String n : names) copyDir(assetPath + "/" + n, new File(dest, n));
+    }
+
+    private void copyFile(String assetPath, File dest) throws IOException {
+        if (dest.exists() && dest.length() > 0) return;   // already unpacked on an earlier launch
+        final File parent = dest.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) throw new IOException("mkdirs " + parent);
+        try (InputStream in = getAssets().open(assetPath); OutputStream out = new FileOutputStream(dest)) {
+            final byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        }
+    }
+}

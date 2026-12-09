@@ -19,7 +19,29 @@ set(COMMON_SRC
     src/game/BattleLogScene.cpp
     src/game/VillageScene.cpp)
 
-if(APPLE)
+if(ANDROID)
+    # ---------------- Android: SDL2 (fetched at configure time) + GLES 3 + procedural audio ----------------
+    # Build with the Android Gradle project in android/, which points CMake at this file and sets
+    # ANDROID_ABI / the NDK toolchain. SDL2 is not vendored: FetchContent pulls the pinned release.
+    include(FetchContent)
+    set(SDL_SHARED ON CACHE BOOL "" FORCE)
+    set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+    set(SDL_TEST OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(SDL2
+        GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+        GIT_TAG release-2.30.9)
+    FetchContent_MakeAvailable(SDL2)
+
+    add_library(CastleSiege SHARED ${COMMON_SRC}
+        src/platform/main_sdl.cpp
+        src/engine/RenderDevice_GL.cpp
+        src/engine/Audio_Synth.cpp)
+    target_compile_definitions(CastleSiege PRIVATE CS_USE_GL CS_SYNTH_AUDIO)
+    target_include_directories(CastleSiege PRIVATE src/engine third_party third_party/stb)
+    target_link_libraries(CastleSiege PRIVATE SDL2::SDL2 GLESv3 log android)
+    # SDLActivity loads "libmain.so" for the game and "libSDL2.so" for SDL.
+    set_target_properties(CastleSiege PROPERTIES OUTPUT_NAME "main")
+elseif(APPLE)
     # ---------------- macOS: SDL2 + OpenGL + AVFoundation music ----------------
     enable_language(OBJCXX)
     find_package(SDL2 REQUIRED)
