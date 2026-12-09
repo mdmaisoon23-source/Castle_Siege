@@ -37,6 +37,10 @@ struct SaveData {
     int built[kSaveBuildTypes] = {};  // bought-but-not-yet-placed building counts per type
     int gold = 0;                     // soft currency (shop / battle rewards)
     bool hasGold = false;             // a save written before gold existed has none; start that player at 500
+    int research[5] = {};             // University research levels (see game/ResearchData.h)
+    int research_active = -1;         // index of the research being studied, -1 = none
+    float research_remaining = 0.f;   // spec seconds left on the active research
+    float research_total = 0.f;
     std::vector<SavedTraining> training;  // sequential training queue; [0] is training
 };
 

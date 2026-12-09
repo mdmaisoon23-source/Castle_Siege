@@ -8,6 +8,7 @@
 #include "../engine/Engine.h"
 #include "../engine/Gfx.h"
 #include "../engine/Save.h"
+#include "ResearchData.h"
 
 namespace cs {
 namespace {
@@ -221,6 +222,8 @@ private:
         }
         cs::SaveData save;                                 // battle troops come from the saved Home army
         cs::LoadGame(save);
+        resDmgLv_ = save.research[0];                      // University: Sharpened Blades / Padded Armor
+        resHpLv_ = save.research[1];
         for (int i = 0; i < kUT; ++i) {
             counts_[i] = save.exists ? std::max(0, save.army[i]) : St(i).count;
             startCounts_[i] = counts_[i];
@@ -372,7 +375,7 @@ private:
 
     void Deploy(int type, float gx, float gy) {
         Unit u; u.type = type; u.x = gx + (Rnd() - 0.5f) * 0.3f; u.y = gy + (Rnd() - 0.5f) * 0.3f;
-        u.hp = u.maxHp = St(type).hp; u.phase = Rnd() * 6.f;
+        u.hp = u.maxHp = St(type).hp * ResearchMultiplier(resHpLv_); u.phase = Rnd() * 6.f;
         units_.push_back(u);
         counts_[type]--; started_ = true;
         deployCd_ = St(type).hero ? 0.5f : 0.09f;
@@ -459,7 +462,7 @@ private:
             if (u.rage > 0) u.rage -= dt;
             if (u.atk > 0) u.atk -= dt * 2.5f;
             float spd = st.speed * u.speedMul * (u.rage > 0 ? 1.35f : 1.f);
-            float dmgMul = (u.rage > 0 ? 2.f : 1.f) * u.dmgMul;
+            float dmgMul = (u.rage > 0 ? 2.f : 1.f) * u.dmgMul * ResearchMultiplier(resDmgLv_);
 
             // defenders in reach are fought first
             int di = -1; float best = 1e9f;
@@ -1575,6 +1578,7 @@ private:
     std::vector<Prp> props_; std::vector<Tre> trees_; std::vector<Vec2> roads_;
     bool inside_[N][N] = {};
     int counts_[kUT] = {};
+    int resDmgLv_ = 0, resHpLv_ = 0;   // University research levels read at battle start
     int startCounts_[kUT] = {};   // snapshot of deployable counts at battle start (for troop losses)
     int sel_ = 0, heroId_[2] = { -1, -1 };
     float heroCd_[2] = { 0, 0 };

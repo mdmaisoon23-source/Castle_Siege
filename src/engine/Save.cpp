@@ -164,6 +164,23 @@ bool LoadGame(SaveData& out, const std::string& path) {
             if ((ss >> tok) && ParseInt(tok, v))
                 out.gold = static_cast<int>(std::clamp<long long>(v, 0, 1000000000));
             out.hasGold = true;
+        } else if (key == "research") {
+            long long v;
+            std::string tok;
+            int i = 0;
+            while (i < 5 && (ss >> tok)) {
+                if (!ParseInt(tok, v)) break;
+                out.research[i++] = static_cast<int>(std::clamp<long long>(v, 0, 5));
+            }
+        } else if (key == "researchtimer") {
+            std::string a2, b2, c2;
+            long long active = -1;
+            float rem = 0.f, tot = 0.f;
+            if (!(ss >> a2 >> b2 >> c2)) continue;
+            if (!ParseInt(a2, active) || !ParseFloat(b2, rem) || !ParseFloat(c2, tot)) continue;
+            out.research_active = static_cast<int>(std::clamp<long long>(active, -1, 4));
+            out.research_remaining = std::clamp(rem, 0.f, 1.0e6f);
+            out.research_total = std::clamp(tot, 0.f, 1.0e6f);
         } else if (key == "built") {
             long long v;
             std::string tok;
@@ -240,6 +257,11 @@ bool SaveGame(const SaveData& data, const std::string& path) {
         for (int i = 0; i < kSaveBuildTypes; ++i) out << ' ' << data.built[i];
         out << "\n";
         out << "gold " << data.gold << "\n";
+        out << "research";
+        for (int i = 0; i < 5; ++i) out << ' ' << data.research[i];
+        out << "\n";
+        out << "researchtimer " << data.research_active << ' ' << data.research_remaining << ' '
+            << data.research_total << "\n";
         out << "training " << data.training.size() << "\n";
         for (const SavedTraining& t : data.training) {
             out << "trainingentry " << t.troop << ' ' << t.remaining << ' ' << t.total << "\n";

@@ -8,6 +8,7 @@
 #include "../engine/Gfx.h"
 #include "../engine/Save.h"
 #include "BuildingData.h"
+#include "ResearchData.h"
 
 namespace cs {
 namespace {
@@ -108,6 +109,19 @@ public:
             }
         }
 
+        // University research runs while you play, not just on the research screen
+        if (researchActive_ >= 0 && researchRemaining_ > 0.f) {
+            researchRemaining_ -= dt * kTimeScale;
+            if (researchRemaining_ <= 0.f) {
+                researchRemaining_ = 0.f;
+                if (researchLv_[researchActive_] < kMaxResearchLevel) ++researchLv_[researchActive_];
+                Toast(std::string(kResearch[researchActive_].name) + " complete (Lv " + std::to_string(researchLv_[researchActive_]) + ")");
+                researchActive_ = -1;
+                RecomputeEconomy();
+                SaveLayout();
+            }
+        }
+
         attackR_ = { 24, 596, 108, 108 };
         builderR_ = { 1160, 616, 86, 86 };
         upgradeBtnR_ = { 1160, 520, 86, 86 };
@@ -117,7 +131,8 @@ public:
         logR_ = { 24, 200, 78, 78 };
         moveR_ = { 24, 310, 78, 78 };
         shopR_ = { 1160, 420, 86, 86 };
-        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_); shopHot_ = Hit(shopR_);
+        researchR_ = { 1160, 296, 86, 86 };
+        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_); shopHot_ = Hit(shopR_); researchHot_ = Hit(researchR_);
         attackHot_ = Hit(attackR_); builderHot_ = Hit(builderR_); upgradeBtnHot_ = Hit(upgradeBtnR_); armyHot_ = Hit(armyR_); backHot_ = Hit(backR_);
         upgradeHot_ = sel_ >= 0 && !moveMode_ && Hit(upgradeR_);
         hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
@@ -139,6 +154,7 @@ public:
             else if (upgradeBtnHot_) { s_->changeScene(CreateUpgradeScene()); return; }
             else if (armyHot_) { s_->changeScene(CreateArmyScene()); return; }
             else if (shopHot_) { s_->changeScene(CreateShopScene()); return; }
+            else if (researchHot_) { s_->changeScene(CreateResearchScene()); return; }
             else if (upgradeHot_) DoUpgrade();
             else if (!OverUi()) sel_ = hover_;
         }
@@ -325,6 +341,10 @@ private:
         RecomputeEconomy();
         if (loaded) for (int i = 0; i < 3; ++i) res_[i] = std::clamp(save.resources[i], 0.f, resMax_[i]);
         gold_ = (loaded && save.hasGold) ? save.gold : 500;
+        for (int i = 0; i < kResearchN; ++i) researchLv_[i] = loaded ? save.research[i] : 0;
+        researchActive_ = loaded ? save.research_active : -1;
+        researchRemaining_ = loaded ? save.research_remaining : 0.f;
+        researchTotal_ = loaded ? save.research_total : 0.f;
         sel_ = hover_ = -1;
     }
 
@@ -344,6 +364,9 @@ private:
                 if (sr >= 0) resMax_[sr] += BuildingStorageAmount(type, c.level);
             }
         }
+        // University production research (farm / mill / quarry lines)
+        static const int kProdResearch[3] = { 2, 3, 4 };
+        for (int i = 0; i < 3; ++i) prod_[i] *= ResearchMultiplier(researchLv_[kProdResearch[i]]);
     }
 
     static constexpr int kMaxLevel = 10;
@@ -498,6 +521,11 @@ private:
         save.exists = true;
         for (int i = 0; i < 3; ++i) save.resources[i] = res_[i];
         save.gold = gold_;
+        save.hasGold = true;
+        for (int i = 0; i < kResearchN; ++i) save.research[i] = researchLv_[i];
+        save.research_active = researchActive_;
+        save.research_remaining = researchRemaining_;
+        save.research_total = researchTotal_;
         save.buildings.clear();
         save.buildings.reserve(cells_.size());
         for (auto& c : cells_) {
@@ -556,7 +584,7 @@ private:
     // ------------------------------------------------------------------ HUD
     bool Hit(const Rect& r) const { return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h; }
     bool OverUi() const {
-        return Hit(attackR_) || Hit(builderR_) || Hit(upgradeBtnR_) || Hit(armyR_) || Hit(backR_) || Hit(logR_) || Hit(moveR_) || Hit(shopR_) || (sel_ >= 0 && Hit({ 420, 606, 460, 100 })) || my_ < 82 || (mx_ > 960 && my_ < 190);
+        return Hit(attackR_) || Hit(builderR_) || Hit(upgradeBtnR_) || Hit(armyR_) || Hit(backR_) || Hit(logR_) || Hit(moveR_) || Hit(shopR_) || Hit(researchR_) || (sel_ >= 0 && Hit({ 420, 606, 460, 100 })) || my_ < 82 || (mx_ > 960 && my_ < 190);
     }
     void Toast(const std::string& s) { toast_ = s; toastT_ = 2.2f; }
 
@@ -628,6 +656,9 @@ private:
         StoneButton(p, shopR_, shopHot_);
         DrawIconSp(GOLD, shopR_.x + shopR_.w / 2, shopR_.y + shopR_.h / 2 - 2, 44);
         gfx::DrawTextCentered(p, shopR_.x + shopR_.w / 2, shopR_.y - 24, 18, "SHOP", RGB(1, 1, 1));
+        StoneButton(p, researchR_, researchHot_);
+        DrawIconSp(HONOR, researchR_.x + researchR_.w / 2, researchR_.y + researchR_.h / 2 - 2, 52);
+        gfx::DrawTextCentered(p, researchR_.x + researchR_.w / 2, researchR_.y - 24, 18, "RESEARCH", RGB(1, 1, 1));
         if (moveMode_) gfx::DrawTextCentered(p, 600, 96, 22, "MOVE MODE - drag to rearrange", RGB(1.f, 0.95f, 0.55f));
         StoneButton(p, builderR_, builderHot_);
         DrawIconSp(BUILDER, builderR_.x + builderR_.w / 2, builderR_.y + builderR_.h / 2, 58);
@@ -674,8 +705,11 @@ private:
     int sel_ = -1, hover_ = -1;
     float res_[3] = {}, resMax_[3] = {}, prod_[3] = {};
     int gold_ = 500;   // soft currency: battle rewards, shop spending
-    Rect logR_{}, moveR_{}, shopR_{};
-    bool logHot_ = false, moveHot_ = false, shopHot_ = false, moveMode_ = false, dragOk_ = false;
+    int researchLv_[kResearchN] = {};
+    int researchActive_ = -1;
+    float researchRemaining_ = 0.f, researchTotal_ = 0.f;
+    Rect logR_{}, moveR_{}, shopR_{}, researchR_{};
+    bool logHot_ = false, moveHot_ = false, shopHot_ = false, researchHot_ = false, moveMode_ = false, dragOk_ = false;
     int drag_ = -1, dragSwap_ = -1, dragTx_ = 0, dragTy_ = 0, dragStartGx_ = 0, dragStartGy_ = 0;
     Rect attackR_{}, builderR_{}, upgradeBtnR_{}, armyR_{}, backR_{}, upgradeR_{};
     bool attackHot_ = false, builderHot_ = false, upgradeBtnHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false;
