@@ -1387,6 +1387,7 @@ private:
             theirs[i] = opp[i] - loot[i];
         }
         lootShown_[0] = (int)loot[0]; lootShown_[1] = (int)loot[1]; lootShown_[2] = (int)loot[2];
+        goldShown_ = (int)(150.f * Pct());   // show exactly the amount Finish() banks
 
         const Color rt = RGB(0.95f, 0.30f, 0.26f), rb = RGB(0.70f, 0.10f, 0.10f), rk = RGB(0.30f, 0.05f, 0.05f);
         const Color wt = RGB(1.00f, 0.72f, 0.22f), wb = RGB(0.85f, 0.45f, 0.06f), wk = RGB(0.35f, 0.18f, 0.03f);
@@ -1549,6 +1550,9 @@ private:
             DrawIcon(p, cx, ry + 8, ics[i]);
             gfx::DrawTextOutlined(p, cx + 30, ry - 4, 24, "+" + gfx::FmtInt(lootShown_[i]), RGB(1, 1, 1));
         }
+        // gold earned this fight (banked with the other loot)
+        p.Diamond(px + pw / 2 - 74, 442, 22, 22, RGB(1.f, 0.82f, 0.25f));
+        gfx::DrawTextOutlined(p, px + pw / 2 - 56, 428, 24, "+" + gfx::FmtInt(goldShown_) + " gold", RGB(1.f, 0.9f, 0.5f));
         if (endT_ > 1.0f) {
             auto btn = [&](const Rect& r, bool hot, Color c, const char* txt) {
                 float k = hot ? 1.06f : 1.f;
@@ -1586,6 +1590,7 @@ private:
     float endT_ = 0, idleT_ = 0, deployCd_ = 0, pctDisp_ = 0;
     float starT_[3] = { -1, -1, -1 };
     int lootShown_[3] = { 0, 0, 0 };
+    int goldShown_ = 0;
 };
 
 } // namespace
