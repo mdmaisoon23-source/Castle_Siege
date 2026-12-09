@@ -612,6 +612,11 @@ private:
         gfx::DrawTextOutlined(p, 384, 36, 22, std::to_string(builders_busy_) + "/4", RGB(1.f, 0.95f, 0.6f));
         gfx::DrawTextOutlined(p, 600, 12, 18, "Age", RGB(1, 1, 1));
         gfx::DrawTextOutlined(p, 600, 36, 22, std::to_string(Age()), RGB(1.f, 0.85f, 0.45f));
+        if (researchActive_ >= 0 && researchRemaining_ > 0.f) {
+            int secs = (int)(researchRemaining_ / kTimeScale + 0.5f);
+            gfx::DrawTextOutlined(p, 600, 62, 16, std::string(kResearch[researchActive_].name) + " " + std::to_string(secs) + "s",
+                                  RGB(0.85f, 0.95f, 0.8f));
+        }
         DrawIconSp(PEACE, 770, 34, 36);
         int sec = (int)peace_;
         char buf[48]; std::snprintf(buf, sizeof buf, "%dh %02dm %02ds", sec / 3600, (sec / 60) % 60, sec % 60);
