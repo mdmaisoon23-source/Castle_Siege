@@ -85,13 +85,14 @@ public:
 
         attackR_ = { 24, 596, 108, 108 };
         builderR_ = { 1160, 616, 86, 86 };
+        upgradeBtnR_ = { 1160, 520, 86, 86 };
         armyR_ = { 24, 420, 78, 78 };
         backR_ = { 24, 96, 70, 70 };
         upgradeR_ = { 744, 636, 124, 52 };
         logR_ = { 24, 200, 78, 78 };
         moveR_ = { 24, 310, 78, 78 };
         logHot_ = Hit(logR_); moveHot_ = Hit(moveR_);
-        attackHot_ = Hit(attackR_); builderHot_ = Hit(builderR_); armyHot_ = Hit(armyR_); backHot_ = Hit(backR_);
+        attackHot_ = Hit(attackR_); builderHot_ = Hit(builderR_); upgradeBtnHot_ = Hit(upgradeBtnR_); armyHot_ = Hit(armyR_); backHot_ = Hit(backR_);
         upgradeHot_ = sel_ >= 0 && !moveMode_ && Hit(upgradeR_);
         hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
 
@@ -109,6 +110,7 @@ public:
             if (attackHot_) s_->changeScene(CreateHeroSelectScene());
             else if (backHot_) s_->changeScene(CreateTitleScene());
             else if (builderHot_) { s_->changeScene(CreateBuildScene()); return; }
+            else if (upgradeBtnHot_) { s_->changeScene(CreateUpgradeScene()); return; }
             else if (armyHot_) { s_->changeScene(CreateArmyScene()); return; }
             else if (upgradeHot_) DoUpgrade();
             else if (!OverUi()) sel_ = hover_;
@@ -466,7 +468,7 @@ private:
     // ------------------------------------------------------------------ HUD
     bool Hit(const Rect& r) const { return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h; }
     bool OverUi() const {
-        return Hit(attackR_) || Hit(builderR_) || Hit(armyR_) || Hit(backR_) || Hit(logR_) || Hit(moveR_) || (sel_ >= 0 && Hit({ 420, 606, 460, 100 })) || my_ < 82 || (mx_ > 960 && my_ < 190);
+        return Hit(attackR_) || Hit(builderR_) || Hit(upgradeBtnR_) || Hit(armyR_) || Hit(backR_) || Hit(logR_) || Hit(moveR_) || (sel_ >= 0 && Hit({ 420, 606, 460, 100 })) || my_ < 82 || (mx_ > 960 && my_ < 190);
     }
     void Toast(const std::string& s) { toast_ = s; toastT_ = 2.2f; }
 
@@ -534,6 +536,12 @@ private:
         if (moveMode_) gfx::DrawTextCentered(p, 600, 96, 22, "MOVE MODE - drag to rearrange", RGB(1.f, 0.95f, 0.55f));
         StoneButton(p, builderR_, builderHot_);
         DrawIconSp(BUILDER, builderR_.x + builderR_.w / 2, builderR_.y + builderR_.h / 2, 58);
+        StoneButton(p, upgradeBtnR_, upgradeBtnHot_);
+        { float ux = upgradeBtnR_.x + upgradeBtnR_.w / 2, uy = upgradeBtnR_.y + upgradeBtnR_.h / 2;
+          Color ac = RGB(0.95f, 0.75f, 0.2f);
+          p.Fill(ux - 7, uy - 2, 14, 26, ac);
+          p.Tri({ ux - 20, uy - 2 }, { ux + 20, uy - 2 }, { ux, uy - 28 }, ac);
+          gfx::DrawTextCentered(p, ux, upgradeBtnR_.y - 24, 18, "UPGRADE", RGB(1, 1, 1)); }
 
         // big Attack button
         StoneButton(p, attackR_, attackHot_);
@@ -571,8 +579,8 @@ private:
     Rect logR_{}, moveR_{};
     bool logHot_ = false, moveHot_ = false, moveMode_ = false, dragOk_ = false;
     int drag_ = -1, dragSwap_ = -1, dragTx_ = 0, dragTy_ = 0, dragStartGx_ = 0, dragStartGy_ = 0;
-    Rect attackR_{}, builderR_{}, armyR_{}, backR_{}, upgradeR_{};
-    bool attackHot_ = false, builderHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false;
+    Rect attackR_{}, builderR_{}, upgradeBtnR_{}, armyR_{}, backR_{}, upgradeR_{};
+    bool attackHot_ = false, builderHot_ = false, upgradeBtnHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false;
 };
 
 } // namespace
