@@ -73,10 +73,8 @@ public:
         peace_ = std::max(0.f, peace_ - dt);
         toastT_ = std::max(0.f, toastT_ - dt);
         mx_ = in.mouseX; my_ = in.mouseY;
-        // resources trickle in from farms / lumber yards / quarries
-        res_[0] = std::min(resMax_[0], res_[0] + dt * 5.f * farms_);
-        res_[1] = std::min(resMax_[1], res_[1] + dt * 4.f * lumber_);
-        res_[2] = std::min(resMax_[2], res_[2] + dt * 2.5f * quarries_);
+        // resources trickle in from farms / mills / quarries (spec-driven per building level)
+        for (int i = 0; i < 3; ++i) res_[i] = std::min(resMax_[i], res_[i] + dt * prod_[i]);
         // autosave every 10s, but never mid-drag
         saveT_ += dt;
         if (saveT_ >= 10.f) {
@@ -182,11 +180,18 @@ private:
         }
     }
 
+    // Base-layout cell char -> BuildingData type (bought cells already store their type).
+    static int TypeForChar(char c) {
+        switch (c) {
+        case 'M': return 4; case 'F': return 5; case 'L': return 6; case 'Q': return 7; case 'H': return 8;
+        default: return -1;
+        }
+    }
+
     void Build() {
         cells_.clear(); decor_.clear();
         const char* const* L = Layout();
         bool used[N][N] = {};
-        farms_ = lumber_ = quarries_ = 0;
         for (int gy = 0; gy < N; ++gy)
             for (int gx = 0; gx < N; ++gx) {
                 char c = L[gy][gx];
@@ -202,10 +207,10 @@ private:
                 case 'A': k.sp = ARCHERY; k.mult = 1.35f; break;
                 case 'S': k.sp = STABLE; k.mult = 1.35f; break;
                 case 'C': k.sp = CHURCH; k.mult = 1.5f; break;
-                case 'Q': k.sp = QUARRY; k.mult = 1.4f; ++quarries_; break;
-                case 'L': k.sp = LUMBER; k.mult = 1.35f; ++lumber_; break;
+                case 'Q': k.sp = QUARRY; k.mult = 1.4f; break;
+                case 'L': k.sp = LUMBER; k.mult = 1.35f; break;
                 case 'M': k.sp = MILL; k.mult = 1.35f; break;
-                case 'F': k.sp = FARM; k.mult = 1.4f; ++farms_; break;
+                case 'F': k.sp = FARM; k.mult = 1.4f; break;
                 case 'O': k.sp = SILO; k.mult = 1.2f; break;
                 case 'H': k.sp = STORE; k.mult = 1.3f; break;
                 case 'U': k.sp = GUARD; k.mult = 1.2f; break;
@@ -237,11 +242,10 @@ private:
         }
         LoadLayout();
         res_[0] = 42630; res_[1] = 46257; res_[2] = 16778;
-        resMax_[0] = 150000; resMax_[1] = 150000; resMax_[2] = 67500;
         peace_ = 14 * 3600 + 38 * 60 + 25;
         cs::SaveData save;
-        if (cs::LoadGame(save) && save.exists) {
-            for (int i = 0; i < 3; ++i) res_[i] = std::clamp(save.resources[i], 0.f, resMax_[i]);
+        bool loaded = cs::LoadGame(save) && save.exists;
+        if (loaded) {
             baseCount_ = (int)cells_.size();
             if ((int)save.buildings.size() >= baseCount_) {
                 for (int i = 0; i < baseCount_; ++i) {
@@ -280,7 +284,27 @@ private:
                 else if (noRoom) Toast("No free tile for new building");
             }
         }
+        // all cells are finalized (saved levels + bought buildings), so economy can be recomputed
+        RecomputeEconomy();
+        if (loaded) for (int i = 0; i < 3; ++i) res_[i] = std::clamp(save.resources[i], 0.f, resMax_[i]);
         sel_ = hover_ = -1;
+    }
+
+    // Per-cell production and storage, covering base-layout cells and bought cells (type >= 0).
+    void RecomputeEconomy() {
+        prod_[0] = prod_[1] = prod_[2] = 0.f;
+        // Base caps are a clone design choice; storage buildings add to them.
+        resMax_[0] = 150000.f; resMax_[1] = 150000.f; resMax_[2] = 67500.f;
+        for (auto& c : cells_) {
+            int type = c.type >= 0 ? c.type : TypeForChar(c.c);
+            int pr = BuildingProductionResource(type);
+            if (pr >= 0) prod_[pr] += BuildingProductionPerSecond(type, c.level);
+            if (c.c == 'O') resMax_[0] += SiloFoodStorage(c.level); // Silo is village-only, no type index
+            else {
+                int sr = BuildingStorageResource(type);
+                if (sr >= 0) resMax_[sr] += BuildingStorageAmount(type, c.level);
+            }
+        }
     }
 
     static constexpr int kMaxLevel = 10;
@@ -293,6 +317,7 @@ private:
         for (int i = 0; i < 3; ++i) if (res_[i] < cost[i]) { Toast("Not enough resources to upgrade"); return; }
         for (int i = 0; i < 3; ++i) res_[i] -= cost[i];
         ++c.level;
+        RecomputeEconomy();
         SaveLayout();
         Toast(std::string(NameOf(c.c)) + " upgraded to level " + std::to_string(c.level));
     }
@@ -573,8 +598,8 @@ private:
     bool atlasOk_ = false;
     TextureHandle atlas_ = 0;
     std::vector<Cell> cells_; std::vector<Dec> decor_; std::vector<Item> items_;
-    int sel_ = -1, hover_ = -1, farms_ = 0, lumber_ = 0, quarries_ = 0;
-    float res_[3] = {}, resMax_[3] = {};
+    int sel_ = -1, hover_ = -1;
+    float res_[3] = {}, resMax_[3] = {}, prod_[3] = {};
     Rect logR_{}, moveR_{};
     bool logHot_ = false, moveHot_ = false, moveMode_ = false, dragOk_ = false;
     int drag_ = -1, dragSwap_ = -1, dragTx_ = 0, dragTy_ = 0, dragStartGx_ = 0, dragStartGy_ = 0;

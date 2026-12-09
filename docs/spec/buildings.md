@@ -181,3 +181,20 @@ Notes:
 | 8 | 13,391 | 108 | 324 | 200,000 Stone | 2d 8h | 7 |
 | 9 | 15,056 | 119 | 357 | 300,000 Stone | 4d | 8 |
 | 10 | 16,950 | 131 | 393 | 450,000 Stone | 6d | 9 |
+
+## Silo (food storage; village-only in the clone, not on the Build screen)
+
+Source: same wiki, Silo page, fetched 2026-12-09.
+
+| Level | Health | Upgrade Cost | Upgrade Time | Storage | Age Required |
+|-------|--------|--------------|--------------|---------|--------------|
+| 1 | 1,400 | 150 Wood | 10s | 400 Food | 1 |
+| 2 | 1,850 | 250 Wood | 15s | 1,200 Food | 1 |
+| 3 | 2,425 | 900 Wood | 45m | 3,250 Food | 2 |
+| 4 | 2,900 | 2,500 Wood | 2h | 5,000 Food | 3 |
+| 5 | 3,480 | 8,000 Wood | 6h | 17,500 Food | 4 |
+| 6 | 4,080 | 27,500 Wood | 12h | 50,000 Food | 5 |
+| 7 | 7,038 | 100,000 Wood | 1d | 125,000 Food | 6 |
+| 8 | 10,560 | 150,000 Wood | 2d | 240,000 Food | 7 |
+| 9 | 11,880 | 500,000 Wood | 3d | 400,000 Food | 8 |
+| 10 | 13,366 | 1,500,000 Wood | 4d | 875,000 Food | 9 |

@@ -66,6 +66,48 @@ constexpr BuildCost kUpgradeCosts[kBuildingCount][9] = {
       { 0, 0, 80000 }, { 0, 0, 200000 }, { 0, 0, 300000 }, { 0, 0, 450000 } },
 };
 
+// Production / storage per level from docs/spec/buildings.md. Index 0 = level 1;
+// levels above a table's real max reuse its last row (tables are already padded to 10).
+// kTimeScale: 1 game hour per 25 real seconds (144x), so L1 125/h -> 5/s.
+constexpr float kTimeScale = 144.f;
+constexpr float kMillProduction[10] = { 125, 150, 200, 250, 300, 425, 580, 800, 1000, 1400 };
+constexpr float kFarmProduction[10] = { 125, 150, 200, 250, 300, 425, 580, 800, 1000, 1400 };
+constexpr float kQuarryProduction[10] = { 150, 200, 285, 380, 460, 535, 750, 990, 990, 990 }; // L9-10 reuse L8
+constexpr float kLumberyardStorage[10] = { 400, 1200, 3250, 5000, 17500, 50000, 125000, 240000, 400000, 875000 };
+constexpr float kStorehouseStorage[10] = { 6000, 17500, 50000, 120000, 180000, 240000, 800000, 800000, 800000, 800000 }; // L8-10 reuse L7
+constexpr float kSiloStorage[10] = { 400, 1200, 3250, 5000, 17500, 50000, 125000, 240000, 400000, 875000 };
+
+inline int BuildingLevelIndex(int level) { return level < 1 ? 0 : (level > 10 ? 9 : level - 1); }
+
+// Production: Farm (5) -> food, Mill (4) -> wood, Quarry (7) -> stone.
+inline int BuildingProductionResource(int type) {
+    switch (type) {
+    case 5: return 0; // Farm -> food
+    case 4: return 1; // Mill -> wood
+    case 7: return 2; // Quarry -> stone
+    default: return -1;
+    }
+}
+inline float BuildingProductionPerSecond(int type, int level) {
+    int r = BuildingProductionResource(type);
+    if (r < 0) return 0.f;
+    const float* t = (r == 0) ? kFarmProduction : (r == 1 ? kMillProduction : kQuarryProduction);
+    return t[BuildingLevelIndex(level)] / 3600.f * kTimeScale;
+}
+
+// Storage: Lumber Camp (6) -> wood, Storehouse (8) -> stone. (Silo handled separately.)
+inline int BuildingStorageResource(int type) {
+    if (type == 6) return 1; // Lumber Camp -> wood
+    if (type == 8) return 2; // Storehouse -> stone
+    return -1;
+}
+inline float BuildingStorageAmount(int type, int level) {
+    if (type == 6) return kLumberyardStorage[BuildingLevelIndex(level)];
+    if (type == 8) return kStorehouseStorage[BuildingLevelIndex(level)];
+    return 0.f;
+}
+inline float SiloFoodStorage(int level) { return kSiloStorage[BuildingLevelIndex(level)]; }
+
 // Cost to upgrade `type` FROM `level` (so it uses the entry for level + 1).
 // Unknown types (e.g. old saves without the type token) keep the legacy ESTIMATE formula.
 inline void BuildingUpgradeCost(int type, int level, int out[3]) {
