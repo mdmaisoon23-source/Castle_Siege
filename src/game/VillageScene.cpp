@@ -434,6 +434,7 @@ private:
     // Real Castle Siege: 1 star at 50% destruction, 1 for the Keep, 1 at 100% destruction.
     int Stars() const { return (Pct() >= 0.50f ? 1 : 0) + (keepDead_ ? 1 : 0) + (Pct() >= 0.999f ? 1 : 0); }
 
+    float sndGate_ = 0.f;
     unsigned rng_ = 1;
     float Rnd() { rng_ = rng_ * 1664525u + 1013904223u; return ((rng_ >> 8) & 0xFFFFFF) / 16777216.f; }
 
@@ -487,10 +488,18 @@ private:
         }
         home.exists = true;
         cs::SaveGame(home);
-        s_->audio->PlayMusic({ r.win ? "Victory" : "Defeat" }, false);   // result jingle
+        s_->audio->PlayEvent(r.win ? "battle/victory" : "battle/defeat");   // result jingle
+    }
+
+    // Battle audio. One sound per action, rate limited so a busy fight cannot turn into noise.
+    void Snd(const char* name) {
+        if (sndGate_ > 0.f) return;
+        sndGate_ = 0.045f;
+        s_->audio->PlayEvent(name);
     }
 
     void Deploy(int type, float gx, float gy) {
+        s_->audio->PlayEvent("battle/deploy");
         Unit u; u.type = type; u.x = gx + (Rnd() - 0.5f) * 0.3f; u.y = gy + (Rnd() - 0.5f) * 0.3f;
         u.hp = u.maxHp = St(type).hp * ResearchMultiplier(resHpLv_); u.phase = Rnd() * 6.f;
         units_.push_back(u);
@@ -535,6 +544,7 @@ private:
             Vec2 g = ToGrid(in.mouseX, in.mouseY);
             Deploy(sel_, g.x, g.y);
         }
+        if (sndGate_ > 0.f) sndGate_ -= dt;
         UpdateDefenses(dt); UpdateDefenders(dt); UpdateUnits(dt); UpdateProj(dt); UpdateTraps();
         for (auto& b : blds_) { if (b.flash > 0) b.flash -= dt; if (b.dead) b.deadT += dt; }
         for (auto& d : defs_) if (!d.alive) d.deadT += dt;
@@ -593,7 +603,7 @@ private:
                 u.flip = ((defs_[di].x - defs_[di].y) - (u.x - u.y)) < 0;
                 if (u.cd <= 0) {
                     u.cd = st.cd; u.atk = 1.f;
-                    HurtD(di, st.dmg * dmgMul);
+                    HurtD(di, st.dmg * dmgMul); Snd("battle/sword");
                 }
                 continue;
             }
@@ -610,7 +620,7 @@ private:
             } else if (u.cd <= 0) {
                 u.cd = st.cd; u.atk = 1.f;
                 if (st.range < 1.5f) {
-                    HurtB(u.target, st.dmg * dmgMul);
+                    HurtB(u.target, st.dmg * dmgMul); Snd("battle/sword");
                     parts_.push_back({ tx - 0.2f, ty + 0.2f, 12, (Rnd() - .5f) * 1.0f, 0.4f, 14, 0.35f, 0.35f, 5, RGB(0.9f, 0.85f, 0.7f, 0.7f), 0 });
                 } else {
                     int kind = (u.type == kCata) ? 2 : (u.type == kMage ? 3 : 0);
@@ -693,6 +703,8 @@ private:
 
     void Fire(bool fromDef, int kind, float x0, float y0, float z0, float x1, float y1, float dmg, float aoe, int tb, int tu,
               float speed, float arc, float delay = 0.f) {
+        if (fromDef) Snd(kind == 3 ? "battle/flame" : ((kind == 1 || kind == 2) ? "battle/boom" : "battle/tower"));
+        else Snd(kind == 2 ? "battle/boom" : "battle/arrow");
         Proj q; q.fromDef = fromDef; q.kind = kind; q.x0 = x0; q.y0 = y0; q.z0 = z0; q.x1 = x1; q.y1 = y1;
         q.dmg = dmg; q.aoe = aoe; q.tb = tb; q.tu = tu; q.arc = arc; q.delay = delay;
         q.dur = std::max(0.25f, Dist(x0, y0, x1, y1) / speed);
@@ -732,6 +744,7 @@ private:
         if (b.hp <= 0) {
             b.hp = 0; b.dead = true; b.deadT = 0;
             if (b.c == 'K') keepDead_ = true;
+            s_->audio->PlayEvent("battle/destroy");
             Boom(b.gx + 0.5f, b.gy + 0.5f, b.c == 'K' ? 2.2f : 1.3f, false);
             for (int k = 0; k < 10; ++k)
                 parts_.push_back({ b.gx + 0.5f, b.gy + 0.5f, 10, (Rnd() - .5f) * 3.f, (Rnd() - .5f) * 3.f, 70 + Rnd() * 90, 1.2f, 1.2f, 5,
@@ -859,6 +872,7 @@ private:
                 if (!units_[i].alive) continue;
                 if (Dist(units_[i].x, units_[i].y, tr.gx, tr.gy) > 0.55f) continue;
                 tr.armed = false;
+                s_->audio->PlayEvent("battle/boom");
                 Boom(tr.gx, tr.gy, 1.4f, true);
                 for (int k = 0; k < (int)units_.size(); ++k)
                     if (units_[k].alive && Dist(units_[k].x, units_[k].y, tr.gx, tr.gy) < 1.5f) HurtU(k, 55.f);
