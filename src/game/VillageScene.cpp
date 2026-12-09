@@ -209,6 +209,9 @@ private:
         if (lvl_ >= 7) scatter('O', 1);    // catapult emplacement
         if (lvl_ >= 8) { scatter('Z', 1); scatter('O', 1); }
         if (lvl_ >= 9) { scatter('U', 1); scatter('P', 1); }
+        if (lvl_ >= 5) scatter('p', 1);    // patrol point
+        if (lvl_ >= 6) scatter('Y', 1);    // crossbow tower
+        if (lvl_ >= 8) scatter('V', 1);    // trebuchet
         hpScale_ = 1.f + 0.09f * (float)(lvl_ - 1);                      // level 10 castles are ~1.8x tougher
     }
 
@@ -246,6 +249,9 @@ private:
         case 'U': hp = 5250 * kHpScale; top = 118; def = 5; return true;   // musket tower
         case 'O': hp = 2650 * kHpScale; top = 34; def = 6; return true;    // catapult emplacement
         case 'P': hp = 3360 * kHpScale; top = 44; def = 0; return true;    // guard house (spawns guards)
+        case 'Y': hp = 5250 * kHpScale; top = 92; def = 7; return true;    // crossbow tower
+        case 'V': hp = 4000 * kHpScale; top = 56; def = 8; return true;    // trebuchet
+        case 'p': hp = 2600 * kHpScale; top = 30; def = 0; return true;    // patrol point (spawns guards)
         default: return false;
         }
     }
@@ -303,9 +309,9 @@ private:
             d.x = d.wx = r.x; d.y = d.wy = r.y; d.phase = Rnd() * 6; d.hp = d.maxHp = defHp;
             defs_.push_back(d);
         }
-        int guardHouses = 0;                               // guard houses put patrol troops on the field
-        for (const Bld& b : blds_) if (b.c == 'P') ++guardHouses;
-        for (int i = 0; i < guardHouses * 3 && !roads_.empty(); ++i) {
+        int guardHouses = 0;                               // guard houses / patrol points put troops on the field
+        for (const Bld& b : blds_) { if (b.c == 'P') guardHouses += 3; else if (b.c == 'p') guardHouses += 2; }
+        for (int i = 0; i < guardHouses && !roads_.empty(); ++i) {
             Def d; Vec2 r = roads_[(size_t)(Rnd() * roads_.size()) % roads_.size()];
             d.x = d.wx = r.x; d.y = d.wy = r.y; d.phase = Rnd() * 6; d.hp = d.maxHp = defHp * 1.6f;
             defs_.push_back(d);
@@ -715,6 +721,8 @@ private:
             case 4: range = 3.6f; break;   // flame tower: short but relentless
             case 5: range = 7.8f; break;   // musket tower: long, slow, hard hit
             case 6: range = 9.5f; break;   // catapult emplacement: lobs over the walls
+            case 7: range = 6.8f; break;   // crossbow tower: quick bolts
+            case 8: range = 12.5f; break;  // trebuchet: covers most of the field
             default: break;
             }
             float cx = b.gx + 0.5f, cy = b.gy + 0.5f;
@@ -734,6 +742,8 @@ private:
             else if (b.def == 4) { b.cd = 0.40f; Fire(true, 3, cx, cy, z, u.x, u.y, 6, 0.45f, -1, ti, 12.f, 5.f); }
             else if (b.def == 5) { b.cd = 2.0f; Fire(true, 0, cx, cy, z, u.x, u.y, 26, 0, -1, ti, 16.f, 12.f); }
             else if (b.def == 6) { b.cd = 3.4f; Fire(true, 2, cx, cy, Z(26), u.x, u.y, 34, 1.6f, -1, -1, 5.5f, 80.f); }
+            else if (b.def == 7) { b.cd = 0.85f; Fire(true, 0, cx, cy, z, u.x, u.y, 13, 0, -1, ti, 24.f, 18.f); }
+            else if (b.def == 8) { b.cd = 5.0f; Fire(true, 2, cx, cy, Z(30), u.x, u.y, 55, 1.8f, -1, -1, 4.5f, 110.f); }
             else { b.cd = 1.1f; Fire(true, 0, cx, cy, z, u.x, u.y, 11, 0, -1, ti, 9.f, 18.f); }
         }
     }
@@ -890,6 +900,57 @@ private:
         }
     }
 
+    void CrossbowTower(gfx::Painter& p, const Bld& b) {
+        RoundTower(p, b.gx, b.gy, 0.50f, Z(66), Z(22), RGB(0.30f, 0.40f, 0.30f), b);
+        const Vec2 c = p.S(b.gx + 0.5f, b.gy + 0.5f, Z(66) + Z(20));
+        const float a = b.aim;
+        const float dx = std::cos(a), dy = std::sin(a) * 0.5f;
+        p.Line({ c.x - dx * 15, c.y - dy * 15 }, { c.x + dx * 15, c.y + dy * 15 }, 3.0f, RGB(0.28f, 0.19f, 0.11f));
+        p.Line({ c.x - dx * 10 - 6, c.y - dy * 10 - 3 }, { c.x + dx * 10 + 6, c.y + dy * 10 + 3 }, 2.0f, RGB(0.42f, 0.30f, 0.16f));
+        p.Line({ c.x - dx * 10 + 6, c.y - dy * 10 + 3 }, { c.x + dx * 10 - 6, c.y + dy * 10 - 3 }, 1.6f, RGB(0.55f, 0.42f, 0.22f));
+        p.Fill(c.x - 1.5f, c.y - 1.5f, 3, 3, RGB(0.20f, 0.20f, 0.24f));
+    }
+
+    void Trebuchet(gfx::Painter& p, const Bld& b) {
+        const float gx = b.gx, gy = b.gy;
+        Vec2 base = p.S(gx + 0.5f, gy + 0.6f);
+        p.Ellipse(base.x, base.y + 3, 26, 12, RGB(0.34f, 0.30f, 0.24f, 0.9f), 12);
+        p.Quad(p.S(gx + 0.14f, gy + 0.20f), p.S(gx + 0.86f, gy + 0.20f), p.S(gx + 0.86f, gy + 0.86f), p.S(gx + 0.14f, gy + 0.86f),
+               RGB(0.36f, 0.24f, 0.13f));
+        for (int k = 0; k < 3; ++k) {
+            float t = 0.28f + k * 0.24f;
+            p.Line(p.S(gx + 0.16f, gy + t), p.S(gx + 0.84f, gy + t), 1.8f, RGB(0.25f, 0.16f, 0.09f));
+        }
+        Vec2 footL = p.S(gx + 0.30f, gy + 0.62f), footR = p.S(gx + 0.70f, gy + 0.62f);
+        Vec2 top = p.S(gx + 0.50f, gy + 0.50f, Z(54));
+        p.Line(footL, top, 4.0f, RGB(0.33f, 0.22f, 0.12f));
+        p.Line(footR, top, 4.0f, RGB(0.33f, 0.22f, 0.12f));
+        p.Line(footL, footR, 2.4f, RGB(0.27f, 0.18f, 0.10f));
+        float arm = -0.55f + 0.55f * std::sin(b.cd * 1.1f);
+        Vec2 cw = p.S(gx + 0.50f - 0.34f * std::cos(arm), gy + 0.50f - 0.20f * std::sin(arm), Z(20));
+        Vec2 tip = p.S(gx + 0.50f + 0.40f * std::cos(arm), gy + 0.50f + 0.24f * std::sin(arm), Z(58));
+        p.Line(cw, tip, 3.4f, RGB(0.45f, 0.31f, 0.17f));
+        p.Fill(cw.x - 6, cw.y - 6, 12, 12, RGB(0.30f, 0.30f, 0.34f));
+        p.Fill(cw.x - 6, cw.y - 6, 12, 3, RGB(0.42f, 0.42f, 0.48f));
+        p.Line(tip, { tip.x + 5, tip.y + 9 }, 1.2f, RGB(0.70f, 0.62f, 0.42f));
+        if (b.cd < 0.35f) Flame(p, tip.x, tip.y, 0.4f);
+    }
+
+    void PatrolPoint(gfx::Painter& p, const Bld& b) {
+        const float gx = b.gx, gy = b.gy;
+        Vec2 c = p.S(gx + 0.5f, gy + 0.62f);
+        p.Ellipse(c.x, c.y + 2, 22, 10, RGB(0.32f, 0.38f, 0.26f, 0.35f), 12);
+        p.Quad(p.S(gx + 0.22f, gy + 0.42f), p.S(gx + 0.78f, gy + 0.42f), p.S(gx + 0.66f, gy + 0.78f), p.S(gx + 0.34f, gy + 0.78f),
+               RGB(0.52f, 0.48f, 0.38f));
+        p.Line(p.S(gx + 0.22f, gy + 0.42f), p.S(gx + 0.78f, gy + 0.42f), 2.0f, RGB(0.35f, 0.31f, 0.24f));
+        p.Line(p.S(gx + 0.50f, gy + 0.42f), p.S(gx + 0.50f, gy + 0.78f), 1.6f, RGB(0.35f, 0.31f, 0.24f));
+        Vec2 pf = p.S(gx + 0.86f, gy + 0.30f), pt = p.S(gx + 0.86f, gy + 0.30f, Z(46));
+        p.Line(pf, pt, 2.0f, RGB(0.30f, 0.22f, 0.14f));
+        p.Quad({ pt.x, pt.y }, { pt.x + 16, pt.y + 3 }, { pt.x + 16, pt.y + 11 }, { pt.x, pt.y + 9 },
+               RGB(0.72f, 0.16f, 0.16f));
+        p.Fill(pt.x, pt.y - 2, 3, 3, RGB(0.85f, 0.75f, 0.30f));
+    }
+
     void CatapultEmplacement(gfx::Painter& p, const Bld& b) {
         const float gx = b.gx, gy = b.gy;
         Vec2 c = p.S(gx + 0.5f, gy + 0.5f);
@@ -975,6 +1036,9 @@ private:
         case 'U': RoundTower(p, b.gx, b.gy, 0.46f, Z(74), Z(22), RGB(0.22f, 0.26f, 0.36f), b); break;
         case 'O': CatapultEmplacement(p, b); break;
         case 'P': Barracks(p, b.gx, b.gy); break;
+        case 'Y': CrossbowTower(p, b); break;
+        case 'V': Trebuchet(p, b); break;
+        case 'p': PatrolPoint(p, b); break;
         default: break;
         }
         p.ox = save;

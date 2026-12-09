@@ -44,3 +44,11 @@
 - Tooling: added a `move` tool to `scripts/game_mcp.py` (`xdotool mousemove`) so hover states can be tested headlessly, not just clicks.
 - Hand-written (OpenCode subagents not used for this pass).
 - Verified with screenshots: dots visible at two different open-ground spots; fade captured as a brightness ramp after a scene switch (33 -> 68 -> 114 -> 124 mean luma). Fade looks slower in the software-rendered sandbox than the 0.22s it is on a GPU, because the overlay decays per frame.
+
+## Defense variety finished: crossbow tower, trebuchet, patrol point
+
+- New building types in `src/game/VillageScene.cpp`: `Y` crossbow tower (def 7: 0.85s cooldown bolts, 6.8 range), `V` trebuchet (def 8: 12.5 range, 5s reload, 55 damage over a 1.8 splash, lobbed shot), `p` patrol point (spawns 2 guards, like a small guard house).
+- Art: `CrossbowTower` (green-roofed tower with a visible bow that tracks its target), `Trebuchet` (timber deck, A-frame, counterweight and sling, arm winds back while reloading), `PatrolPoint` (tent, standard and red pennant).
+- Roster: crossbow from level 6, patrol point from level 5, trebuchet from level 8, so a level 10 castle now fields the full defense set.
+- Hand-written (OpenCode subagents not used).
+- Verified: builds clean, level 10 campaign castle loads and renders with no visual artifacts at 2x zoom. Individual new sprites have not been isolated in a dedicated screenshot yet - next pass should stage one of each on empty ground to confirm scale and depth.
