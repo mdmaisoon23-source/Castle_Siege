@@ -95,7 +95,7 @@ private:
         return s[t];
     }
     struct Unit { int type = 0; float x = 0, y = 0, hp = 1, maxHp = 1, cd = 0, phase = 0, rage = 0, atk = 0, retarget = 0, deadT = 0, aimX = 1;
-                  int target = -1; bool alive = true, flip = false; };
+                  int target = -1; bool alive = true, flip = false; float dmgMul = 1.f; float speedMul = 1.f; };
     struct Def  { float x = 0, y = 0, hp = 80, maxHp = 80, cd = 0, phase = 0, wx = 0, wy = 0, deadT = 0; bool alive = true, flip = false; };
     struct Bld  { char c = '.'; int gx = 0, gy = 0; float hp = 1, maxHp = 1, top = 30, cd = 0, aim = 0, flash = 0, deadT = 0; int def = 0; bool dead = false; };
     struct Proj { float x0, y0, z0, x1, y1, t = 0, dur = 1, delay = 0, arc = 0, dmg = 0, aoe = 0; int kind = 0, tb = -1, tu = -1; bool fromDef = false; };
@@ -301,24 +301,28 @@ private:
         } else if (counts_[i] > 0) sel_ = i;
     }
 
-    static constexpr float kAbilityCd = 18.f;
+    static constexpr float kAbilityCd = 45.f;
 
     void UseAbility(int type, Unit& u) {
         if (type == kKing) {
             u.rage = 6.f; u.hp = std::min(u.maxHp, u.hp + u.maxHp * 0.25f);
+            rallyEndT_ = t_ + 10.f;
             for (int i = 0; i < 18; ++i) {
                 float a = i * 0.35f;
                 parts_.push_back({ u.x, u.y, 4, std::cos(a) * 1.6f, std::sin(a) * 1.6f * 0.6f, 40, 0.8f, 0.8f, 6, RGB(1.f, 0.85f, 0.25f, 0.9f), 1 });
             }
             parts_.push_back({ u.x, u.y, 0, 0, 0, 0, 0.7f, 0.7f, 70, RGB(1.f, 0.8f, 0.2f), 2 });
         } else {
-            float cx = u.x, cy = u.y;
-            int ti = (u.target >= 0 && !blds_[u.target].dead) ? u.target : PickTarget(u);
-            if (ti >= 0) { cx = blds_[ti].gx + 0.5f; cy = blds_[ti].gy + 0.5f; }
-            for (int k = 0; k < 7; ++k) {
-                float tx = cx + (Rnd() - 0.5f) * 3.6f, ty = cy + (Rnd() - 0.5f) * 3.6f;
-                Fire(false, 3, tx, ty, 330, tx, ty, 150, 1.25f, -1, -1, 0.7f, 0, k * 0.16f);
+            for (auto& other : units_) {
+                if (other.alive && other.hp < other.maxHp) {
+                    float d = Dist(u.x, u.y, other.x, other.y);
+                    if (d < 3.5f) {
+                        other.hp = std::min(other.maxHp, other.hp + other.maxHp * 0.30f);
+                        parts_.push_back({ other.x, other.y, 8, 0, 0, 0, 0.5f, 0.5f, 12, RGB(0.2f, 0.8f, 0.2f, 1.f), 0 });
+                    }
+                }
             }
+            healEndT_ = t_ + 3.f;
         }
     }
 
@@ -383,6 +387,28 @@ private:
     void UpdateBattle(float dt, const InputState& in) {
         if (started_) timeLeft_ = std::max(0.f, timeLeft_ - dt);
         for (int h = 0; h < 2; ++h) if (heroCd_[h] > 0) heroCd_[h] -= dt;
+        
+        // Apply Rallying Cry buff: +50% damage, +25% speed for 10s around King
+        const Unit* king = nullptr;
+        for (const auto& u : units_) if (u.type == kKing && u.alive) { king = &u; break; }
+        bool rallyActive = king != nullptr && rallyEndT_ > t_;
+        if (rallyActive && king) {
+            for (auto& u : units_) {
+                if (!u.alive || u.type == kKing) continue;
+                float dd = Dist(u.x, u.y, king->x, king->y);
+                if (dd < 3.5f) {
+                    u.dmgMul = 1.5f;
+                    u.speedMul = 1.25f;
+                }
+            }
+        } else {
+            // rally ended, reset multipliers
+            for (auto& u : units_) {
+                if (!u.alive) continue;
+                u.dmgMul = 1.f;
+                u.speedMul = 1.f;
+            }
+        }
         deployCd_ -= dt;
         if (dragOK_ && in.mouseDown && deployCd_ <= 0 && counts_[sel_] > 0 && ValidDeploy(in.mouseX, in.mouseY)) {
             Vec2 g = ToGrid(in.mouseX, in.mouseY);
@@ -420,14 +446,19 @@ private:
     }
 
     void UpdateUnits(float dt) {
+        // find King for Rallying Cry buff
+        const Unit* king = nullptr;
+        for (const auto& u : units_) if (u.type == kKing && u.alive) { king = &u; break; }
+        bool rallyActive = king != nullptr && rallyEndT_ > t_;
+        
         for (auto& u : units_) {
             if (!u.alive) { u.deadT += dt; continue; }
             const UStat& st = St(u.type);
             if (u.cd > 0) u.cd -= dt;
             if (u.rage > 0) u.rage -= dt;
             if (u.atk > 0) u.atk -= dt * 2.5f;
-            float spd = st.speed * (u.rage > 0 ? 1.35f : 1.f);
-            float dmgMul = u.rage > 0 ? 2.f : 1.f;
+            float spd = st.speed * u.speedMul * (u.rage > 0 ? 1.35f : 1.f);
+            float dmgMul = (u.rage > 0 ? 2.f : 1.f) * u.dmgMul;
 
             // defenders in reach are fought first
             int di = -1; float best = 1e9f;
@@ -1225,6 +1256,11 @@ private:
         p.Ellipse(sp.x, sp.y, w, w * 0.45f, RGB(0.15f, 0.45f, 1.f, 0.40f), 12);
         p.Ellipse(sp.x, sp.y, w * 0.6f, w * 0.27f, RGB(0, 0, 0, 0.28f), 10);
         DrawUnitSprite(p, sp.x, sp.y, u.type, 1.f, u.phase, u.flip, u.rage, u.atk);
+        if (u.type == kKing && rallyEndT_ > t_) {
+            float s = BaseScale(kKing) * 1.f;
+            p.Ellipse(sp.x, sp.y, 16 * s, 8 * s, RGB(1.f, 0.9f, 0.3f, 0.5f), 20);
+            p.Ellipse(sp.x, sp.y, 12 * s, 6 * s, RGB(1.f, 0.8f, 0.2f, 0.3f), 20);
+        }
     }
 
     void DrawDefender(gfx::Painter& p, int i) {
@@ -1527,6 +1563,8 @@ private:
     // ============================================================ state
     Services* s_ = nullptr;
     float t_ = 0, mx_ = 0, my_ = 0;
+    float rallyEndT_ = 0.f;  // when Rallying Cry fades (King ability, 10s duration)
+    float healEndT_ = 0.f;   // when Healing Aura fades (Sultan ability)
     float timeLeft_ = 5 * 60 + 37;
     bool fast_ = false, closeHot_ = false, fastHot_ = false, replayHot_ = false, homeHot_ = false;
     Rect closeRect_{}, fastRect_{}, replayRect_{}, homeRect_{};
