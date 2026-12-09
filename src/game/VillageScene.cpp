@@ -71,6 +71,7 @@ public:
         DrawParticles(p);
         DrawCursor(p);
         DrawDeployPreview(p);
+        DrawFocus(p);
         DrawHud(p);
         DrawTroopBar(p);
         if (over_) DrawResult(p);
@@ -99,7 +100,7 @@ private:
         return s[t];
     }
     struct Unit { int type = 0; float x = 0, y = 0, hp = 1, maxHp = 1, cd = 0, phase = 0, rage = 0, atk = 0, retarget = 0, deadT = 0, aimX = 1;
-                  int target = -1; bool alive = true, flip = false; float dmgMul = 1.f; float speedMul = 1.f; };
+                  int target = -1; bool alive = true, flip = false; bool ordered = false; float dmgMul = 1.f; float speedMul = 1.f; };
     struct Def  { float x = 0, y = 0, hp = 80, maxHp = 80, cd = 0, phase = 0, wx = 0, wy = 0, deadT = 0; bool alive = true, flip = false; };
     struct Bld  { char c = '.'; int gx = 0, gy = 0; float hp = 1, maxHp = 1, top = 30, cd = 0, aim = 0, flash = 0, deadT = 0; int def = 0; bool dead = false; };
     struct Proj { float x0, y0, z0, x1, y1, t = 0, dur = 1, delay = 0, arc = 0, dmg = 0, aoe = 0; int kind = 0, tb = -1, tu = -1; bool fromDef = false; };
@@ -341,7 +342,7 @@ private:
             startCounts_[i] = counts_[i];
         }
         heroId_[0] = heroId_[1] = -1; heroCd_[0] = heroCd_[1] = 0;
-        sel_ = 0; started_ = false; over_ = false; endT_ = 0; idleT_ = 0; deployCd_ = 0; dragOK_ = false;
+        sel_ = 0; started_ = false; over_ = false; endT_ = 0; idleT_ = 0; deployCd_ = 0; dragOK_ = false; focus_ = -1;
         timeLeft_ = 5 * 60 + 37; keepDead_ = false; pctDisp_ = 0; starT_[0] = starT_[1] = starT_[2] = -1.f;
         fast_ = false;
     }
@@ -355,6 +356,24 @@ private:
         if (x > 1018 && y < 300) return true;
         if (y < 150) return true;
         return false;
+    }
+
+    // Which building is under a screen point. Buildings are tall, so this tests the drawn box
+    // (footprint plus height) rather than just the floor tile, and prefers the front-most one.
+    int BuildingAt(float sx, float sy) const {
+        int best = -1; float bestD = -1e9f;
+        for (int i = 0; i < (int)blds_.size(); ++i) {
+            const Bld& b = blds_[i];
+            if (b.dead) continue;
+            const float cx = kOX + (b.gx - b.gy) * kTW * 0.5f;
+            const float baseY = kOY + (b.gx + b.gy + 1.f) * kTH * 0.5f;
+            const float topY = baseY - Z(b.top) - 10.f;
+            if (sx < cx - kTW * 0.42f || sx > cx + kTW * 0.42f) continue;
+            if (sy < topY || sy > baseY + kTH * 0.35f) continue;
+            const float d = (float)(b.gx + b.gy);
+            if (d > bestD) { bestD = d; best = i; }
+        }
+        return best;
     }
 
     bool ValidDeploy(float sx, float sy) const {
@@ -403,6 +422,14 @@ private:
             if (dragOK_ && deployCd_ <= 0.f && counts_[sel_] > 0 && ValidDeploy(in.mouseX, in.mouseY)) {
                 Vec2 g = ToGrid(in.mouseX, in.mouseY);
                 DeploySquad(sel_, g.x, g.y);
+                dragOK_ = false;
+                return;
+            }
+            if (dragOK_ && !OverUi(in.mouseX, in.mouseY)) {
+                // tap a wall or building: the squads you deploy next go straight for it
+                const int bi = BuildingAt(in.mouseX, in.mouseY);
+                if (bi >= 0 || focus_ >= 0) s_->audio->PlayEvent("ui/click");
+                focus_ = bi;
                 dragOK_ = false;
                 return;
             }
@@ -555,6 +582,7 @@ private:
         s_->audio->PlayEvent("battle/deploy");
         Unit u; u.type = type; u.x = gx + (Rnd() - 0.5f) * 0.3f; u.y = gy + (Rnd() - 0.5f) * 0.3f;
         u.hp = u.maxHp = St(type).hp * ResearchMultiplier(resHpLv_) * HeroMul(type); u.phase = Rnd() * 6.f;
+        if (focus_ >= 0 && focus_ < (int)blds_.size() && !blds_[focus_].dead) { u.target = focus_; u.ordered = true; }
         if (St(type).hero && std::getenv("CS_DEBUG_BATTLE"))
             fprintf(stderr, "[hero] type %d lvl %d hp %.0f dmg x%.2f\n", type, heroLvl_[type - kKing], u.maxHp, HeroMul(type));
         units_.push_back(u);
@@ -659,7 +687,9 @@ private:
                 continue;
             }
 
-            if (u.target < 0 || blds_[u.target].dead || (u.retarget -= dt) < 0) { u.target = PickTarget(u); u.retarget = 1.5f; }
+            if (u.target < 0 || blds_[u.target].dead || (!u.ordered && (u.retarget -= dt) < 0)) {
+                u.ordered = false; u.target = PickTarget(u); u.retarget = 1.5f;
+            }
             if (u.target < 0) continue;
             Bld& b = blds_[u.target];
             float tx = b.gx + 0.5f, ty = b.gy + 0.5f, dd = Dist(u.x, u.y, tx, ty);
@@ -891,6 +921,27 @@ private:
 
     // ============================================================ buildings
     // Where the next tap will land: a soft ring plus one dot per soldier in the squad.
+    // red brackets round the building the next squads are being sent at
+    void DrawFocus(gfx::Painter& p) {
+        if (over_ || focus_ < 0 || focus_ >= (int)blds_.size()) return;
+        const Bld& b = blds_[focus_];
+        if (b.dead) return;
+        const Vec2 c = p.S(b.gx + 0.5f, b.gy + 0.5f);
+        const float pul = 1.f + 0.08f * std::sin(t_ * 6.f);
+        const float rx = kTW * 0.60f * pul, ry = kTH * 0.60f * pul;
+        const Vec2 pts[4] = { { c.x, c.y - ry }, { c.x + rx, c.y }, { c.x, c.y + ry }, { c.x - rx, c.y } };
+        for (int i = 0; i < 4; ++i) {
+            const Vec2 a = pts[i], d = pts[(i + 1) % 4];
+            p.Line({ a.x + (d.x - a.x) * 0.14f, a.y + (d.y - a.y) * 0.14f },
+                   { a.x + (d.x - a.x) * 0.86f, a.y + (d.y - a.y) * 0.86f }, 3.4f, RGB(1.f, 0.26f, 0.20f, 0.95f));
+        }
+        const Vec2 tp = p.S(b.gx + 0.5f, b.gy + 0.5f, Z(b.top) + 16);
+        p.Line({ tp.x - 8, tp.y }, { tp.x + 8, tp.y }, 2.2f, RGB(1.f, 0.32f, 0.26f, 0.95f));
+        p.Line({ tp.x, tp.y - 8 }, { tp.x, tp.y + 8 }, 2.2f, RGB(1.f, 0.32f, 0.26f, 0.95f));
+        p.Disc(tp.x, tp.y, 2.4f, RGB(1.f, 0.86f, 0.32f));
+        gfx::DrawTextCentered(p, tp.x, tp.y - 24, 15, "TARGET", RGB(1.f, 0.45f, 0.36f, 0.95f));
+    }
+
     void DrawDeployPreview(gfx::Painter& p) {
         if (over_ || counts_[sel_] <= 0) return;
         if (OverUi(mx_, my_) || !ValidDeploy(mx_, my_)) return;
@@ -1770,6 +1821,9 @@ private:
         if (!started_ && !over_) {
             float a = 0.6f + 0.4f * std::sin(t_ * 4.f);
             gfx::DrawTextCentered(p, 640, 584, 22, "Tap outside the walls to deploy your troops", RGB(1.f, 1.f, 0.8f, a));
+        } else if (started_ && !over_ && focus_ < 0) {
+            float a = 0.45f + 0.25f * std::sin(t_ * 3.f);
+            gfx::DrawTextCentered(p, 640, 584, 18, "Tap a wall or building to send your next squad at it", RGB(1.f, 0.92f, 0.7f, a));
         }
 
         // bottom corner buttons
@@ -1938,6 +1992,7 @@ private:
     float heroCd_[2] = { 0, 0 };
     bool started_ = false, over_ = false, dragOK_ = false, keepDead_ = false;
     float endT_ = 0, idleT_ = 0, deployCd_ = 0, pctDisp_ = 0;
+    int focus_ = -1;                    // building the next squads are ordered onto
     float starT_[3] = { -1, -1, -1 };
     int lootShown_[3] = { 0, 0, 0 };
     int goldShown_ = 0;

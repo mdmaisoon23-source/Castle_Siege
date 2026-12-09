@@ -61,3 +61,12 @@
   - Trebuchet: the arm read as a loose plank. Rebuilt with a taller A-frame, thicker two-tone throwing arm, a banded counterweight crate on the axle, twin sling ropes and a stone in the sling, plus a wind-back animation tied to its reload.
   - Crossbow tower: the bow was hidden inside the roof cone. Moved it onto the tower wall at Z(36), added a mounting shadow, bolt head and string, so it is visible from the field and still tracks its target.
 - Verified visually at 3-6x zoom on the isolated lineup, then on a real level 10 castle.
+
+## Squad targeting (tap a wall or building to send the next squads at it)
+
+- Tap-to-target in `src/game/VillageScene.cpp`: while a battle is running, tapping a wall or building sets the order target instead of deploying. Every squad deployed afterwards goes for that building; when it falls, the troops fall back to picking the nearest target themselves. Tapping open ground inside the walls clears the order.
+- `BuildingAt` hit-tests the drawn box of a building (footprint plus its height) and prefers the front-most one, because tall sprites overhang the tile behind them - a plain tile test missed the Keep when tapped on its roof.
+- `Unit::ordered` keeps an ordered squad on its target instead of re-picking the nearest every 1.5s. Defenders in reach are still fought first.
+- On screen: red brackets round the target tile, a crosshair and a TARGET label above the building, plus a one-line hint ("Tap a wall or building to send your next squad at it") while no target is set.
+- Verified with screenshots: tapping the Keep shows the marker and does not deploy a squad; the squad deployed afterwards marches to the wall in front of the Keep and breaks through it.
+- Hand-written (OpenCode subagents not used).
