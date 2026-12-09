@@ -15,6 +15,9 @@ struct SavedBuilding {
     int level = 1;
     int flip = 0;   // 0 or 1
     int type = -1;  // >=0: player-built extra, index into game/BuildingData.h; -1 = base layout piece
+    float remaining_secs = 0.f;  // remaining time in spec seconds (0 = not under construction or new)
+    float total_secs = 0.f;      // total upgrade/build time in spec seconds
+    bool is_upgrade = false;     // true when construction is an upgrade (level advances on completion)
 };
 
 // One slot of the sequential training queue. Index 0 is currently training.

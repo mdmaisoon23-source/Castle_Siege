@@ -128,6 +128,19 @@ bool LoadGame(SaveData& out, const std::string& path) {
             sb.level = static_cast<int>(std::clamp<long long>(level, 1, 100000));
             sb.flip = (flip != 0) ? 1 : 0;
             sb.type = static_cast<int>(std::clamp<long long>(ty, -1, kSaveBuildTypes - 1));
+            // new fields for construction timers (backward-compatible: default 0)
+            float rem = 0.f, tot = 0.f;
+            bool is_upg = false;
+            if (ss >> rem >> tot >> is_upg) {
+                sb.remaining_secs = std::clamp(rem, 0.f, 1.0e6f);
+                sb.total_secs = std::clamp(tot, 0.f, 1.0e6f);
+                sb.is_upgrade = is_upg;
+            } else {
+                // old save format: remaining_secs, total_secs, is_upgrade are absent -> 0
+                sb.remaining_secs = 0.f;
+                sb.total_secs = 0.f;
+                sb.is_upgrade = false;
+            }
             buildings.push_back(sb);
         } else if (key == "army") {
             std::string tok[kSaveTroopTypes];
@@ -210,7 +223,8 @@ bool SaveGame(const SaveData& data, const std::string& path) {
         for (const SavedBuilding& b : data.buildings) {
             out << "building " << b.gx << ' ' << b.gy << ' ' << b.level << ' '
                 << (b.flip != 0 ? 1 : 0);
-            if (b.type >= 0) out << ' ' << b.type;
+            out << ' ' << b.type;  // always written so the construction fields stay aligned
+            out << ' ' << b.remaining_secs << ' ' << b.total_secs << ' ' << (b.is_upgrade ? 1 : 0);
             out << "\n";
         }
         out << "army";

@@ -66,6 +66,37 @@ constexpr BuildCost kUpgradeCosts[kBuildingCount][9] = {
       { 0, 0, 80000 }, { 0, 0, 200000 }, { 0, 0, 300000 }, { 0, 0, 450000 } },
 };
 
+// Upgrade Time per level from docs/spec/buildings.md.
+// kUpgradeSeconds[type][level-1] gives the upgrade time in "spec seconds"
+// (the game's internal unit, where 1 game hour = 25 real seconds at kTimeScale=144).
+// real_seconds = spec_seconds / kTimeScale.
+// Level 1 is the time to build a new building from scratch / reach level 1.
+// Level N (N>1) is the time to upgrade from level N-1 to N.
+// Values are taken from the wiki "Upgrade Time" column, in seconds (spec units).
+// e.g. Barracks L2 upgrade = 1h15m = 4500 spec seconds -> ~31 real seconds at 144x.
+// Values above are cited from docs/spec/buildings.md.
+constexpr int kUpgradeSeconds[kBuildingCount][10] = {
+    // Barracks (free in tutorial; L1=0)
+    { 0,   4500, 10800, 43200, 108000, 237600, 432000, 648000, 691200, 864000 },
+    // Archery Range (L1=3600s=1h)
+    { 3600, 10800, 43200, 108000, 237600, 432000, 648000, 691200, 864000, 864000 },
+    // Stable (L1=108000s=30h)
+    { 108000, 237600, 432000, 648000, 691200, 864000, 864000, 864000, 864000, 864000 },
+    // Church / Cathedral (L1=10800s=3h)
+    { 10800, 36000, 86400, 172800, 302400, 432000, 432000, 432000, 432000, 432000 },
+    // Mill (L1=10s)
+    { 10,   120,  3600, 10800, 36000, 57600, 86400, 151200, 129600, 302400 },
+    // Farm (L1=10s)
+    { 10,   120,  3600, 10800, 36000, 57600, 86400, 151200, 129600, 302400 },
+    // Lumberyard (L1=10s, L2=15s)
+    { 10,   15,   2700, 7200, 21600, 43200, 86400, 172800, 259200, 345600 },
+    // Quarry (L1=43200s=12h, L8-10 reuse L8)
+    { 43200, 57600, 86400, 172800, 302400, 432000, 475200, 525600, 525600, 525600 },
+    // Storehouse (L1=9000s=1h30m, L8-10 reuse L7)
+    { 9000,  21600, 43200, 86400, 172800, 259200, 345600, 345600, 345600, 345600 },
+    // Archer Tower (L1=15s)
+    { 15,   1800,  7200, 21600, 57600, 86400, 144000, 201600, 345600, 518400 },
+};
 // Production / storage per level from docs/spec/buildings.md. Index 0 = level 1;
 // levels above a table's real max reuse its last row (tables are already padded to 10).
 // kTimeScale: 1 game hour per 25 real seconds (144x), so L1 125/h -> 5/s.
@@ -117,6 +148,13 @@ inline void BuildingUpgradeCost(int type, int level, int out[3]) {
     } else {
         out[0] = 100 * level; out[1] = 100 * level; out[2] = 50 * level;
     }
+}
+
+// Construction time in spec seconds to go FROM `level` (1-based) to level + 1
+// (or to build level 1 when level == 0). Unknown types get a 1 game-hour default.
+inline int BuildingUpgradeSeconds(int type, int level) {
+    if (type >= 0 && type < kBuildingCount && level >= 0 && level < 10) return kUpgradeSeconds[type][level];
+    return 3600;
 }
 
 inline const BuildingDef& BuildingStats(int index) {

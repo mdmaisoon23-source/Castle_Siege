@@ -56,6 +56,25 @@ public:
         mx_ = in.mouseX; my_ = in.mouseY;
         backHot_ = Hit(backR_);
 
+        // tick construction timers
+        int was_busy = 0;
+        for (auto& b : save_.buildings) {
+            if (b.remaining_secs > 0.f) {
+                b.remaining_secs -= dt * kTimeScale;
+                if (b.remaining_secs <= 0.f) {
+                    if (b.is_upgrade && b.level < kMaxLevel) {
+                        ++b.level;
+                        for (int k = 0; k < 3; ++k) save_.resources[k] = res_[k];
+                    }
+                    b.remaining_secs = 0.f;
+                    save_.exists = true;
+                    SaveGame(save_);
+                }
+                was_busy++;
+            }
+        }
+        builders_busy_ = was_busy;
+
         const int n = (int)save_.buildings.size();
         const int maxScroll = std::max(0, n - kVisibleRows);
         scroll_ = std::clamp(scroll_, 0, maxScroll);
@@ -92,7 +111,7 @@ public:
         for (int j = 0; j < kVisibleRows; ++j) {
             int i = scroll_ + j;
             if (i >= n) break;
-            if (Hit(BtnRect(j))) { if (CanAfford(i)) TryUpgrade(i); break; }
+            if (Hit(BtnRect(j))) { if (CanAfford(i) && builders_busy_ < 4) TryUpgrade(i); break; }
         }
     }
 
@@ -135,17 +154,22 @@ private:
     void TryUpgrade(int i) {
         SavedBuilding& b = save_.buildings[i];
         if (b.level >= kMaxLevel) { msg_ = "Already at max level"; msgT_ = 2.f; return; }
+        if (b.remaining_secs > 0.f) { msg_ = "Already under construction"; msgT_ = 2.f; return; }
+        if (builders_busy_ >= 4) { msg_ = "No builders free"; msgT_ = 2.f; return; }
         int cost[3]; BuildingUpgradeCost(b.type, b.level, cost);
         if (res_[0] < cost[0] || res_[1] < cost[1] || res_[2] < cost[2]) {
             msg_ = "Not enough resources to upgrade"; msgT_ = 2.f; return;
         }
         s_->audio->PlayEvent("ui/click");
         for (int k = 0; k < 3; ++k) res_[k] -= cost[k];
-        ++b.level;
-        for (int k = 0; k < 3; ++k) save_.resources[k] = res_[k];
+        b.remaining_secs = BuildingUpgradeSeconds(b.type, b.level);
+        b.total_secs = b.remaining_secs;
+        b.is_upgrade = true;
+        builders_busy_++;
         save_.exists = true;
+        for (int k = 0; k < 3; ++k) save_.resources[k] = res_[k];
         SaveGame(save_);
-        msg_ = std::string(NameOf(i)) + " upgraded to level " + std::to_string(b.level);
+        msg_ = std::string(NameOf(i)) + " upgrade started";
         msgT_ = 2.f;
     }
 
@@ -265,6 +289,7 @@ private:
     bool dragScroll_ = false;
     float dragOff_ = 0.f;
     int scroll_ = 0, rowHot_ = -1;
+    int builders_busy_ = 0;
     Rect backR_{ 24, 18, 70, 70 };
 };
 

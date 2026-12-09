@@ -81,6 +81,32 @@ public:
             saveT_ = 0.f;
             if (drag_ < 0) SaveLayout();
         }
+        // tick construction timers
+        for (auto& c : cells_) {
+            if (c.construction_remaining > 0.f) {
+                c.construction_remaining -= dt * kTimeScale;
+                if (c.construction_remaining <= 0.f) {
+                    // construction complete
+                    c.construction_remaining = 0.f;
+                    if (c.is_upgrade) {
+                        if (c.level < kMaxLevel) {
+                            ++c.level;
+                            RecomputeEconomy();
+                            SaveLayout();
+                            Toast(std::string(NameOf(c.c)) + " upgraded to level " + std::to_string(c.level));
+                        } else {
+                            Toast(std::string(NameOf(c.c)) + " already at max level");
+                        }
+                    } else {
+                        // new building finished: it now produces/stores at level 1
+                        RecomputeEconomy();
+                        SaveLayout();
+                        Toast(std::string(NameOf(c.c)) + " construction complete");
+                    }
+                    builders_busy_ = std::max(0, builders_busy_ - 1);
+                }
+            }
+        }
 
         attackR_ = { 24, 596, 108, 108 };
         builderR_ = { 1160, 616, 86, 86 };
@@ -149,7 +175,7 @@ public:
 
 private:
     struct Item { float depth; std::function<void()> fn; };
-    struct Cell { char c; int gx, gy, n; Sp sp; float mult; bool flip; int level; float depth; float vs = 1.f; int type = -1; };
+    struct Cell { char c; int gx, gy, n; Sp sp; float mult; bool flip; int level; float depth; float vs = 1.f; int type = -1; float construction_remaining = 0.f; float construction_total = 0.f; bool is_upgrade = false; };
     struct Dec { Sp sp; float gx, gy, w; };
 
     // ------------------------------------------------------------------ layout
@@ -252,14 +278,21 @@ private:
                     const cs::SavedBuilding& b = save.buildings[i];
                     cells_[i].gx = b.gx; cells_[i].gy = b.gy;
                     cells_[i].flip = b.flip != 0; cells_[i].level = b.level;
+                    cells_[i].construction_remaining = b.remaining_secs;
+                    cells_[i].construction_total = b.total_secs;
+                    cells_[i].is_upgrade = b.is_upgrade;
+                    if (cells_[i].construction_remaining > 0.f) builders_busy_++;
                 }
                 for (size_t i = baseCount_; i < save.buildings.size(); ++i) {
                     const cs::SavedBuilding& b = save.buildings[i];
                     if (b.type < 0) continue;
                     Cell k = MakeBuilt(b.type, b.gx, b.gy); k.flip = b.flip != 0; k.level = b.level;
+                    k.construction_remaining = b.remaining_secs;
+                    k.construction_total = b.total_secs;
+                    k.is_upgrade = b.is_upgrade;
+                    if (k.construction_remaining > 0.f) builders_busy_++;
                     cells_.push_back(k);
                 }
-                for (auto& c : cells_) c.depth = c.gx + c.gy + c.n;
                 // buildings bought on the Build screen are placed on free ground, one per type left in the save
                 bool placed = false, noRoom = false;
                 for (int t = 0; t < cs::kSaveBuildTypes; ++t)
@@ -273,11 +306,19 @@ private:
                             }
                         if (fx < 0) { noRoom = true; break; }
                         Cell k = MakeBuilt(t, fx, fy); k.depth = fx + fy + 1.f;
-                        cells_.push_back(k); --save.built[t]; placed = true;
+                        // newly bought buildings start under construction and occupy a builder
+                        k.construction_total = BuildingUpgradeSeconds(t, 0);
+                        k.construction_remaining = k.construction_total;
+                        k.is_upgrade = false;
+                        cells_.push_back(k); --save.built[t]; placed = true; ++builders_busy_;
                     }
                 if (placed) {
                     save.buildings.clear();
-                    for (auto& c : cells_) save.buildings.push_back({ c.gx, c.gy, c.level, c.flip ? 1 : 0, c.type });
+                    for (auto& c : cells_) {
+                        cs::SavedBuilding sb{ c.gx, c.gy, c.level, c.flip ? 1 : 0, c.type };
+                        sb.remaining_secs = c.construction_remaining; sb.total_secs = c.construction_total; sb.is_upgrade = c.is_upgrade;
+                        save.buildings.push_back(sb);
+                    }
                     cs::SaveGame(save);
                     Toast("New building placed. Use Move to arrange it");
                 }
@@ -296,6 +337,7 @@ private:
         // Base caps are a clone design choice; storage buildings add to them.
         resMax_[0] = 150000.f; resMax_[1] = 150000.f; resMax_[2] = 67500.f;
         for (auto& c : cells_) {
+            if (!c.is_upgrade && c.construction_remaining > 0.f) continue; // new build: nothing until done
             int type = c.type >= 0 ? c.type : TypeForChar(c.c);
             int pr = BuildingProductionResource(type);
             if (pr >= 0) prod_[pr] += BuildingProductionPerSecond(type, c.level);
@@ -313,13 +355,17 @@ private:
         if (sel_ < 0 || sel_ >= (int)cells_.size()) return;
         Cell& c = cells_[sel_];
         if (c.level >= kMaxLevel) { Toast("Already at max level"); return; }
+        if (builders_busy_ >= 4) { Toast("No builders free"); return; }
+        if (c.construction_remaining > 0.f) { Toast("Already under construction"); return; }
         int cost[3]; BuildingUpgradeCost(c.type, c.level, cost);
         for (int i = 0; i < 3; ++i) if (res_[i] < cost[i]) { Toast("Not enough resources to upgrade"); return; }
         for (int i = 0; i < 3; ++i) res_[i] -= cost[i];
-        ++c.level;
-        RecomputeEconomy();
+        c.construction_total = BuildingUpgradeSeconds(c.type, c.level);
+        c.construction_remaining = c.construction_total;
+        c.is_upgrade = true;
+        builders_busy_++;
         SaveLayout();
-        Toast(std::string(NameOf(c.c)) + " upgraded to level " + std::to_string(c.level));
+        Toast(std::string(NameOf(c.c)) + " upgrade started");
     }
 
     Cell MakeBuilt(int t, int gx, int gy) {
@@ -379,6 +425,15 @@ private:
             p.Quad(a, b, d, e, sel ? RGB(1.f, 0.9f, 0.3f, 0.45f) : RGB(1.f, 1.f, 1.f, 0.25f));
         }
         DrawFoot(c.sp, f.x, f.y - bob, c.n * kTH * 0.5f, w, c.flip, (hot && !sel) ? RGB(1.12f, 1.12f, 1.12f) : RGB(1, 1, 1), c.vs);
+        if (c.construction_remaining > 0.f) {   // under construction: grey tint + progress bar
+            Vec2 a = p.S((float)c.gx, (float)c.gy), b = p.S(c.gx + (float)c.n, (float)c.gy), d = p.S(c.gx + (float)c.n, c.gy + (float)c.n), e = p.S((float)c.gx, c.gy + (float)c.n);
+            p.Quad(a, b, d, e, RGB(0.1f, 0.1f, 0.1f, 0.45f));
+            float frac = c.construction_total > 0.f ? 1.f - c.construction_remaining / c.construction_total : 0.f;
+            frac = std::clamp(frac, 0.f, 1.f);
+            float bw = 64.f, bx = f.x - bw / 2, by = f.y - kTH * 1.1f;
+            p.Fill(bx - 1, by - 1, bw + 2, 9, RGB(0.f, 0.f, 0.f, 0.6f));
+            p.Fill(bx, by, bw * frac, 7, RGB(0.3f, 0.85f, 0.3f));
+        }
         if (c.c == 'Q' || c.c == 'F' || c.c == 'L') {   // little "ready to collect" pulse
             float a = 0.5f + 0.5f * std::sin(t_ * 3.f + c.gx);
             Vec2 top = { f.x, f.y - kTH * 0.9f };
@@ -440,7 +495,11 @@ private:
         for (int i = 0; i < 3; ++i) save.resources[i] = res_[i];
         save.buildings.clear();
         save.buildings.reserve(cells_.size());
-        for (auto& c : cells_) save.buildings.push_back({ c.gx, c.gy, c.level, c.flip ? 1 : 0, c.type });
+        for (auto& c : cells_) {
+            cs::SavedBuilding sb{ c.gx, c.gy, c.level, c.flip ? 1 : 0, c.type };
+            sb.remaining_secs = c.construction_remaining; sb.total_secs = c.construction_total; sb.is_upgrade = c.is_upgrade;
+            save.buildings.push_back(sb);
+        }
         cs::SaveGame(save);
     }
     void LoadLayout() {
@@ -515,7 +574,7 @@ private:
         // top-centre: build capacity + peace treaty
         DrawIconSp(BUILDING, 360, 34, 34);
         gfx::DrawTextOutlined(p, 384, 12, 18, "Build Capacity", RGB(1, 1, 1));
-        gfx::DrawTextOutlined(p, 384, 36, 22, "1/4", RGB(1.f, 0.95f, 0.6f));
+        gfx::DrawTextOutlined(p, 384, 36, 22, std::to_string(builders_busy_) + "/4", RGB(1.f, 0.95f, 0.6f));
         DrawIconSp(PEACE, 770, 34, 36);
         int sec = (int)peace_;
         char buf[48]; std::snprintf(buf, sizeof buf, "%dh %02dm %02ds", sec / 3600, (sec / 60) % 60, sec % 60);
@@ -595,6 +654,7 @@ private:
     Services* s_ = nullptr;
     float t_ = 0, mx_ = 0, my_ = 0, peace_ = 0, toastT_ = 0, saveT_ = 0;
     std::string toast_;
+    int builders_busy_ = 0;
     bool atlasOk_ = false;
     TextureHandle atlas_ = 0;
     std::vector<Cell> cells_; std::vector<Dec> decor_; std::vector<Item> items_;

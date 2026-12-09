@@ -40,6 +40,10 @@ public:
         s_->audio->PlayEvent("ui/click");
         const BuildingDef& d = kBuildings[i];
         if (!CanAfford(d)) { msg_ = std::string("Not enough resources for ") + d.name; msgT_ = 2.f; return; }
+        // check builder capacity
+        int busy = 0;
+        for (const auto& b : save_.buildings) if (b.remaining_secs > 0.f) busy++;
+        if (busy >= 4) { msg_ = "No builders free"; msgT_ = 2.f; return; }
         res_[0] -= d.costFood; res_[1] -= d.costWood; res_[2] -= d.costStone;
         if (!hasSave_) { save_ = SaveData{}; save_.exists = true; hasSave_ = true; }
         for (int k = 0; k < 3; ++k) save_.resources[k] = res_[k];
