@@ -93,3 +93,11 @@
 - This closes the last line of gap 6 ("defenders that retreat to a rally point when their post falls").
 - Verified: a level 6 battle with the whole army deployed at fast-forward logged eight rout events (`[rout] post at 6.5,9.5 fell -> 6 guards fall back (keep 26)`) as the wall sections came down, and the 69% destruction screenshot shows the surviving guards clustered on the Keep. `CS_DEBUG_BATTLE=1` prints the rout lines.
 - Hand-written (OpenCode subagents not used).
+
+## Destruction percentage rule: walls do not count, the Keep has its own star
+
+- Researched the open question in gap 1 against community sources: TV Tropes' Castle Siege page ("a star can be earned if you destroy the keep or 50% of the castle buildings (walls don't count)") and the gaming.stackexchange answer on stars ("1 star for destroying the keep, 1 star for destroying 50% of the buildings (excluding the keep) and the final star for completely wiping out all buildings and towers (but not walls or decorations)").
+- So `Pct()` in `src/game/VillageScene.cpp` now measures destruction over real buildings only: walls and gates are skipped, and the Keep is scored on its own. `Stars()` is 1 for the Keep, 1 for 50% of the buildings without the Keep, 1 for every building and tower down.
+- Effect: knocking walls down no longer inflates the counter, and a castle at 40% with the Keep down scores 1 star, which is the real game's behaviour.
+- Verified: a level 1 castle reports `[pct] 10 of 36 buildings count toward destruction (walls and gates excluded)`, and a full clear still ends in a 100% three-star victory.
+- Hand-written (OpenCode subagents not used).

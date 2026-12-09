@@ -334,6 +334,10 @@ private:
                 seen[(int)(unsigned char)b.c] = true;
                 fprintf(stderr, "[bld] %c lv %d hp %.0f\n", b.c, b.lvl, b.maxHp);
             }
+            int counted = 0;
+            for (const Bld& b : blds_) if (CountsForPct(b.c)) ++counted;
+            fprintf(stderr, "[pct] %d of %d buildings count toward destruction (walls and gates excluded)\n",
+                    counted, (int)blds_.size());
         }
         // trees on the open land around the castle
         for (int i = 0; i < 400 && (int)trees_.size() < 34; ++i) {
@@ -533,13 +537,22 @@ private:
 
     // ============================================================ battle simulation
     // Derive from blds_ so every BInfo building, including T/t/B defensive towers, counts.
-    float Pct() const {
+    // Destruction is measured over real buildings. Walls and gates do not count toward it
+    // (community-documented rule), and the Keep is scored separately with its own star.
+    static bool CountsForPct(char c) { return c != 'W' && c != 'G'; }
+
+    float Pct(bool withKeep = true) const {
         float total = 0.f, lost = 0.f;
-        for (const Bld& b : blds_) { total += b.maxHp; lost += b.maxHp - std::max(0.f, b.hp); }
+        for (const Bld& b : blds_) {
+            if (!CountsForPct(b.c)) continue;
+            if (!withKeep && b.c == 'K') continue;
+            total += b.maxHp; lost += b.maxHp - std::max(0.f, b.hp);
+        }
         return total > 0.f ? std::min(1.f, lost / total) : 0.f;
     }
-    // Real Castle Siege: 1 star at 50% destruction, 1 for the Keep, 1 at 100% destruction.
-    int Stars() const { return (Pct() >= 0.50f ? 1 : 0) + (keepDead_ ? 1 : 0) + (Pct() >= 0.999f ? 1 : 0); }
+    // Real Castle Siege: 1 star for the Keep, 1 for 50% of the buildings (Keep not counted),
+    // 1 for wiping out every building and tower (walls excluded).
+    int Stars() const { return (Pct(false) >= 0.50f ? 1 : 0) + (keepDead_ ? 1 : 0) + (Pct(true) >= 0.999f ? 1 : 0); }
 
     float sndGate_ = 0.f;
     int heroLvl_[2] = {};
