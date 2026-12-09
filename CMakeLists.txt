@@ -11,6 +11,7 @@ set(COMMON_SRC
     src/game/HomeScene.cpp
     src/game/ArmyScene.cpp
     src/game/BuildScene.cpp
+    src/game/ShopScene.cpp
     src/game/UpgradeScene.cpp
     src/game/HeroSelectScene.cpp
     src/game/BattleLogScene.cpp

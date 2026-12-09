@@ -116,7 +116,8 @@ public:
         upgradeR_ = { 744, 636, 124, 52 };
         logR_ = { 24, 200, 78, 78 };
         moveR_ = { 24, 310, 78, 78 };
-        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_);
+        shopR_ = { 1160, 420, 86, 86 };
+        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_); shopHot_ = Hit(shopR_);
         attackHot_ = Hit(attackR_); builderHot_ = Hit(builderR_); upgradeBtnHot_ = Hit(upgradeBtnR_); armyHot_ = Hit(armyR_); backHot_ = Hit(backR_);
         upgradeHot_ = sel_ >= 0 && !moveMode_ && Hit(upgradeR_);
         hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
@@ -137,6 +138,7 @@ public:
             else if (builderHot_) { s_->changeScene(CreateBuildScene()); return; }
             else if (upgradeBtnHot_) { s_->changeScene(CreateUpgradeScene()); return; }
             else if (armyHot_) { s_->changeScene(CreateArmyScene()); return; }
+            else if (shopHot_) { s_->changeScene(CreateShopScene()); return; }
             else if (upgradeHot_) DoUpgrade();
             else if (!OverUi()) sel_ = hover_;
         }
@@ -322,6 +324,7 @@ private:
         // all cells are finalized (saved levels + bought buildings), so economy can be recomputed
         RecomputeEconomy();
         if (loaded) for (int i = 0; i < 3; ++i) res_[i] = std::clamp(save.resources[i], 0.f, resMax_[i]);
+        gold_ = (loaded && save.hasGold) ? save.gold : 500;
         sel_ = hover_ = -1;
     }
 
@@ -494,6 +497,7 @@ private:
         cs::LoadGame(save);
         save.exists = true;
         for (int i = 0; i < 3; ++i) save.resources[i] = res_[i];
+        save.gold = gold_;
         save.buildings.clear();
         save.buildings.reserve(cells_.size());
         for (auto& c : cells_) {
@@ -552,7 +556,7 @@ private:
     // ------------------------------------------------------------------ HUD
     bool Hit(const Rect& r) const { return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h; }
     bool OverUi() const {
-        return Hit(attackR_) || Hit(builderR_) || Hit(upgradeBtnR_) || Hit(armyR_) || Hit(backR_) || Hit(logR_) || Hit(moveR_) || (sel_ >= 0 && Hit({ 420, 606, 460, 100 })) || my_ < 82 || (mx_ > 960 && my_ < 190);
+        return Hit(attackR_) || Hit(builderR_) || Hit(upgradeBtnR_) || Hit(armyR_) || Hit(backR_) || Hit(logR_) || Hit(moveR_) || Hit(shopR_) || (sel_ >= 0 && Hit({ 420, 606, 460, 100 })) || my_ < 82 || (mx_ > 960 && my_ < 190);
     }
     void Toast(const std::string& s) { toast_ = s; toastT_ = 2.2f; }
 
@@ -571,6 +575,8 @@ private:
         gfx::DrawTextOutlined(p, 24, 16, 22, "Player_421722", RGB(1, 1, 1));
         DrawIconSp(CROWN, 38, 52, 26);
         gfx::DrawTextOutlined(p, 58, 40, 24, "102", RGB(1.f, 0.9f, 0.4f));
+        DrawIconSp(GOLD, 146, 52, 26);
+        gfx::DrawTextOutlined(p, 164, 40, 24, gfx::FmtInt(gold_), RGB(1.f, 0.85f, 0.35f));
 
         // top-centre: build capacity + peace treaty
         DrawIconSp(BUILDING, 360, 34, 34);
@@ -619,6 +625,9 @@ private:
           p.Tri({ mx - 7, my - 22 }, { mx + 7, my - 22 }, { mx, my - 33 }, ac); p.Tri({ mx - 7, my + 22 }, { mx + 7, my + 22 }, { mx, my + 33 }, ac);
           p.Tri({ mx - 22, my - 7 }, { mx - 22, my + 7 }, { mx - 33, my }, ac); p.Tri({ mx + 22, my - 7 }, { mx + 22, my + 7 }, { mx + 33, my }, ac);
           gfx::DrawTextCentered(p, mx, moveR_.y - 24, 18, moveMode_ ? "DONE" : "MOVE", RGB(1, 1, 1)); }
+        StoneButton(p, shopR_, shopHot_);
+        DrawIconSp(GOLD, shopR_.x + shopR_.w / 2, shopR_.y + shopR_.h / 2 - 2, 44);
+        gfx::DrawTextCentered(p, shopR_.x + shopR_.w / 2, shopR_.y - 24, 18, "SHOP", RGB(1, 1, 1));
         if (moveMode_) gfx::DrawTextCentered(p, 600, 96, 22, "MOVE MODE - drag to rearrange", RGB(1.f, 0.95f, 0.55f));
         StoneButton(p, builderR_, builderHot_);
         DrawIconSp(BUILDER, builderR_.x + builderR_.w / 2, builderR_.y + builderR_.h / 2, 58);
@@ -664,8 +673,9 @@ private:
     std::vector<Cell> cells_; std::vector<Dec> decor_; std::vector<Item> items_;
     int sel_ = -1, hover_ = -1;
     float res_[3] = {}, resMax_[3] = {}, prod_[3] = {};
-    Rect logR_{}, moveR_{};
-    bool logHot_ = false, moveHot_ = false, moveMode_ = false, dragOk_ = false;
+    int gold_ = 500;   // soft currency: battle rewards, shop spending
+    Rect logR_{}, moveR_{}, shopR_{};
+    bool logHot_ = false, moveHot_ = false, shopHot_ = false, moveMode_ = false, dragOk_ = false;
     int drag_ = -1, dragSwap_ = -1, dragTx_ = 0, dragTy_ = 0, dragStartGx_ = 0, dragStartGy_ = 0;
     Rect attackR_{}, builderR_{}, upgradeBtnR_{}, armyR_{}, backR_{}, upgradeR_{};
     bool attackHot_ = false, builderHot_ = false, upgradeBtnHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false;

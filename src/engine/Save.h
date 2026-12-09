@@ -35,6 +35,8 @@ struct SaveData {
     std::vector<SavedBuilding> buildings;
     int army[kSaveTroopTypes] = {};   // owned counts per troop index
     int built[kSaveBuildTypes] = {};  // bought-but-not-yet-placed building counts per type
+    int gold = 0;                     // soft currency (shop / battle rewards)
+    bool hasGold = false;             // a save written before gold existed has none; start that player at 500
     std::vector<SavedTraining> training;  // sequential training queue; [0] is training
 };
 

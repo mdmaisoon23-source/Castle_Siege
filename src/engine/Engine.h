@@ -145,6 +145,7 @@ std::unique_ptr<IScene> CreateLoadingScene();
 std::unique_ptr<IScene> CreateHomeScene();      // your castle (screen after Loading)
 std::unique_ptr<IScene> CreateArmyScene();
 std::unique_ptr<IScene> CreateBuildScene();
+std::unique_ptr<IScene> CreateShopScene();     // gold shop (Home -> Shop)
 std::unique_ptr<IScene> CreateUpgradeScene();   // upgrade placed buildings (Home -> Upgrade)
 std::unique_ptr<IScene> CreateHeroSelectScene(); // "Select your heroes for battle!" (Home -> Attack)
 std::unique_ptr<IScene> CreateBattleLogScene();  // Defense / Attack record

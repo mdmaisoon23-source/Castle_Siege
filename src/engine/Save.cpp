@@ -158,6 +158,12 @@ bool LoadGame(SaveData& out, const std::string& path) {
             for (int i = 0; i < kSaveTroopTypes; ++i)
                 out.army[i] = static_cast<int>(std::clamp<long long>(vals[i], 0, 100000));
             sawArmy = true;
+        } else if (key == "gold") {
+            long long v = 0;
+            std::string tok;
+            if ((ss >> tok) && ParseInt(tok, v))
+                out.gold = static_cast<int>(std::clamp<long long>(v, 0, 1000000000));
+            out.hasGold = true;
         } else if (key == "built") {
             long long v;
             std::string tok;
@@ -233,6 +239,7 @@ bool SaveGame(const SaveData& data, const std::string& path) {
         out << "built";
         for (int i = 0; i < kSaveBuildTypes; ++i) out << ' ' << data.built[i];
         out << "\n";
+        out << "gold " << data.gold << "\n";
         out << "training " << data.training.size() << "\n";
         for (const SavedTraining& t : data.training) {
             out << "trainingentry " << t.troop << ' ' << t.remaining << ' ' << t.total << "\n";

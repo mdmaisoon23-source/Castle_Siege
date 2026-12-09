@@ -364,6 +364,7 @@ private:
         static const float kHomeMax[3] = { 150000.f, 150000.f, 67500.f };
         for (int i = 0; i < 3; ++i)
             home.resources[i] = std::clamp(home.resources[i] + (float)r.loot[i], 0.f, kHomeMax[i]);
+        home.gold = std::clamp(home.gold + r.loot[3], 0, 1000000);   // gold loot, same one-shot banking
         home.exists = true;
         cs::SaveGame(home);
         s_->audio->PlayMusic({ r.win ? "Victory" : "Defeat" }, false);   // result jingle

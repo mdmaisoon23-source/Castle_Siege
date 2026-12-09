@@ -1,0 +1,173 @@
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include "../engine/Engine.h"
+#include "../engine/Gfx.h"
+#include "../engine/Save.h"
+#include "BuildingData.h"
+
+namespace cs {
+namespace {
+
+using gfx::RGB;
+
+constexpr float kCanvasW = 1280.f, kCanvasH = 720.f;
+constexpr int kOfferN = 6;
+// Resources bought in the shop may sit above the village storage cap; the Home
+// screen trims them back to its own cap on load, so nothing is lost silently here.
+constexpr float kShopResCap = 1000000.f;
+
+// price is in gold; res[] is food / wood / stone granted.
+struct Offer { const char* name; int gold; int res[3]; };
+
+constexpr Offer kOffers[kOfferN] = {
+    { "Food Crate",       100, { 5000, 0, 0 } },
+    { "Wood Crate",       100, { 0, 5000, 0 } },
+    { "Stone Crate",      100, { 0, 0, 2500 } },
+    { "Builder's Bundle", 150, { 2000, 2000, 1000 } },
+    { "Stone Pile",       400, { 0, 0, 12000 } },
+    { "Merchant's Cart",  600, { 20000, 20000, 8000 } },
+};
+
+class ShopScene final : public IScene {
+public:
+    void OnEnter(Services& s) override {
+        s_ = &s;
+        t_ = 0.f;
+        s.audio->PlayMusic({ std::string(CivName(Game().hero)) + " - Build 1" }, true);
+        msg_.clear();
+        msgT_ = 0.f;
+        hasSave_ = LoadGame(save_) && save_.exists;
+        gold_ = (hasSave_ && save_.hasGold) ? save_.gold : 500;
+        for (int i = 0; i < 3; ++i) res_[i] = hasSave_ ? save_.resources[i] : 0.f;
+    }
+
+    void TryBuy(int i) {
+        const Offer& o = kOffers[i];
+        if (gold_ < o.gold) { msg_ = "Not enough gold"; msgT_ = 2.f; return; }
+        s_->audio->PlayEvent("ui/click");
+        gold_ -= o.gold;
+        for (int k = 0; k < 3; ++k) res_[k] = std::min(res_[k] + (float)o.res[k], kShopResCap);
+        if (!hasSave_) { save_ = SaveData{}; save_.exists = true; hasSave_ = true; }
+        save_.gold = gold_;
+        for (int k = 0; k < 3; ++k) save_.resources[k] = res_[k];
+        SaveGame(save_);
+        msg_ = std::string(o.name) + " purchased";
+        msgT_ = 2.f;
+    }
+
+    void Update(float dt, const InputState& in) override {
+        t_ += dt;
+        if (msgT_ > 0.f) msgT_ -= dt;
+        mx_ = in.mouseX;
+        my_ = in.mouseY;
+        backHot_ = Hit(backR_);
+        for (int i = 0; i < kOfferN; ++i) rowHot_[i] = Hit(RowRect(i));
+
+        if (!in.mouseReleased) return;
+        if (backHot_) { s_->changeScene(CreateHomeScene()); return; }
+        for (int i = 0; i < kOfferN; ++i)
+            if (Hit(BtnRect(i))) { TryBuy(i); break; }
+    }
+
+    void Render() override {
+        gfx::Painter p = gfx::MakePainter(*s_);
+        DrawGround(p);
+        DrawTop(p);
+        DrawList(p);
+        if (msgT_ > 0.f) gfx::DrawTextCentered(p, 450, 112, 26, msg_, RGB(1.f, 0.95f, 0.6f));
+    }
+
+private:
+    static Rect RowRect(int i) { return Rect{ 32.f, 160.f + i * 50.f, 840.f, 46.f }; }
+    static Rect BtnRect(int i) { Rect r = RowRect(i); return Rect{ r.x + r.w - 130.f, r.y + 5.f, 120.f, 36.f }; }
+
+    bool Hit(const Rect& r) const {
+        return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h;
+    }
+
+    void StoneButton(gfx::Painter& p, const Rect& r, bool hot) {
+        float k = hot ? 1.07f : 1.0f;
+        float w = r.w * k, h = r.h * k, x = r.x - (w - r.w) / 2, y = r.y - (h - r.h) / 2;
+        p.Ellipse(x + w / 2 + 3, y + h + 1, w * 0.55f, 8, RGB(0, 0, 0, 0.3f), 14);
+        p.Bevel(x, y, w, h, hot ? RGB(0.78f, 0.80f, 0.85f) : RGB(0.64f, 0.66f, 0.72f));
+    }
+
+    void DrawGround(gfx::Painter& p) {
+        p.VGrad(0, 0, kCanvasW, kCanvasH, RGB(0.40f, 0.70f, 0.24f), RGB(0.52f, 0.80f, 0.30f));
+        for (int i = 0; i < 220; ++i) {
+            float x = gfx::Hash01(i * 3) * kCanvasW, y = gfx::Hash01(i * 3 + 1) * kCanvasH;
+            float sway = std::sin(t_ * 1.6f + i) * 1.5f;
+            Color c = (i & 1) ? RGB(0.30f, 0.56f, 0.16f, 0.65f) : RGB(0.62f, 0.85f, 0.38f, 0.6f);
+            p.Tri({ x - 3, y }, { x + 3, y }, { x + sway, y - 7 }, c);
+        }
+    }
+
+    void DrawTop(gfx::Painter& p) {
+        p.Fill(0, 0, kCanvasW, 86, RGB(0.05f, 0.07f, 0.10f, 0.35f));
+        StoneButton(p, backR_, backHot_);
+        float bx = backR_.x + backR_.w / 2, by = backR_.y + backR_.h / 2;
+        p.Tri({ bx - 24, by }, { bx + 2, by - 22 }, { bx + 2, by + 22 }, RGB(0.15f, 0.55f, 0.15f));
+        p.Quad({ bx, by - 9 }, { bx + 22, by - 9 }, { bx + 22, by + 9 }, { bx, by + 9 }, RGB(0.2f, 0.72f, 0.2f));
+        gfx::DrawTextCentered(p, 640, 22, 36, "SHOP", RGB(1, 1, 1));
+
+        // gold purse
+        p.Fill(1010, 18, 246, 52, RGB(0.05f, 0.07f, 0.10f, 0.55f));
+        p.Diamond(1040, 44, 30, 30, RGB(1.f, 0.82f, 0.25f));
+        gfx::DrawText(p, 1064, 23, 15, "Gold", RGB(1, 1, 1));
+        gfx::DrawText(p, 1064, 40, 22, gfx::FmtInt(gold_), RGB(1.f, 0.92f, 0.6f));
+    }
+
+    void DrawCost(gfx::Painter& p, float x, float y, int value, Color col) {
+        p.Diamond(x + 9, y + 10, 16, 16, col);
+        gfx::DrawTextOutlined(p, x + 22, y, 20, gfx::FmtInt(value), RGB(1.f, 0.92f, 0.62f));
+    }
+
+    void DrawList(gfx::Painter& p) {
+        p.Bevel(24, 150, 840, 532, RGB(0.52f, 0.48f, 0.42f));
+        static const Color cc[3] = { RGB(0.95f, 0.3f, 0.25f), RGB(1.f, 0.72f, 0.22f), RGB(0.4f, 0.65f, 1.f) };
+        const Color goldCol = RGB(1.f, 0.82f, 0.25f);
+        for (int i = 0; i < kOfferN; ++i) {
+            Rect row = RowRect(i);
+            if (rowHot_[i]) p.Fill(row.x, row.y, row.w, row.h, RGB(1.f, 1.f, 1.f, 0.12f));
+            else if (i & 1) p.Fill(row.x, row.y, row.w, row.h, RGB(0.06f, 0.07f, 0.09f, 0.30f));
+            else p.Fill(row.x, row.y, row.w, row.h, RGB(0.04f, 0.05f, 0.07f, 0.18f));
+
+            const Offer& o = kOffers[i];
+            gfx::DrawTextOutlined(p, row.x + 24, row.y + 11, 24, o.name, RGB(1, 1, 1));
+            DrawCost(p, row.x + 300, row.y + 12, o.gold, goldCol);
+            for (int k = 0; k < 3; ++k)
+                if (o.res[k] > 0) DrawCost(p, row.x + 390 + k * 105, row.y + 12, o.res[k], cc[k]);
+
+            Rect b = BtnRect(i);
+            bool ok = gold_ >= o.gold, hot = Hit(b);
+            p.Bevel(b.x, b.y, b.w, b.h, !ok ? RGB(0.40f, 0.40f, 0.42f) : hot ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.20f, 0.62f, 0.22f));
+            gfx::DrawTextCentered(p, b.x + b.w / 2, b.y + 6, 20, "BUY", ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
+        }
+        // your stock, so the trade is easy to judge
+        p.Fill(24, 690, 840, 22, RGB(0.05f, 0.07f, 0.10f, 0.35f));
+        gfx::DrawText(p, 34, 692, 16, "You have", RGB(1, 1, 1));
+        static const char* nm[3] = { "Food", "Wood", "Stone" };
+        for (int i = 0; i < 3; ++i)
+            gfx::DrawText(p, 140 + i * 220, 692, 16,
+                          std::string(nm[i]) + " " + gfx::FmtInt((int)res_[i]), cc[i]);
+    }
+
+    Services* s_ = nullptr;
+    float t_ = 0.f, mx_ = 0.f, my_ = 0.f;
+    float res_[3] = {};
+    int gold_ = 500;
+    SaveData save_;
+    bool hasSave_ = false;
+    std::string msg_;
+    float msgT_ = 0.f;
+    bool backHot_ = false;
+    bool rowHot_[kOfferN] = {};
+    Rect backR_{ 24, 18, 70, 70 };
+};
+
+}
+
+std::unique_ptr<IScene> CreateShopScene() { return std::make_unique<ShopScene>(); }
+
+}
