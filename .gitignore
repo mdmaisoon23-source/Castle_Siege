@@ -2,3 +2,5 @@ build/
 *.log
 save/
 *.sav
+build-android/
+build-android-apk/

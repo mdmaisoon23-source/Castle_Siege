@@ -1,9 +1,0 @@
-/tmp/Castle_Siege/build-android/CMakeFiles/CastleSiege.dir
-/tmp/Castle_Siege/build-android/CMakeFiles/edit_cache.dir
-/tmp/Castle_Siege/build-android/CMakeFiles/rebuild_cache.dir
-/tmp/Castle_Siege/build-android/_deps/sdl2-build/CMakeFiles/sdl_headers_copy.dir
-/tmp/Castle_Siege/build-android/_deps/sdl2-build/CMakeFiles/SDL2main.dir
-/tmp/Castle_Siege/build-android/_deps/sdl2-build/CMakeFiles/SDL2.dir
-/tmp/Castle_Siege/build-android/_deps/sdl2-build/CMakeFiles/uninstall.dir
-/tmp/Castle_Siege/build-android/_deps/sdl2-build/CMakeFiles/edit_cache.dir
-/tmp/Castle_Siege/build-android/_deps/sdl2-build/CMakeFiles/rebuild_cache.dir
