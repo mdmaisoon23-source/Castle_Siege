@@ -51,6 +51,7 @@ public:
         }
         for (auto& pr : props_) { auto q = pr; items_.push_back({ q.gx + q.gy + 1.f, [=, this, &p] { Prop(p, q.gx, q.gy, q.h); } }); }
         for (auto& tr : trees_) { auto q = tr; items_.push_back({ q.gx + q.gy, [=, this, &p] { Vec2 sp = p.S(q.gx, q.gy); Tree(p, sp.x, sp.y, q.seed); } }); }
+        for (int i = 0; i < (int)traps_.size(); ++i) { auto q = traps_[i]; items_.push_back({ q.gx + q.gy - 0.25f, [=, this, &p] { DrawTrap(p, q); } }); }
         for (int i = 0; i < (int)defs_.size(); ++i) {
             const Def& d = defs_[i];
             if (!d.alive && d.deadT > 1.2f) continue;
@@ -101,6 +102,7 @@ private:
     struct Bld  { char c = '.'; int gx = 0, gy = 0; float hp = 1, maxHp = 1, top = 30, cd = 0, aim = 0, flash = 0, deadT = 0; int def = 0; bool dead = false; };
     struct Proj { float x0, y0, z0, x1, y1, t = 0, dur = 1, delay = 0, arc = 0, dmg = 0, aoe = 0; int kind = 0, tb = -1, tu = -1; bool fromDef = false; };
     struct Part { float x, y, z, vx, vy, vz, life, maxLife, size; Color col; int kind; };
+    struct Trap { float gx = 0, gy = 0; bool armed = true; };
 
     static bool Hit(const Rect& r, const InputState& in) {
         return in.mouseX >= r.x && in.mouseX <= r.x + r.w && in.mouseY >= r.y && in.mouseY <= r.y + r.h;
@@ -165,7 +167,7 @@ private:
         for (int y = y0; y <= y1; ++y)
             for (int x = x0; x <= x1; ++x) {
                 const bool edge = (x == x0 || x == x1 || y == y0 || y == y1);
-                lay_[y][x] = edge ? 'W' : (Hash01(x * 53 + y * 17 + lvl_ * 131) > 0.80f ? '.' : '+');
+                lay_[y][x] = edge ? 'W' : (Hash01(x * 53 + y * 17 + lvl_ * 131) > 0.93f ? '.' : '+');
             }
         lay_[y1][x0 + 1 + (int)(h(3) * (w - 2))] = 'G';                  // south gate, faces the deploy ground
         if (lvl_ >= 3) lay_[y0 + 1 + (int)(h(5) * (hh - 2))][x0] = 'G';   // west gate opens at level 3
@@ -199,6 +201,12 @@ private:
         if (lvl_ >= 6) { scatter('S', 1); scatter('t', 1); }
         if (lvl_ >= 7) { scatter('T', 2); scatter('B', 1); }
         if (lvl_ >= 9) { scatter('A', 1); scatter('k', 1); }
+        if (lvl_ >= 4) scatter('Z', 1);    // flame tower
+        if (lvl_ >= 5) scatter('P', 1);    // guard house + patrols
+        if (lvl_ >= 6) scatter('U', 1);    // musket tower
+        if (lvl_ >= 7) scatter('O', 1);    // catapult emplacement
+        if (lvl_ >= 8) { scatter('Z', 1); scatter('O', 1); }
+        if (lvl_ >= 9) { scatter('U', 1); scatter('P', 1); }
         hpScale_ = 1.f + 0.09f * (float)(lvl_ - 1);                      // level 10 castles are ~1.8x tougher
     }
 
@@ -232,6 +240,10 @@ private:
         case 'D': hp = 3360 * kHpScale; top = 42; return true;
         case 'k': hp = 500; top = 34; def = 2; return true;
         case 'B': hp = 5250 * kHpScale; top = 84; def = 1; return true;
+        case 'Z': hp = 5250 * kHpScale; top = 96; def = 4; return true;    // flame tower
+        case 'U': hp = 5250 * kHpScale; top = 118; def = 5; return true;   // musket tower
+        case 'O': hp = 2650 * kHpScale; top = 34; def = 6; return true;    // catapult emplacement
+        case 'P': hp = 3360 * kHpScale; top = 44; def = 0; return true;    // guard house (spawns guards)
         default: return false;
         }
     }
@@ -244,7 +256,7 @@ private:
     // ============================================================ setup / reset
     void InitBattle() {
         blds_.clear(); units_.clear(); defs_.clear(); projs_.clear(); parts_.clear();
-        trees_.clear(); props_.clear(); roads_.clear();
+        trees_.clear(); props_.clear(); roads_.clear(); traps_.clear();
         BuildLayout(Game().campaignLevel >= 0 ? Game().campaignLevel + 1 : 0);
         rng_ = lvl_ ? 987654u + (unsigned)lvl_ * 137u : 987654u;
         const char* const* L = Layout();
@@ -288,6 +300,20 @@ private:
             Def d; Vec2 r = roads_[(size_t)(Rnd() * roads_.size()) % roads_.size()];
             d.x = d.wx = r.x; d.y = d.wy = r.y; d.phase = Rnd() * 6; d.hp = d.maxHp = defHp;
             defs_.push_back(d);
+        }
+        int guardHouses = 0;                               // guard houses put patrol troops on the field
+        for (const Bld& b : blds_) if (b.c == 'P') ++guardHouses;
+        for (int i = 0; i < guardHouses * 3 && !roads_.empty(); ++i) {
+            Def d; Vec2 r = roads_[(size_t)(Rnd() * roads_.size()) % roads_.size()];
+            d.x = d.wx = r.x; d.y = d.wy = r.y; d.phase = Rnd() * 6; d.hp = d.maxHp = defHp * 1.6f;
+            defs_.push_back(d);
+        }
+        for (int k = 0, placed = 0; lvl_ && k < 240 && placed < 2 + lvl_ / 2; ++k) {   // hidden traps inside the walls
+            int tx = 1 + (int)(Hash01(lvl_ * 31 + k * 7) * (N - 2));
+            int ty = 1 + (int)(Hash01(lvl_ * 17 + k * 11) * (N - 2));
+            if (!inside_[ty][tx] || At(tx, ty) != '+') continue;
+            traps_.push_back({ tx + 0.5f, ty + 0.5f, true });
+            ++placed;
         }
         cs::SaveData save;                                 // battle troops come from the saved Home army
         cs::LoadGame(save);
@@ -496,7 +522,7 @@ private:
             Vec2 g = ToGrid(in.mouseX, in.mouseY);
             Deploy(sel_, g.x, g.y);
         }
-        UpdateDefenses(dt); UpdateDefenders(dt); UpdateUnits(dt); UpdateProj(dt);
+        UpdateDefenses(dt); UpdateDefenders(dt); UpdateUnits(dt); UpdateProj(dt); UpdateTraps();
         for (auto& b : blds_) { if (b.flash > 0) b.flash -= dt; if (b.dead) b.deadT += dt; }
         for (auto& d : defs_) if (!d.alive) d.deadT += dt;
 
@@ -622,7 +648,15 @@ private:
         for (auto& b : blds_) {
             if (b.dead || !b.def) continue;
             if (b.cd > 0) b.cd -= dt;
-            float range = b.def == 1 ? 5.8f : (b.def == 2 ? 6.5f : 7.0f);
+            float range = 5.8f;
+            switch (b.def) {
+            case 2: range = 6.5f; break;   // cannon
+            case 3: range = 7.0f; break;   // ballista
+            case 4: range = 3.6f; break;   // flame tower: short but relentless
+            case 5: range = 7.8f; break;   // musket tower: long, slow, hard hit
+            case 6: range = 9.5f; break;   // catapult emplacement: lobs over the walls
+            default: break;
+            }
             float cx = b.gx + 0.5f, cy = b.gy + 0.5f;
             int ti = -1; float best = range;
             for (int i = 0; i < (int)units_.size(); ++i) {
@@ -637,6 +671,9 @@ private:
             float z = Z(b.top) - 4.f;
             if (b.def == 2) { b.cd = 2.4f; Fire(true, 1, cx, cy, Z(20), u.x, u.y, 40, 0.9f, -1, -1, 6.f, 40.f); }
             else if (b.def == 3) { b.cd = 1.6f; Fire(true, 0, cx, cy, z, u.x, u.y, 18, 0, -1, ti, 9.f, 22.f); }
+            else if (b.def == 4) { b.cd = 0.40f; Fire(true, 3, cx, cy, z, u.x, u.y, 6, 0.45f, -1, ti, 12.f, 5.f); }
+            else if (b.def == 5) { b.cd = 2.0f; Fire(true, 0, cx, cy, z, u.x, u.y, 26, 0, -1, ti, 16.f, 12.f); }
+            else if (b.def == 6) { b.cd = 3.4f; Fire(true, 2, cx, cy, Z(26), u.x, u.y, 34, 1.6f, -1, -1, 5.5f, 80.f); }
             else { b.cd = 1.1f; Fire(true, 0, cx, cy, z, u.x, u.y, 11, 0, -1, ti, 9.f, 18.f); }
         }
     }
@@ -772,6 +809,51 @@ private:
     }
 
     // ============================================================ buildings
+    void CatapultEmplacement(gfx::Painter& p, const Bld& b) {
+        const float gx = b.gx, gy = b.gy;
+        Vec2 c = p.S(gx + 0.5f, gy + 0.5f);
+        p.Ellipse(c.x, c.y + 4, 26, 12, RGB(0.50f, 0.46f, 0.38f, 0.85f), 12);         // packed earth
+        p.Quad(p.S(gx + 0.16f, gy + 0.16f), p.S(gx + 0.84f, gy + 0.16f), p.S(gx + 0.84f, gy + 0.84f), p.S(gx + 0.16f, gy + 0.84f),
+               RGB(0.44f, 0.29f, 0.15f));
+        for (int k = 0; k < 3; ++k) {                                                 // timber sleepers
+            float t = 0.24f + k * 0.26f;
+            Vec2 a = p.S(gx + 0.16f, gy + t), d = p.S(gx + 0.84f, gy + t);
+            p.Line(a, d, 2.4f, RGB(0.30f, 0.19f, 0.10f));
+        }
+        Vec2 piv = p.S(gx + 0.44f, gy + 0.60f, Z(12)), tip = p.S(gx + 0.78f, gy + 0.30f, Z(40));
+        p.Line(piv, tip, 6.f, RGB(0.36f, 0.22f, 0.11f));                              // throwing arm
+        p.Disc(tip.x, tip.y, 4.5f, RGB(0.26f, 0.24f, 0.22f));
+        Vec2 w = p.S(gx + 0.34f, gy + 0.72f), w2 = p.S(gx + 0.60f, gy + 0.72f);
+        p.Ellipse(w.x, w.y, 6, 6, RGB(0.28f, 0.20f, 0.12f), 8);
+        p.Ellipse(w2.x, w2.y, 6, 6, RGB(0.28f, 0.20f, 0.12f), 8);
+    }
+
+    void DrawTrap(gfx::Painter& p, const Trap& tr) {
+        Vec2 c = p.S(tr.gx, tr.gy);
+        if (!tr.armed) { p.Ellipse(c.x, c.y, 17, 8, RGB(0.18f, 0.15f, 0.13f, 0.45f), 10); return; }
+        p.Ellipse(c.x, c.y, 15, 7, RGB(0.84f, 0.88f, 0.95f, 0.45f), 10);
+        for (int k = 0; k < 4; ++k) {
+            const float a = k * 1.5708f + 0.6f;
+            const float x = c.x + std::cos(a) * 9.f, y = c.y + std::sin(a) * 4.5f;
+            p.Tri({ x - 3.f, y + 2.f }, { x + 3.f, y + 2.f }, { x, y - 6.f }, RGB(0.60f, 0.62f, 0.68f, 0.85f));
+        }
+    }
+
+    void UpdateTraps() {
+        for (auto& tr : traps_) {
+            if (!tr.armed) continue;
+            for (int i = 0; i < (int)units_.size(); ++i) {
+                if (!units_[i].alive) continue;
+                if (Dist(units_[i].x, units_[i].y, tr.gx, tr.gy) > 0.55f) continue;
+                tr.armed = false;
+                Boom(tr.gx, tr.gy, 1.4f, true);
+                for (int k = 0; k < (int)units_.size(); ++k)
+                    if (units_[k].alive && Dist(units_[k].x, units_[k].y, tr.gx, tr.gy) < 1.5f) HurtU(k, 55.f);
+                break;
+            }
+        }
+    }
+
     void DrawBuilding(gfx::Painter& p, int idx) {
         const Bld& b = blds_[idx];
         if (b.dead) { Rubble(p, b); return; }
@@ -802,6 +884,15 @@ private:
         case 'D': Vault(p, b.gx, b.gy); break;
         case 'k': Cannon(p, b); break;
         case 'B': WatchTower(p, b.gx, b.gy); break;
+        case 'Z': {
+            RoundTower(p, b.gx, b.gy, 0.56f, Z(50), Z(26), RGB(0.34f, 0.20f, 0.16f), b);
+            Vec2 c = p.S(b.gx + 0.5f, b.gy + 0.5f, Z(50) + Z(26));
+            Flame(p, c.x, c.y - 2, 0.85f);
+            break;
+        }
+        case 'U': RoundTower(p, b.gx, b.gy, 0.46f, Z(74), Z(22), RGB(0.22f, 0.26f, 0.36f), b); break;
+        case 'O': CatapultEmplacement(p, b); break;
+        case 'P': Barracks(p, b.gx, b.gy); break;
         default: break;
         }
         p.ox = save;
@@ -1656,7 +1747,7 @@ private:
     Rect closeRect_{}, fastRect_{}, replayRect_{}, homeRect_{};
     std::vector<Item> items_;
 
-    std::vector<Bld> blds_; std::vector<Unit> units_; std::vector<Def> defs_; std::vector<Proj> projs_; std::vector<Part> parts_;
+    std::vector<Bld> blds_; std::vector<Unit> units_; std::vector<Def> defs_; std::vector<Proj> projs_; std::vector<Part> parts_; std::vector<Trap> traps_;
     std::vector<Prp> props_; std::vector<Tre> trees_; std::vector<Vec2> roads_;
     bool inside_[N][N] = {};
     int counts_[kUT] = {};
