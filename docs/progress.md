@@ -52,3 +52,12 @@
 - Roster: crossbow from level 6, patrol point from level 5, trebuchet from level 8, so a level 10 castle now fields the full defense set.
 - Hand-written (OpenCode subagents not used).
 - Verified: builds clean, level 10 campaign castle loads and renders with no visual artifacts at 2x zoom. Individual new sprites have not been isolated in a dedicated screenshot yet - next pass should stage one of each on empty ground to confirm scale and depth.
+
+## Isolated sprite check + art fixes for the new defenses
+
+- Added a dev harness: `CS_SHOWCASE=1 ./build/CastleSiege` builds a flat, wall-less battle layout with one of every defense in two rows (T t A k Z O U Y V O P p, then R K H C M), so scale and depth can be judged side by side. `BuildLayout` in `src/game/VillageScene.cpp`.
+- What the harness showed, and what was fixed:
+  - Patrol point: the tent was drawn flat on the ground and read as a rock. Rebuilt as a pyramid tent (apex raised Z(28), lit front face, shaded right face, dark doorway) with the standard standing beside it.
+  - Trebuchet: the arm read as a loose plank. Rebuilt with a taller A-frame, thicker two-tone throwing arm, a banded counterweight crate on the axle, twin sling ropes and a stone in the sling, plus a wind-back animation tied to its reload.
+  - Crossbow tower: the bow was hidden inside the roof cone. Moved it onto the tower wall at Z(36), added a mounting shadow, bolt head and string, so it is visible from the field and still tracks its target.
+- Verified visually at 3-6x zoom on the isolated lineup, then on a real level 10 castle.

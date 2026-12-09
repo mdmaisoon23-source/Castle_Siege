@@ -155,6 +155,14 @@ private:
             lay_[y][N] = 0;
             layRows_[y] = lay_[y];
         }
+        if (std::getenv("CS_SHOWCASE")) {   // dev harness: one of every defense on flat ground, for scale/depth checks
+            lvl_ = 1; hpScale_ = 1.f;
+            for (int y = 0; y < N; ++y) for (int x = 0; x < N; ++x) lay_[y][x] = '.';
+            static const char* kShow[2] = { "TtAkZOUYVOPp", "RKHCM" };
+            for (int r = 0; r < 2; ++r)
+                for (int i = 0; kShow[r][i]; ++i) lay_[4 + r * 4][1 + i] = kShow[r][i];
+            return;
+        }
         if (!lvl_) { hpScale_ = 1.f; return; }
 
         auto h = [&](int k) { return Hash01(lvl_ * 977 + k * 37); };
@@ -902,53 +910,73 @@ private:
 
     void CrossbowTower(gfx::Painter& p, const Bld& b) {
         RoundTower(p, b.gx, b.gy, 0.50f, Z(66), Z(22), RGB(0.30f, 0.40f, 0.30f), b);
-        const Vec2 c = p.S(b.gx + 0.5f, b.gy + 0.5f, Z(66) + Z(20));
+        // the bow sits on the tower's wall, below the roof, so it stays visible from the field
+        const Vec2 c = p.S(b.gx + 0.5f, b.gy + 0.5f, Z(36));
         const float a = b.aim;
         const float dx = std::cos(a), dy = std::sin(a) * 0.5f;
-        p.Line({ c.x - dx * 15, c.y - dy * 15 }, { c.x + dx * 15, c.y + dy * 15 }, 3.0f, RGB(0.28f, 0.19f, 0.11f));
-        p.Line({ c.x - dx * 10 - 6, c.y - dy * 10 - 3 }, { c.x + dx * 10 + 6, c.y + dy * 10 + 3 }, 2.0f, RGB(0.42f, 0.30f, 0.16f));
-        p.Line({ c.x - dx * 10 + 6, c.y - dy * 10 + 3 }, { c.x + dx * 10 - 6, c.y + dy * 10 - 3 }, 1.6f, RGB(0.55f, 0.42f, 0.22f));
-        p.Fill(c.x - 1.5f, c.y - 1.5f, 3, 3, RGB(0.20f, 0.20f, 0.24f));
+        p.Ellipse(c.x, c.y + 3, 13, 5, RGB(0.18f, 0.20f, 0.16f, 0.55f), 10);                 // mounting shadow
+        p.Line({ c.x - dx * 17, c.y - dy * 17 }, { c.x + dx * 17, c.y + dy * 17 }, 3.4f, RGB(0.26f, 0.17f, 0.10f));  // stock
+        p.Line({ c.x - dx * 11 - 8, c.y - dy * 11 - 5 }, { c.x + dx * 11 + 8, c.y + dy * 11 + 5 }, 2.6f, RGB(0.40f, 0.28f, 0.15f));  // bow limbs
+        p.Line({ c.x - dx * 11 + 8, c.y - dy * 11 + 5 }, { c.x + dx * 11 - 8, c.y + dy * 11 - 5 }, 1.4f, RGB(0.72f, 0.66f, 0.50f));  // string
+        p.Disc(c.x + dx * 12, c.y + dy * 12, 2.2f, RGB(0.30f, 0.30f, 0.34f));                 // bolt head
+        p.Fill(c.x - 2, c.y - 2, 4, 4, RGB(0.20f, 0.20f, 0.24f));
     }
 
     void Trebuchet(gfx::Painter& p, const Bld& b) {
         const float gx = b.gx, gy = b.gy;
-        Vec2 base = p.S(gx + 0.5f, gy + 0.6f);
-        p.Ellipse(base.x, base.y + 3, 26, 12, RGB(0.34f, 0.30f, 0.24f, 0.9f), 12);
-        p.Quad(p.S(gx + 0.14f, gy + 0.20f), p.S(gx + 0.86f, gy + 0.20f), p.S(gx + 0.86f, gy + 0.86f), p.S(gx + 0.14f, gy + 0.86f),
-               RGB(0.36f, 0.24f, 0.13f));
-        for (int k = 0; k < 3; ++k) {
-            float t = 0.28f + k * 0.24f;
-            p.Line(p.S(gx + 0.16f, gy + t), p.S(gx + 0.84f, gy + t), 1.8f, RGB(0.25f, 0.16f, 0.09f));
+        Vec2 base = p.S(gx + 0.5f, gy + 0.58f);
+        p.Ellipse(base.x, base.y + 4, 30, 13, RGB(0.34f, 0.30f, 0.24f, 0.9f), 14);
+        p.Quad(p.S(gx + 0.10f, gy + 0.16f), p.S(gx + 0.90f, gy + 0.16f), p.S(gx + 0.90f, gy + 0.90f), p.S(gx + 0.10f, gy + 0.90f),
+               RGB(0.40f, 0.27f, 0.14f));
+        for (int k = 0; k < 4; ++k) {
+            float t = 0.24f + k * 0.19f;
+            p.Line(p.S(gx + 0.12f, gy + t), p.S(gx + 0.88f, gy + t), 1.6f, RGB(0.26f, 0.17f, 0.09f));
         }
-        Vec2 footL = p.S(gx + 0.30f, gy + 0.62f), footR = p.S(gx + 0.70f, gy + 0.62f);
-        Vec2 top = p.S(gx + 0.50f, gy + 0.50f, Z(54));
-        p.Line(footL, top, 4.0f, RGB(0.33f, 0.22f, 0.12f));
-        p.Line(footR, top, 4.0f, RGB(0.33f, 0.22f, 0.12f));
-        p.Line(footL, footR, 2.4f, RGB(0.27f, 0.18f, 0.10f));
-        float arm = -0.55f + 0.55f * std::sin(b.cd * 1.1f);
-        Vec2 cw = p.S(gx + 0.50f - 0.34f * std::cos(arm), gy + 0.50f - 0.20f * std::sin(arm), Z(20));
-        Vec2 tip = p.S(gx + 0.50f + 0.40f * std::cos(arm), gy + 0.50f + 0.24f * std::sin(arm), Z(58));
-        p.Line(cw, tip, 3.4f, RGB(0.45f, 0.31f, 0.17f));
-        p.Fill(cw.x - 6, cw.y - 6, 12, 12, RGB(0.30f, 0.30f, 0.34f));
-        p.Fill(cw.x - 6, cw.y - 6, 12, 3, RGB(0.42f, 0.42f, 0.48f));
-        p.Line(tip, { tip.x + 5, tip.y + 9 }, 1.2f, RGB(0.70f, 0.62f, 0.42f));
-        if (b.cd < 0.35f) Flame(p, tip.x, tip.y, 0.4f);
+        Vec2 footL = p.S(gx + 0.24f, gy + 0.66f), footR = p.S(gx + 0.74f, gy + 0.66f);
+        Vec2 top = p.S(gx + 0.50f, gy + 0.52f, Z(64));
+        p.Line(footL, top, 5.0f, RGB(0.38f, 0.25f, 0.13f));
+        p.Line(footR, top, 5.0f, RGB(0.31f, 0.20f, 0.10f));
+        p.Line(p.S(gx + 0.34f, gy + 0.60f), p.S(gx + 0.64f, gy + 0.60f), 3.0f, RGB(0.26f, 0.17f, 0.09f));
+        p.Fill(top.x - 3, top.y - 3, 6, 6, RGB(0.24f, 0.24f, 0.28f));
+        const float wind = std::min(1.f, std::max(0.f, b.cd / 5.f));
+        const float ang = -0.75f + 1.35f * wind;
+        Vec2 cw = p.S(gx + 0.50f - 0.30f * std::cos(ang), gy + 0.52f - 0.30f * std::sin(ang) * 0.9f, Z(20));
+        Vec2 tip = p.S(gx + 0.50f + 0.52f * std::cos(ang), gy + 0.52f + 0.52f * std::sin(ang) * 0.9f, Z(20));
+        p.Line(cw, tip, 3.6f, RGB(0.50f, 0.35f, 0.19f));
+        p.Line(cw, tip, 1.4f, RGB(0.62f, 0.46f, 0.26f));
+        p.Fill(cw.x - 8, cw.y - 7, 16, 15, RGB(0.33f, 0.32f, 0.36f));
+        p.Fill(cw.x - 8, cw.y - 7, 16, 4, RGB(0.46f, 0.45f, 0.50f));
+        p.Line({ cw.x - 8, cw.y - 7 }, { cw.x + 8, cw.y + 8 }, 1.0f, RGB(0.22f, 0.22f, 0.26f));
+        p.Line({ cw.x + 8, cw.y - 7 }, { cw.x - 8, cw.y + 8 }, 1.0f, RGB(0.22f, 0.22f, 0.26f));
+        p.Line(tip, { tip.x + 6, tip.y + 11 }, 1.4f, RGB(0.72f, 0.64f, 0.44f));
+        p.Line(tip, { tip.x - 3, tip.y + 12 }, 1.4f, RGB(0.72f, 0.64f, 0.44f));
+        p.Disc(tip.x + 2, tip.y + 14, 4.2f, RGB(0.46f, 0.45f, 0.42f));
+        p.Disc(tip.x + 1, tip.y + 12.5f, 2.2f, RGB(0.58f, 0.57f, 0.54f));
+        if (b.cd > 4.6f) Flame(p, tip.x, tip.y - 4, 0.35f);
     }
 
     void PatrolPoint(gfx::Painter& p, const Bld& b) {
         const float gx = b.gx, gy = b.gy;
         Vec2 c = p.S(gx + 0.5f, gy + 0.62f);
-        p.Ellipse(c.x, c.y + 2, 22, 10, RGB(0.32f, 0.38f, 0.26f, 0.35f), 12);
-        p.Quad(p.S(gx + 0.22f, gy + 0.42f), p.S(gx + 0.78f, gy + 0.42f), p.S(gx + 0.66f, gy + 0.78f), p.S(gx + 0.34f, gy + 0.78f),
-               RGB(0.52f, 0.48f, 0.38f));
-        p.Line(p.S(gx + 0.22f, gy + 0.42f), p.S(gx + 0.78f, gy + 0.42f), 2.0f, RGB(0.35f, 0.31f, 0.24f));
-        p.Line(p.S(gx + 0.50f, gy + 0.42f), p.S(gx + 0.50f, gy + 0.78f), 1.6f, RGB(0.35f, 0.31f, 0.24f));
-        Vec2 pf = p.S(gx + 0.86f, gy + 0.30f), pt = p.S(gx + 0.86f, gy + 0.30f, Z(46));
-        p.Line(pf, pt, 2.0f, RGB(0.30f, 0.22f, 0.14f));
-        p.Quad({ pt.x, pt.y }, { pt.x + 16, pt.y + 3 }, { pt.x + 16, pt.y + 11 }, { pt.x, pt.y + 9 },
-               RGB(0.72f, 0.16f, 0.16f));
-        p.Fill(pt.x, pt.y - 2, 3, 3, RGB(0.85f, 0.75f, 0.30f));
+        p.Ellipse(c.x, c.y + 3, 24, 11, RGB(0.32f, 0.38f, 0.26f, 0.30f), 12);
+        // pyramid tent: apex above the ground so it reads as canvas with height, not a flat patch
+        const Vec2 L = p.S(gx + 0.16f, gy + 0.62f), F = p.S(gx + 0.50f, gy + 0.88f);
+        const Vec2 R = p.S(gx + 0.84f, gy + 0.62f), Bk = p.S(gx + 0.50f, gy + 0.36f);
+        const Vec2 A = p.S(gx + 0.50f, gy + 0.60f, Z(28));
+        p.Quad(F, R, A, A, RGB(0.52f, 0.47f, 0.34f));                     // right face (shaded)
+        p.Quad(L, F, A, A, RGB(0.74f, 0.68f, 0.52f));                     // front face (lit)
+        p.Line(A, L, 1.6f, RGB(0.44f, 0.38f, 0.26f));
+        p.Line(A, F, 1.6f, RGB(0.44f, 0.38f, 0.26f));
+        p.Line(A, R, 1.6f, RGB(0.44f, 0.38f, 0.26f));
+        p.Line(Bk, A, 1.2f, RGB(0.58f, 0.52f, 0.38f));
+        Vec2 m0 = p.S(gx + 0.46f, gy + 0.84f), m1 = p.S(gx + 0.58f, gy + 0.78f), m2 = p.S(gx + 0.54f, gy + 0.70f), m3 = p.S(gx + 0.42f, gy + 0.76f);
+        p.Quad(m0, m1, m2, m3, RGB(0.22f, 0.18f, 0.13f));                 // doorway
+        Vec2 pf = p.S(gx + 0.88f, gy + 0.50f), pt = p.S(gx + 0.88f, gy + 0.50f, Z(56));
+        p.Line(pf, pt, 2.4f, RGB(0.30f, 0.22f, 0.14f));                   // standard
+        p.Quad({ pt.x, pt.y }, { pt.x + 18, pt.y + 4 }, { pt.x + 18, pt.y + 12 }, { pt.x, pt.y + 9 },
+               RGB(0.74f, 0.16f, 0.16f));
+        p.Line({ pt.x, pt.y + 1 }, { pt.x + 18, pt.y + 5 }, 1.0f, RGB(0.86f, 0.70f, 0.30f));
+        p.Fill(pt.x - 1.5f, pt.y - 3, 3, 4, RGB(0.88f, 0.78f, 0.32f));
     }
 
     void CatapultEmplacement(gfx::Painter& p, const Bld& b) {
