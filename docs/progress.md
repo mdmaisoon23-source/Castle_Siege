@@ -130,3 +130,11 @@
 - Attacked level 10 end to end with a full army plus both heroes: squads deploy outside the south wall, march in, buildings fall, and the castle HP bar drains (49,830 -> 38,747 in one pass).
 - Defender posts rout to the Keep as they are destroyed (`[rout] post at 6.5,11.5 fell -> 2 guards fall back (keep 37)`), so the fallback behaviour works inside the new layouts.
 - Deploy taps must land on a tile outside the walls: at level 10 the wall reaches grid row 12, so a tap aimed at the old level-1 foreground row lands on the wall and is rejected. Test scripts should aim at grid row 13 or beyond.
+
+## Village life, and a fix for empty hand-authored castles
+
+- Peasants now walk the courtyard of every campaign castle (3 + level of them) and sheep graze by the farms. They are decoration only: no health, no targeting, drawn in the same depth-sorted pass as the buildings and troops.
+- When the attack starts the peasants break into a run for the Keep, so the courtyard clears as the army comes over the wall.
+- Bug fixed on the way: defenders, guard-house troops, traps and villagers all spawned from the '+' courtyard tiles, and the hand-authored layouts for levels 1-4 have no '+' tiles, so those castles had no defenders at all. Spawns now use a `walk_` list of every walkable interior tile ('.' or '+'), which covers both the generated and the hand-authored maps.
+- Verified by screenshot at levels 1 and 10: defenders patrol, peasants move between frames, sheep sit by the farms.
+- Known limit: villagers walk in straight lines, so one can occasionally cut a corner across a building. Real pathfinding is a later polish item.

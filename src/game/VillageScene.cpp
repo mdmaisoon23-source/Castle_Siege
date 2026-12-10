@@ -38,6 +38,7 @@ public:
         t_ += sdt;
         if (over_) endT_ += dt; else UpdateBattle(sdt, in);
         UpdateParticles(sdt);
+        UpdateCivilians(sdt);
         pctDisp_ += (Pct() - pctDisp_) * std::min(1.f, dt * 6.f);
     }
 
@@ -54,6 +55,7 @@ public:
         for (auto& pr : props_) { auto q = pr; items_.push_back({ q.gx + q.gy + 1.f, [=, this, &p] { Prop(p, q.gx, q.gy, q.h); } }); }
         for (auto& tr : trees_) { auto q = tr; items_.push_back({ q.gx + q.gy, [=, this, &p] { Vec2 sp = p.S(q.gx, q.gy); Tree(p, sp.x, sp.y, q.seed); } }); }
         for (int i = 0; i < (int)traps_.size(); ++i) { auto q = traps_[i]; items_.push_back({ q.gx + q.gy - 0.25f, [=, this, &p] { DrawTrap(p, q); } }); }
+        for (int i = 0; i < (int)civs_.size(); ++i) { const float d = civs_[i].x + civs_[i].y + 0.42f; items_.push_back({ d, [=, this, &p] { DrawCivil(p, i); } }); }
         for (int i = 0; i < (int)defs_.size(); ++i) {
             const Def& d = defs_[i];
             if (!d.alive && d.deadT > 1.2f) continue;
@@ -107,6 +109,9 @@ private:
     struct Proj { float x0, y0, z0, x1, y1, t = 0, dur = 1, delay = 0, arc = 0, dmg = 0, aoe = 0; int kind = 0, tb = -1, tu = -1; bool fromDef = false; };
     struct Part { float x, y, z, vx, vy, vz, life, maxLife, size; Color col; int kind; };
     struct Trap { float gx = 0, gy = 0; bool armed = true; };
+    // Village life: peasants walking the courtyard and sheep by the farms. Decoration only -
+    // they never fight and cannot be targeted.
+    struct Civil { float x = 0, y = 0, tx = 0, ty = 0, phase = 0, speed = 0.5f, pause = 0, seed = 0; int kind = 0; bool flip = false; };
 
     static bool Hit(const Rect& r, const InputState& in) {
         return in.mouseX >= r.x && in.mouseX <= r.x + r.w && in.mouseY >= r.y && in.mouseY <= r.y + r.h;
@@ -466,7 +471,7 @@ private:
     // ============================================================ setup / reset
     void InitBattle() {
         blds_.clear(); units_.clear(); defs_.clear(); projs_.clear(); parts_.clear();
-        trees_.clear(); props_.clear(); roads_.clear(); traps_.clear();
+        trees_.clear(); props_.clear(); roads_.clear(); walk_.clear(); traps_.clear(); civs_.clear();
         BuildLayout(Game().campaignLevel >= 0 ? Game().campaignLevel + 1 : 0);
         rng_ = lvl_ ? 987654u + (unsigned)lvl_ * 137u : 987654u;
         const char* const* L = Layout();
@@ -497,6 +502,7 @@ private:
                 } else if (inside_[y][x]) {
                     if (c == '+') roads_.push_back({ x + 0.5f, y + 0.5f });
                     else if (Hash01(x * 31 + y * 17) > 0.2f) props_.push_back({ (float)x, (float)y, Hash01(x * 13 + y * 5) });
+                    walk_.push_back({ x + 0.5f, y + 0.5f });   // defenders and villagers can stand here
                 }
             }
         if (std::getenv("CS_DEBUG_BATTLE")) {                 // dev: what every building type is worth in this battle
@@ -523,24 +529,44 @@ private:
         // defenders
         const int nDef = lvl_ ? 6 + lvl_ * 2 : 10;
         const float defHp = lvl_ ? 80.f * (1.f + 0.07f * (float)(lvl_ - 1)) : 80.f;
-        for (int i = 0; i < nDef && !roads_.empty(); ++i) {
-            Def d; Vec2 r = roads_[(size_t)(Rnd() * roads_.size()) % roads_.size()];
+        for (int i = 0; i < nDef && !walk_.empty(); ++i) {
+            Def d; Vec2 r = walk_[(size_t)(Rnd() * walk_.size()) % walk_.size()];
             d.x = d.wx = r.x; d.y = d.wy = r.y; d.phase = Rnd() * 6; d.hp = d.maxHp = defHp;
             defs_.push_back(d);
         }
         int guardHouses = 0;                               // guard houses / patrol points put troops on the field
         for (const Bld& b : blds_) { if (b.c == 'P') guardHouses += 3; else if (b.c == 'p') guardHouses += 2; }
-        for (int i = 0; i < guardHouses && !roads_.empty(); ++i) {
-            Def d; Vec2 r = roads_[(size_t)(Rnd() * roads_.size()) % roads_.size()];
+        for (int i = 0; i < guardHouses && !walk_.empty(); ++i) {
+            Def d; Vec2 r = walk_[(size_t)(Rnd() * walk_.size()) % walk_.size()];
             d.x = d.wx = r.x; d.y = d.wy = r.y; d.phase = Rnd() * 6; d.hp = d.maxHp = defHp * 1.6f;
             defs_.push_back(d);
         }
         for (int k = 0, placed = 0; lvl_ && k < 240 && placed < 2 + lvl_ / 2; ++k) {   // hidden traps inside the walls
             int tx = 1 + (int)(Hash01(lvl_ * 31 + k * 7) * (N - 2));
             int ty = 1 + (int)(Hash01(lvl_ * 17 + k * 11) * (N - 2));
-            if (!inside_[ty][tx] || At(tx, ty) != '+') continue;
+            if (!inside_[ty][tx]) continue;
+            { const char tc = At(tx, ty); if (tc != '+' && tc != '.') continue; }
             traps_.push_back({ tx + 0.5f, ty + 0.5f, true });
             ++placed;
+        }
+        // village life: peasants on the courtyard roads, sheep grazing by the farms
+        for (int k = 0, placed = 0; k < 400 && placed < (lvl_ ? 3 + lvl_ : 5) && !walk_.empty(); ++k) {
+            Vec2 r = walk_[(size_t)(Rnd() * walk_.size()) % walk_.size()];
+            Civil c; c.x = c.tx = r.x; c.y = c.ty = r.y;
+            c.phase = Rnd() * 6.2f; c.speed = 0.42f + Rnd() * 0.22f; c.seed = Rnd(); c.pause = Rnd() * 2.f;
+            civs_.push_back(c); ++placed;
+        }
+        for (const Bld& b : blds_) {                       // a sheep or two by each farm
+            if (b.c != 'F' || Hash01(b.gx * 7 + b.gy * 13) < 0.45f) continue;
+            Civil c; c.kind = 1; c.seed = Hash01(b.gx * 3 + b.gy * 5);
+            c.x = c.tx = b.gx + 0.5f + (c.seed - 0.5f) * 1.3f;
+            c.y = c.ty = b.gy + 0.5f + (Hash01(b.gx * 11 + b.gy) - 0.5f) * 1.3f;
+            const int ix = (int)c.x, iy = (int)c.y;
+            if (ix < 0 || iy < 0 || ix >= N || iy >= N) continue;
+            const char tc = At(ix, iy);
+            if (!inside_[iy][ix] || (tc != '+' && tc != '.')) continue;
+            c.phase = Rnd() * 6.2f; c.speed = 0.18f; c.pause = Rnd() * 3.f;
+            civs_.push_back(c);
         }
         cs::SaveData save;                                 // battle troops come from the saved Home army
         cs::LoadGame(save);
@@ -962,9 +988,9 @@ private:
             } else if (d.routing) {
                 float dd = Dist(d.x, d.y, d.rx, d.ry);
                 if (dd > 0.12f) { d.x += (d.rx - d.x) / dd * 1.45f * dt; d.y += (d.ry - d.y) / dd * 1.45f * dt; d.phase += dt * 9.f; d.flip = ((d.rx - d.ry) - (d.x - d.y)) < 0; }
-            } else if (!roads_.empty()) {
+            } else if (!walk_.empty()) {
                 float dd = Dist(d.x, d.y, d.wx, d.wy);
-                if (dd < 0.15f) { Vec2 r = roads_[(size_t)(Rnd() * roads_.size()) % roads_.size()]; d.wx = r.x + (Rnd() - .5f) * .4f; d.wy = r.y + (Rnd() - .5f) * .4f; }
+                if (dd < 0.15f) { Vec2 r = walk_[(size_t)(Rnd() * walk_.size()) % walk_.size()]; d.wx = r.x + (Rnd() - .5f) * .4f; d.wy = r.y + (Rnd() - .5f) * .4f; }
                 else { d.x += (d.wx - d.x) / dd * 0.8f * dt; d.y += (d.wy - d.y) / dd * 0.8f * dt; d.phase += dt * 7.f; d.flip = ((d.wx - d.wy) - (d.x - d.y)) < 0; }
             }
         }
@@ -1901,6 +1927,53 @@ private:
         }
     }
 
+    void UpdateCivilians(float dt) {
+        int kgx = -1, kgy = -1;
+        for (const Bld& b : blds_) if (b.c == 'K' && !b.dead) { kgx = b.gx; kgy = b.gy; break; }
+        for (auto& c : civs_) {
+            if (started_ && c.kind == 0 && kgx >= 0) {          // under attack: run for the Keep
+                c.tx = kgx + 0.5f + (Hash01(c.seed * 977.f) - 0.5f) * 1.4f;
+                c.ty = kgy + 0.5f + (Hash01(c.seed * 613.f) - 0.5f) * 1.4f;
+            }
+            const float dx = c.tx - c.x, dy = c.ty - c.y;
+            const float d = std::sqrt(dx * dx + dy * dy);
+            if (d < 0.14f) {
+                c.pause -= dt;
+                if (c.pause <= 0.f) {
+                    if (!started_ && !walk_.empty()) {           // pick another courtyard spot
+                        Vec2 r = walk_[(size_t)(Rnd() * walk_.size()) % walk_.size()];
+                        c.tx = r.x; c.ty = r.y;
+                    }
+                    c.pause = started_ ? 0.5f : 1.2f + Rnd() * 2.6f;
+                }
+                c.phase += dt * 1.4f;
+                continue;
+            }
+            const float sp = c.speed * (started_ ? (c.kind == 0 ? 2.4f : 1.5f) : 1.f);
+            c.x += dx / d * sp * dt;
+            c.y += dy / d * sp * dt;
+            c.flip = (dx - dy) < 0.f;
+            c.phase += dt * sp * 9.f;
+        }
+    }
+
+    void DrawCivil(gfx::Painter& p, int i) {
+        const Civil& c = civs_[i];
+        const Vec2 sp = p.S(c.x, c.y);
+        if (c.kind == 1) {                                       // sheep
+            p.Ellipse(sp.x, sp.y, 9, 3.4f, RGB(0, 0, 0, 0.22f), 10);
+            for (float lx : { -4.f, -1.f, 2.f, 5.f }) p.Line({ sp.x + lx, sp.y - 3 }, { sp.x + lx, sp.y }, 1.6f, RGB(0.22f, 0.18f, 0.14f));
+            p.Ellipse(sp.x, sp.y - 6, 7.6f, 5.2f, RGB(0.97f, 0.94f, 0.84f), 12);
+            p.Ellipse(sp.x - 1, sp.y - 5, 5.6f, 3.4f, RGB(0.84f, 0.80f, 0.68f), 12);
+            p.Disc(sp.x + 7.f * (c.flip ? -1.f : 1.f), sp.y - 8, 3.2f, RGB(0.30f, 0.26f, 0.24f));
+            return;
+        }
+        const Color tunic = Mul(RGB(0.55f, 0.38f, 0.24f), 0.85f + 0.3f * Hash01(c.seed * 41.f));
+        p.Ellipse(sp.x, sp.y, 7, 3.f, RGB(0, 0, 0, 0.26f), 10);
+        p.Figure(sp.x, sp.y, 0.9f, tunic, RGB(0.95f, 0.79f, 0.63f), c.phase, c.flip);
+        p.Fill(sp.x - 2.4f, sp.y - 12.4f, 4.8f, 1.8f, RGB(0.72f, 0.62f, 0.42f));   // straw hat
+    }
+
     void DrawDefender(gfx::Painter& p, int i) {
         const Def& d = defs_[i];
         Vec2 sp = p.S(d.x, d.y);
@@ -2223,7 +2296,7 @@ private:
     std::vector<Item> items_;
 
     std::vector<Bld> blds_; std::vector<Unit> units_; std::vector<Def> defs_; std::vector<Proj> projs_; std::vector<Part> parts_; std::vector<Trap> traps_;
-    std::vector<Prp> props_; std::vector<Tre> trees_; std::vector<Vec2> roads_;
+    std::vector<Prp> props_; std::vector<Tre> trees_; std::vector<Vec2> roads_; std::vector<Vec2> walk_; std::vector<Civil> civs_;
     bool inside_[N][N] = {};
     int counts_[kUT] = {};
     int resDmgLv_ = 0, resHpLv_ = 0;   // University research levels read at battle start
