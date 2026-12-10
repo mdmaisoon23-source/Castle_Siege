@@ -137,4 +137,4 @@
 - When the attack starts the peasants break into a run for the Keep, so the courtyard clears as the army comes over the wall.
 - Bug fixed on the way: defenders, guard-house troops, traps and villagers all spawned from the '+' courtyard tiles, and the hand-authored layouts for levels 1-4 have no '+' tiles, so those castles had no defenders at all. Spawns now use a `walk_` list of every walkable interior tile ('.' or '+'), which covers both the generated and the hand-authored maps.
 - Verified by screenshot at levels 1 and 10: defenders patrol, peasants move between frames, sheep sit by the farms.
-- Known limit: villagers walk in straight lines, so one can occasionally cut a corner across a building. Real pathfinding is a later polish item.
+- Villagers only pick targets they can reach in a straight line (`ClearWalk` samples the segment and rejects any route through a building or wall), so they no longer cut through houses. A full pathfinder is still a later polish item if the courtyards get more crowded.

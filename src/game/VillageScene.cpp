@@ -1927,6 +1927,22 @@ private:
         }
     }
 
+    // A villager walks in a straight line, so only send it somewhere it can actually reach
+    // without crossing a building or a wall.
+    bool ClearWalk(float x0, float y0, float x1, float y1) const {
+        const int steps = 10;
+        for (int i = 1; i <= steps; ++i) {
+            const float t = (float)i / (float)steps;
+            const int cx = (int)std::floor(x0 + (x1 - x0) * t);
+            const int cy = (int)std::floor(y0 + (y1 - y0) * t);
+            if (cx < 0 || cy < 0 || cx >= N || cy >= N) return false;
+            if (!inside_[cy][cx]) return false;                 // outside the walls
+            const char c = At(cx, cy);
+            if (c != '.' && c != '+') return false;             // a building stands there
+        }
+        return true;
+    }
+
     void UpdateCivilians(float dt) {
         int kgx = -1, kgy = -1;
         for (const Bld& b : blds_) if (b.c == 'K' && !b.dead) { kgx = b.gx; kgy = b.gy; break; }
@@ -1940,9 +1956,13 @@ private:
             if (d < 0.14f) {
                 c.pause -= dt;
                 if (c.pause <= 0.f) {
-                    if (!started_ && !walk_.empty()) {           // pick another courtyard spot
-                        Vec2 r = walk_[(size_t)(Rnd() * walk_.size()) % walk_.size()];
-                        c.tx = r.x; c.ty = r.y;
+                    if (!started_ && !walk_.empty()) {           // pick another courtyard spot it can walk to
+                        for (int tries = 0; tries < 12; ++tries) {
+                            Vec2 r = walk_[(size_t)(Rnd() * walk_.size()) % walk_.size()];
+                            if (!ClearWalk(c.x, c.y, r.x, r.y)) continue;
+                            c.tx = r.x; c.ty = r.y;
+                            break;
+                        }
                     }
                     c.pause = started_ ? 0.5f : 1.2f + Rnd() * 2.6f;
                 }
