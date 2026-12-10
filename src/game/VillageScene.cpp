@@ -123,7 +123,7 @@ private:
     static constexpr int   N = 14;
     static constexpr float kTW = 80.f, kTH = 42.f, kOX = 640.f, kOY = 75.f;
     static constexpr float kS = kTW / 92.f;                 // art scale (art was authored for 92px tiles)
-    static constexpr float kHpScale = 0.30f;                // real building HP -> battle pacing (see BInfo)
+    static constexpr float kHpScale = 0.45f;                // real building HP -> battle pacing (see BInfo)
     static float Z(float h) { return h * kS; }
 
     // W wall  T tower  G gate  K keep  C cathedral  R barracks  E stables  H house  S smithy  M windmill
@@ -594,7 +594,7 @@ private:
         }
         heroId_[0] = heroId_[1] = -1; heroCd_[0] = heroCd_[1] = 0;
         sel_ = 0; started_ = false; over_ = false; endT_ = 0; idleT_ = 0; deployCd_ = 0; dragOK_ = false; focus_ = -1;
-        timeLeft_ = 5 * 60 + 37; keepDead_ = false; pctDisp_ = 0; starT_[0] = starT_[1] = starT_[2] = -1.f;
+        timeLeft_ = 4 * 60 + 40; keepDead_ = false;   // real game: ~4m 21s left about 20s into a fight pctDisp_ = 0; starT_[0] = starT_[1] = starT_[2] = -1.f;
         fast_ = false;
     }
 
