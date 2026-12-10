@@ -15,3 +15,10 @@ Ordered by impact on feeling like the real game. Plan phases in brackets (docs/p
 10. **Android port** [Phase 5] - PORTED, UNTESTED ON DEVICE (Dec 9): android/ Gradle project, CMake ANDROID branch (SDL2 2.30.9 via FetchContent, GLES 3.0 shaders), asset unpacking into internal storage, and a Gradle-free APK pipeline (scripts/build_android_apk.sh). A signed arm64 debug APK builds and verifies here; running it on a phone is the next check (no emulator on this box). See docs/android.md.
 
 Done recently: save/load, real build/train/upgrade costs, real production/storage economy, Build/Upgrade/Army screens, training queue, auto-placement, basic battle with deploy bar and result screen, procedural audio (click events), full-game recording harness.
+
+11. **Being attacked: defence mode** [Phase 5, not started] - MISSING. The clone can only attack. In the real game your own castle gets raided while you are away: the attacker's troops come over your wall, your towers and garrison fight them, the raid is scored on how much of your castle they wreck, and you get a replay. Plan for the clone:
+    - Reuse VillageScene in a defence variant: same layout and garrison code, but the player places nothing and watches; the AI deploys squads from the south edge on a timer.
+    - Score by our own destruction rule (walls excluded, Keep separate), and bank a loss of stored resources proportional to the destruction, capped so a bad night cannot empty the store.
+    - Run one raid per session on returning to the Home village, seeded from the save so it is reproducible, with a short "your castle was raided" card that offers the replay.
+    - Replay is the same simulation re-run from the stored seed and deployment list, played back at speed with the player unable to intervene.
+    Open question for the design: whether the player may place defenders in real time, as the real game's defence does, or only watch the auto-garrison.
