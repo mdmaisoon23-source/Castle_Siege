@@ -124,3 +124,9 @@
   - 10: the densest castle, three gates, seven archer towers, three flame towers, two trebuchets, three ballistae, three guard houses, two patrol points.
 - Verified: `CS_DEBUG_BATTLE=1` on level 10 reports 42 of 86 buildings counting toward destruction (86 = 44 wall tiles + 42 buildings), all at building level 10, Keep 8,076 HP. Screenshots of all six castles taken in game.
 - Layout only; HP, levels and the destruction rule are unchanged. The generator still runs for the skirmish map (level 0).
+
+### Level 10 battle check on the hand-authored layout
+
+- Attacked level 10 end to end with a full army plus both heroes: squads deploy outside the south wall, march in, buildings fall, and the castle HP bar drains (49,830 -> 38,747 in one pass).
+- Defender posts rout to the Keep as they are destroyed (`[rout] post at 6.5,11.5 fell -> 2 guards fall back (keep 37)`), so the fallback behaviour works inside the new layouts.
+- Deploy taps must land on a tile outside the walls: at level 10 the wall reaches grid row 12, so a tap aimed at the old level-1 foreground row lands on the wall and is rejected. Test scripts should aim at grid row 13 or beyond.
