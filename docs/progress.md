@@ -138,3 +138,11 @@
 - Bug fixed on the way: defenders, guard-house troops, traps and villagers all spawned from the '+' courtyard tiles, and the hand-authored layouts for levels 1-4 have no '+' tiles, so those castles had no defenders at all. Spawns now use a `walk_` list of every walkable interior tile ('.' or '+'), which covers both the generated and the hand-authored maps.
 - Verified by screenshot at levels 1 and 10: defenders patrol, peasants move between frames, sheep sit by the farms.
 - Villagers only pick targets they can reach in a straight line (`ClearWalk` samples the segment and rejects any route through a building or wall), so they no longer cut through houses. A full pathfinder is still a later polish item if the courtyards get more crowded.
+
+## Troops fight at the level the player has trained, and the castle HP is rebalanced
+
+- New generated table `src/game/TroopStats.h` (from `scripts/gen_troop_stats.py`, reading docs/spec/troops.md) carries real health and attack per troop level.
+- A troop now fields at the level of the building that trains it: Infantry and Templar from the Barracks, Archer from the Archery Range, Cavalry from the Stable. The clone has no Cultural Barracks or Siege Workshop, so Templar and Catapult ride the Barracks level as a stand-in; heroes still level through the Hall of Heroes. Levels with no wiki row fall back to the nearest lower one.
+- Damage and health are now per unit (`Unit::dmg`), so a level-4 Infantry hits for 18, not the flat level-1 10.
+- `kHpScale` raised 0.15 -> 0.30 in the same step. With level-appropriate troops the old value let a mid-level army flatten a level-10 castle in about 75 seconds (100%, three stars). At 0.30 the same army reaches 61% and one star in the same window, so high-level castles are a real fight again.
+- Verified with `CS_DEBUG_BATTLE`: `[troop] Infantry lv 4 hp 835 dmg 18`, `[troop] Templar lv 4 hp 2898 dmg 138`, `[troop] Catapult lv 4 hp 4865 dmg 568`, Archer and Cavalry at level 1 because those buildings are not built in the test save.

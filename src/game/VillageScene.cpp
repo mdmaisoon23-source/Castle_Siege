@@ -12,6 +12,7 @@
 #include "../engine/Save.h"
 #include "ResearchData.h"
 #include "BuildingHp.h"
+#include "TroopStats.h"
 
 namespace cs {
 namespace {
@@ -102,7 +103,7 @@ private:
         };
         return s[t];
     }
-    struct Unit { int type = 0; float x = 0, y = 0, hp = 1, maxHp = 1, cd = 0, phase = 0, rage = 0, atk = 0, retarget = 0, deadT = 0, aimX = 1;
+    struct Unit { int type = 0; float x = 0, y = 0, hp = 1, maxHp = 1, dmg = 10, cd = 0, phase = 0, rage = 0, atk = 0, retarget = 0, deadT = 0, aimX = 1;
                   int target = -1; bool alive = true, flip = false; bool ordered = false; float dmgMul = 1.f; float speedMul = 1.f; };
     struct Def  { float x = 0, y = 0, hp = 80, maxHp = 80, cd = 0, phase = 0, wx = 0, wy = 0, rx = 0, ry = 0, deadT = 0; bool alive = true, flip = false, routing = false; };
     struct Bld  { char c = '.'; int gx = 0, gy = 0, lvl = 3; float hp = 1, maxHp = 1, top = 30, cd = 0, aim = 0, flash = 0, deadT = 0; int def = 0; bool dead = false; };
@@ -122,7 +123,7 @@ private:
     static constexpr int   N = 14;
     static constexpr float kTW = 80.f, kTH = 42.f, kOX = 640.f, kOY = 75.f;
     static constexpr float kS = kTW / 92.f;                 // art scale (art was authored for 92px tiles)
-    static constexpr float kHpScale = 0.15f;                // real L3 building HP -> battle pacing (see BInfo)
+    static constexpr float kHpScale = 0.30f;                // real building HP -> battle pacing (see BInfo)
     static float Z(float h) { return h * kS; }
 
     // W wall  T tower  G gate  K keep  C cathedral  R barracks  E stables  H house  S smithy  M windmill
@@ -573,6 +574,20 @@ private:
         heroLvl_[0] = save.heroLvl[0]; heroLvl_[1] = save.heroLvl[1];   // Hall of Heroes training
         resDmgLv_ = save.research[0];                      // University: Sharpened Blades / Padded Armor
         resHpLv_ = save.research[1];
+        {   // troop level = the level of the building that trains that unit (BuildingData.h order)
+            int bld[3] = { 1, 1, 1 };                       // Barracks, Archery Range, Stable
+            for (const SavedBuilding& sb : save.buildings)
+                if (sb.type >= 0 && sb.type <= 2) bld[sb.type] = std::max(bld[sb.type], sb.level);
+            troopLvl_[kSword] = bld[0];
+            troopLvl_[kArcher] = bld[1];
+            troopLvl_[kKnight] = bld[2];
+            troopLvl_[kGiant] = bld[0];                     // no Cultural Barracks in the clone: Barracks stands in
+            troopLvl_[kCata] = bld[0];                      // no Siege Workshop either
+            troopLvl_[kKing] = troopLvl_[kMage] = 1;        // heroes level through the Hall of Heroes
+            if (std::getenv("CS_DEBUG_BATTLE"))
+                for (int t = 0; t < kUT; ++t)
+                    fprintf(stderr, "[troop] %s lv %d hp %.0f dmg %.0f\n", St(t).name, troopLvl_[t], UnitHp(t), UnitDmg(t));
+        }
         for (int i = 0; i < kUT; ++i) {
             counts_[i] = save.exists ? std::max(0, save.army[i]) : St(i).count;
             startCounts_[i] = counts_[i];
@@ -823,10 +838,28 @@ private:
         return (h < 0 || h > 1) ? 1.f : 1.f + 0.18f * (float)heroLvl_[h];
     }
 
+    // The wiki stats are per troop level; the player fields the level their training building has
+    // reached. Units with no table row at that level fall back to the nearest lower one.
+    float SpecOr(int kind, int level, int which) const {
+        for (int lv = level; lv >= 1; --lv) {
+            const float v = which == 0 ? cs::SpecTroopHp(kind, lv) : cs::SpecTroopAtk(kind, lv);
+            if (v > 0.f) return v;
+        }
+        return 0.f;
+    }
+    float UnitHp(int t) const {
+        if (t >= kSword && t <= kCata) { const float v = SpecOr(t - kSword, troopLvl_[t], 0); if (v > 0.f) return v; }
+        return St(t).hp;
+    }
+    float UnitDmg(int t) const {
+        if (t >= kSword && t <= kCata) { const float v = SpecOr(t - kSword, troopLvl_[t], 1); if (v > 0.f) return v; }
+        return St(t).dmg;
+    }
+
     void Deploy(int type, float gx, float gy) {
         s_->audio->PlayEvent("battle/deploy");
         Unit u; u.type = type; u.x = gx + (Rnd() - 0.5f) * 0.3f; u.y = gy + (Rnd() - 0.5f) * 0.3f;
-        u.hp = u.maxHp = St(type).hp * ResearchMultiplier(resHpLv_) * HeroMul(type); u.phase = Rnd() * 6.f;
+        u.hp = u.maxHp = UnitHp(type) * ResearchMultiplier(resHpLv_) * HeroMul(type); u.dmg = UnitDmg(type); u.phase = Rnd() * 6.f;
         if (focus_ >= 0 && focus_ < (int)blds_.size() && !blds_[focus_].dead) { u.target = focus_; u.ordered = true; }
         if (St(type).hero && std::getenv("CS_DEBUG_BATTLE"))
             fprintf(stderr, "[hero] type %d lvl %d hp %.0f dmg x%.2f\n", type, heroLvl_[type - kKing], u.maxHp, HeroMul(type));
@@ -927,7 +960,7 @@ private:
                 u.flip = ((defs_[di].x - defs_[di].y) - (u.x - u.y)) < 0;
                 if (u.cd <= 0) {
                     u.cd = st.cd; u.atk = 1.f;
-                    HurtD(di, st.dmg * dmgMul * HeroMul(u.type)); Snd("battle/sword");
+                    HurtD(di, u.dmg * dmgMul * HeroMul(u.type)); Snd("battle/sword");
                 }
                 continue;
             }
@@ -946,12 +979,12 @@ private:
             } else if (u.cd <= 0) {
                 u.cd = st.cd; u.atk = 1.f;
                 if (st.range < 1.5f) {
-                    HurtB(u.target, st.dmg * dmgMul * HeroMul(u.type)); Snd("battle/sword");
+                    HurtB(u.target, u.dmg * dmgMul * HeroMul(u.type)); Snd("battle/sword");
                     parts_.push_back({ tx - 0.2f, ty + 0.2f, 12, (Rnd() - .5f) * 1.0f, 0.4f, 14, 0.35f, 0.35f, 5, RGB(0.9f, 0.85f, 0.7f, 0.7f), 0 });
                 } else {
                     int kind = (u.type == kCata) ? 2 : (u.type == kMage ? 3 : 0);
                     float aoe = u.type == kCata ? 1.1f : (u.type == kMage ? 0.9f : 0.f);
-                    Fire(false, kind, u.x, u.y, Z(24), tx, ty, st.dmg * dmgMul * HeroMul(u.type), aoe, u.target, -1, kind == 2 ? 4.5f : 8.f, kind == 2 ? 90.f : 22.f);
+                    Fire(false, kind, u.x, u.y, Z(24), tx, ty, u.dmg * dmgMul * HeroMul(u.type), aoe, u.target, -1, kind == 2 ? 4.5f : 8.f, kind == 2 ? 90.f : 22.f);
                 }
             }
         }
@@ -2320,6 +2353,7 @@ private:
     bool inside_[N][N] = {};
     int counts_[kUT] = {};
     int resDmgLv_ = 0, resHpLv_ = 0;   // University research levels read at battle start
+    int troopLvl_[kUT] = {};           // troop level per type, from the player's training buildings
     int startCounts_[kUT] = {};   // snapshot of deployable counts at battle start (for troop losses)
     int sel_ = 0, heroId_[2] = { -1, -1 };
     float heroCd_[2] = { 0, 0 };
