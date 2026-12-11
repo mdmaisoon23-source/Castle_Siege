@@ -27,6 +27,20 @@ struct SavedTraining {
     float total = 0.f;
 };
 
+// One raid on the player's castle, kept for the Defense Log. Newest first in SaveData::raids.
+struct SavedRaid {
+    long long when = 0;          // unix time of the raid
+    int percent = 0;             // how much of the castle was wrecked
+    int stars = 0;               // the raiders' stars
+    int held = 0;                // 1 = the castle held
+    int lost[3] = {};            // food, wood, stone taken
+    int gold = 0;                // gold taken
+    int troopsLost = 0;          // garrison troops that fell
+    int attacker = 0;            // index into the raider name table (game/Raid.h)
+    int army[6] = {};            // the raiders' army composition
+};
+constexpr int kMaxRaids = 10;
+
 // The persistent Home-village state. The three stockpiles are the home resources
 // currently shown in the HUD as Food (0), Wood (1), Stone (2).
 struct SaveData {
@@ -45,6 +59,7 @@ struct SaveData {
     int pennants = 0;                 // second currency, earned on first campaign clears
     int heroLvl[2] = {};              // Hall of Heroes levels for the King (0) and the Sultan (1), 0..5
     std::vector<SavedTraining> training;  // sequential training queue; [0] is training
+    std::vector<SavedRaid> raids;     // recent raids on this castle, newest first
 };
 
 // Loads ./save/castle.sav (or `path`). Returns false if the file is missing or

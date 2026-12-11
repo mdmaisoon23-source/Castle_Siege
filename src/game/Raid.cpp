@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <ctime>
 
 namespace cs {
 namespace {
@@ -71,9 +72,22 @@ RaidResult SimulateRaid(const SaveData& save, unsigned seed) {
     r.gold = (int)(save.gold * take * 0.5f);
     r.troopsLost = (int)((float)save.army[0] * (float)pct / 260.f);
 
-    static const char* names[] = { "Raider_Jax", "IronFist_Lars", "NightOwl_77", "VagueCrib69147", "Baron_Voss", "LadyMorgana" };
-    r.attacker = names[h % 6];
+    r.attackerIdx = (int)(h % 6);
+    r.attacker = RaiderName(r.attackerIdx);
+
+    // ---- what they brought: an army sized to their strength, spread over the troop types
+    const int nTot = std::clamp((int)(atk / 5.f), 3, 80);
+    int w[6] = {}; float wsum = 0.f;
+    for (int i = 0; i < 6; ++i) { w[i] = 1 + (int)(Mix(h + (unsigned)i * 131u) % 5u); wsum += (float)w[i]; }
+    for (int i = 0; i < 6; ++i) r.army[i] = (int)std::lround((float)nTot * (float)w[i] / wsum);
     return r;
+}
+
+const char* RaiderName(int idx) {
+    static const char* names[] = { "Raider_Jax", "IronFist_Lars", "NightOwl_77", "VagueCrib69147", "Baron_Voss", "LadyMorgana" };
+    const int n = (int)(sizeof(names) / sizeof(names[0]));
+    if (idx < 0) idx = 0;
+    return names[idx % n];
 }
 
 bool ApplyRaid(const RaidResult& r, const std::string& path) {
@@ -83,6 +97,21 @@ bool ApplyRaid(const RaidResult& r, const std::string& path) {
     for (int i = 0; i < 3; ++i) save.resources[i] = std::max(0.f, save.resources[i] - (float)r.lost[i]);
     save.gold = std::max(0, save.gold - r.gold);
     save.army[0] = std::max(0, save.army[0] - r.troopsLost);
+
+    // keep the raid in the Defense Log, newest first
+    SavedRaid rec;
+    rec.when = (long long)std::time(nullptr);
+    rec.percent = r.percent;
+    rec.stars = r.stars;
+    rec.held = r.held ? 1 : 0;
+    for (int i = 0; i < 3; ++i) rec.lost[i] = r.lost[i];
+    rec.gold = r.gold;
+    rec.troopsLost = r.troopsLost;
+    rec.attacker = r.attackerIdx;
+    for (int i = 0; i < 6; ++i) rec.army[i] = r.army[i];
+    save.raids.insert(save.raids.begin(), rec);
+    if ((int)save.raids.size() > kMaxRaids) save.raids.resize(kMaxRaids);
+
     return SaveGame(save, path);
 }
 

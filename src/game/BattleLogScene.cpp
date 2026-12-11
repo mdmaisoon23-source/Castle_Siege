@@ -7,6 +7,8 @@
 #include <vector>
 #include "../engine/Engine.h"
 #include "../engine/Gfx.h"
+#include "../engine/Save.h"
+#include "Raid.h"
 
 namespace cs {
 namespace {
@@ -125,8 +127,33 @@ public:
 private:
     static constexpr float kRowH = 212.f;
     float RowY(int r) const { return 184.f + r * kRowH + scroll_; }
+    // The Defense Log reads the raids that actually happened to this castle (game/Raid.h).
+    static std::vector<Entry> RaidRows() {
+        std::vector<Entry> v;
+        cs::SaveData save;
+        if (!cs::LoadGame(save) || !save.exists || save.raids.empty()) return v;
+        int maxLoot = 1;
+        for (const cs::SavedRaid& r : save.raids)
+            for (int i = 0; i < 3; ++i) maxLoot = std::max(maxLoot, r.lost[i]);
+        for (const cs::SavedRaid& r : save.raids) {          // already newest first
+            Entry e; e.defense = true; e.good = r.held != 0;
+            e.title = r.held ? "Your defense held!" : "Your defense lost!";
+            e.who = cs::RaiderName(r.attacker);
+            e.percent = r.percent; e.stars = r.stars; e.ago = Ago(r.when);
+            for (int k = 0; k < 6; ++k) e.troops[k] = r.army[k];
+            for (int k = 0; k < 3; ++k) { e.loot[k] = r.lost[k]; e.fill[k] = (float)r.lost[k] / (float)maxLoot; }
+            e.loot[3] = r.gold; e.fill[3] = (float)r.gold / (float)maxLoot;
+            v.push_back(e);
+        }
+        return v;
+    }
+
     std::vector<Entry> Rows() const {
-        if (tab_ == 0) return SampleDefense();
+        if (tab_ == 0) {
+            std::vector<Entry> v = RaidRows();
+            if (!v.empty()) return v;
+            return SampleDefense();   // nothing has hit this castle yet: show the sample log
+        }
         std::vector<Entry> v;
         const auto& h = BattleHistory();
         for (int i = (int)h.size() - 1; i >= 0; --i) {                 // newest first
@@ -178,14 +205,19 @@ private:
         // percent + stars + trophy change
         gfx::DrawTextOutlined(p, x + 50, y + 54, 56, std::to_string(e.percent) + "%", RGB(1, 1, 1));
         for (int s = 0; s < 3; ++s) p.Star(x + 62 + s * 52.f, y + 134, 24, s < e.stars ? RGB(1.f, 0.82f, 0.12f) : RGB(0.75f, 0.75f, 0.78f));
-        Icon(kCrown, x + 56, y + 170, 36);
-        gfx::DrawTextOutlined(p, x + 84, y + 154, 32, (e.delta > 0 ? "+" : "") + std::to_string(e.delta), RGB(1, 1, 1));
+        const bool showTrophies = !(e.defense && e.trophies == 0 && e.delta == 0);
+        if (showTrophies) {
+            Icon(kCrown, x + 56, y + 170, 36);
+            gfx::DrawTextOutlined(p, x + 84, y + 154, 32, (e.delta > 0 ? "+" : "") + std::to_string(e.delta), RGB(1, 1, 1));
+        }
         // opponent (green platform badge + name) and trophies
         p.Fill(x + 290, y + 12, 30, 30, RGB(0.10f, 0.55f, 0.18f)); p.Disc(x + 305, y + 27, 9, RGB(1, 1, 1, 0.9f));
         gfx::DrawTextOutlined(p, x + 328, y + 14, 22, e.who, RGB(1, 1, 1));
-        std::string tr = gfx::FmtInt(e.trophies);
-        gfx::DrawTextOutlined(p, x + 668 - p.TextWidth(tr, 24), y + 12, 24, tr, RGB(1, 1, 1));
-        Icon(kCrown, x + 692, y + 28, 36);
+        if (showTrophies) {
+            std::string tr = gfx::FmtInt(e.trophies);
+            gfx::DrawTextOutlined(p, x + 668 - p.TextWidth(tr, 24), y + 12, 24, tr, RGB(1, 1, 1));
+            Icon(kCrown, x + 692, y + 28, 36);
+        }
         // time
         gfx::DrawTextOutlined(p, x + w - 22 - p.TextWidth(e.ago, 20), y + 14, 20, e.ago, RGB(1, 1, 1));
         // troops used

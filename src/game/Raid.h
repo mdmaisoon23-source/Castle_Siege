@@ -14,8 +14,13 @@ struct RaidResult {
     int lost[3] = {};        // food, wood, stone taken
     int gold = 0;
     int troopsLost = 0;      // garrison troops that fell
+    int army[6] = {};        // the raiders' army composition
+    int attackerIdx = 0;     // index into the raider name table
     const char* attacker = "Raider";
 };
+
+// Name of the raider at an index (wraps for any value).
+const char* RaiderName(int idx);
 
 // Resolves one raid from the saved castle: garrison and towers defend, the raider's strength
 // grows with how far the campaign has been pushed. Deterministic for a given seed.

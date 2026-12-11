@@ -71,6 +71,9 @@ bool LoadGame(SaveData& out, const std::string& path) {
     bool sawCount = false;
     bool sawArmy = false;
     bool sawTraining = false;
+    bool sawRaids = false;
+    long long declaredRaids = 0;
+    std::vector<SavedRaid> raids;
     long long declaredCount = 0;
     long long declaredTraining = 0;
     std::vector<SavedBuilding> buildings;
@@ -216,6 +219,38 @@ bool LoadGame(SaveData& out, const std::string& path) {
             if (!(ss >> tok) || !ParseInt(tok, n) || n < 0 || n > kMaxTraining) return false;
             declaredTraining = n;
             sawTraining = true;
+        } else if (key == "raids") {
+            std::string tok;
+            long long n = 0;
+            if (!(ss >> tok) || !ParseInt(tok, n) || n < 0 || n > kMaxRaids * 4) return false;
+            declaredRaids = n;
+            sawRaids = true;
+        } else if (key == "raid") {
+            std::string tok[16];
+            int got = 0;
+            while (got < 16 && (ss >> tok[got])) ++got;
+            if (got < 10) continue;  // incomplete entry: ignore
+            long long when = 0, pct = 0, st = 0, held = 0, f0 = 0, f1 = 0, f2 = 0, gl = 0, tl = 0, at = 0;
+            if (!ParseInt(tok[0], when) || !ParseInt(tok[1], pct) || !ParseInt(tok[2], st) ||
+                !ParseInt(tok[3], held) || !ParseInt(tok[4], f0) || !ParseInt(tok[5], f1) ||
+                !ParseInt(tok[6], f2) || !ParseInt(tok[7], gl) || !ParseInt(tok[8], tl) ||
+                !ParseInt(tok[9], at)) continue;
+            SavedRaid r;
+            r.when = when;
+            r.percent = static_cast<int>(std::clamp<long long>(pct, 0, 100));
+            r.stars = static_cast<int>(std::clamp<long long>(st, 0, 3));
+            r.held = (held != 0) ? 1 : 0;
+            r.lost[0] = static_cast<int>(std::clamp<long long>(f0, 0, 1000000000));
+            r.lost[1] = static_cast<int>(std::clamp<long long>(f1, 0, 1000000000));
+            r.lost[2] = static_cast<int>(std::clamp<long long>(f2, 0, 1000000000));
+            r.gold = static_cast<int>(std::clamp<long long>(gl, 0, 1000000000));
+            r.troopsLost = static_cast<int>(std::clamp<long long>(tl, 0, 100000));
+            r.attacker = static_cast<int>(std::clamp<long long>(at, 0, 63));
+            for (int i = 0; i < 6 && 10 + i < got; ++i) {
+                long long v = 0;
+                if (ParseInt(tok[10 + i], v)) r.army[i] = static_cast<int>(std::clamp<long long>(v, 0, 100000));
+            }
+            raids.push_back(r);
         } else if (key == "trainingentry") {
             std::string a, b, c;
             if (!(ss >> a >> b >> c)) continue;  // ignore incomplete entry
@@ -235,11 +270,14 @@ bool LoadGame(SaveData& out, const std::string& path) {
     if (!sawMagic || !sawResources || !sawCount) return false;
     if (static_cast<long long>(buildings.size()) != declaredCount) return false;
     if (sawTraining && static_cast<long long>(training.size()) != declaredTraining) return false;
+    if (sawRaids && static_cast<long long>(raids.size()) != declaredRaids) return false;
+    if (!sawRaids) raids.clear();  // ignore stray entries without a header
     if (!sawTraining) training.clear();  // ignore stray entries without a header
     (void)sawArmy;                      // presence is optional; defaults are zeros
 
     out.buildings = std::move(buildings);
     out.training = std::move(training);
+    out.raids = std::move(raids);
     out.exists = true;
     return true;
 }
@@ -288,6 +326,14 @@ bool SaveGame(const SaveData& data, const std::string& path) {
         out << "\n";
         out << "pennants " << data.pennants << "\n";
         out << "herolvl " << data.heroLvl[0] << ' ' << data.heroLvl[1] << "\n";
+        out << "raids " << data.raids.size() << "\n";
+        for (const SavedRaid& r : data.raids) {
+            out << "raid " << r.when << ' ' << r.percent << ' ' << r.stars << ' ' << r.held
+                << ' ' << r.lost[0] << ' ' << r.lost[1] << ' ' << r.lost[2]
+                << ' ' << r.gold << ' ' << r.troopsLost << ' ' << r.attacker;
+            for (int i = 0; i < 6; ++i) out << ' ' << r.army[i];
+            out << "\n";
+        }
         out << "training " << data.training.size() << "\n";
         for (const SavedTraining& t : data.training) {
             out << "trainingentry " << t.troop << ' ' << t.remaining << ' ' << t.total << "\n";
