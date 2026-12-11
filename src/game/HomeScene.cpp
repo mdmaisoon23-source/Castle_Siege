@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include "../engine/Engine.h"
+#include "Raid.h"
 #include "../engine/Gfx.h"
 #include "../engine/Save.h"
 #include "BuildingData.h"
@@ -65,11 +66,16 @@ class HomeScene final : public IScene {
 public:
     void OnEnter(Services& s) override {
         s_ = &s; Build();
+        MaybeRaid();
         std::string civ = CivName(Game().hero);
         s.audio->PlayMusic({ civ + " - Build 1", civ + " - Build 2" }, true);
     }
 
     void Update(float dt, const InputState& in) override {
+        if (raidOpen_) {                                  // the raid report owns the screen until dismissed
+            if (in.mouseReleased) { raidOpen_ = false; }
+            return;
+        }
         t_ += dt;
         peace_ = std::max(0.f, peace_ - dt);
         toastT_ = std::max(0.f, toastT_ - dt);
@@ -191,6 +197,7 @@ public:
             p.Fill(640 - w / 2, 150, w, 44, RGB(0.05f, 0.06f, 0.1f, 0.75f * a));
             gfx::DrawTextCentered(p, 640, 158, 24, toast_, RGB(1, 0.95f, 0.75f, a));
         }
+        DrawRaidCard(p);
     }
 
 private:
@@ -690,6 +697,47 @@ private:
         gfx::DrawTextCentered(p, attackR_.x + attackR_.w / 2, attackR_.y - 26, 20, "ATTACK", RGB(1, 1, 1));
     }
 
+    // One raid per launch: defence is automatic in the real game, so this resolves the fight
+    // your castle already has (garrison + towers) and reports it.
+    void MaybeRaid() {
+        static bool done = false;                      // once per run of the game
+        if (done) return;
+        done = true;
+        cs::SaveData save;
+        if (!cs::LoadGame(save) || !save.exists) return;
+        const unsigned seed = (unsigned)(std::time(nullptr) / 3600u) ^ 0x9e3779b9u;
+        raid_ = cs::SimulateRaid(save, seed);
+        if (!raid_.valid) return;
+        cs::ApplyRaid(raid_);
+        Build();                                       // resource numbers on screen are now the raided ones
+        raidOpen_ = true;
+    }
+
+    void DrawRaidCard(gfx::Painter& p) {
+        if (!raidOpen_) return;
+        p.Fill(0, 0, 1280, 720, RGB(0.f, 0.f, 0.f, 0.55f));
+        const float x = 330, y = 170, w = 620, h = 400;
+        p.Bevel(x, y, w, h, RGB(0.42f, 0.38f, 0.30f));
+        p.Fill(x + 14, y + 14, w - 28, h - 28, RGB(0.16f, 0.13f, 0.11f));
+        gfx::DrawTextCentered(p, x + w / 2, y + 34, 34,
+                              raid_.held ? "YOUR DEFENCE HELD" : "YOUR CASTLE WAS RAIDED",
+                              raid_.held ? RGB(0.5f, 0.95f, 0.5f) : RGB(0.98f, 0.42f, 0.35f));
+        gfx::DrawTextCentered(p, x + w / 2, y + 84, 22, std::string(raid_.attacker) + " attacked while you were away", RGB(0.92f, 0.9f, 0.82f));
+        for (int i = 0; i < 3; ++i) {
+            const float sx = x + w / 2 - 92 + i * 92;
+            p.Star(sx, y + 140, 22, i < raid_.stars ? RGB(1.f, 0.85f, 0.2f) : RGB(0.35f, 0.33f, 0.3f));
+        }
+        gfx::DrawTextCentered(p, x + w / 2, y + 176, 24, "Castle destroyed: " + std::to_string(raid_.percent) + "%", RGB(1, 1, 1));
+        gfx::DrawTextCentered(p, x + w / 2, y + 214, 22, "Taken from your stores", RGB(0.85f, 0.8f, 0.7f));
+        static const char* kRes[3] = { "Food", "Wood", "Stone" };
+        for (int i = 0; i < 3; ++i)
+            gfx::DrawTextCentered(p, x + w / 2, y + 244 + i * 26, 20,
+                                  std::string(kRes[i]) + "  -" + std::to_string(raid_.lost[i]), RGB(0.95f, 0.6f, 0.45f));
+        if (raid_.troopsLost > 0)
+            gfx::DrawTextCentered(p, x + w / 2, y + 244 + 78, 20, "Garrison losses: " + std::to_string(raid_.troopsLost) + " infantry", RGB(0.95f, 0.6f, 0.45f));
+        gfx::DrawTextCentered(p, x + w / 2, y + h - 56, 20, "Tap to continue", RGB(0.8f, 0.78f, 0.7f));
+    }
+
     void DrawInfo(gfx::Painter& p) {
         if (sel_ < 0 || sel_ >= (int)cells_.size()) return;
         const Cell& c = cells_[sel_];
@@ -728,6 +776,8 @@ private:
     int drag_ = -1, dragSwap_ = -1, dragTx_ = 0, dragTy_ = 0, dragStartGx_ = 0, dragStartGy_ = 0;
     Rect attackR_{}, builderR_{}, upgradeBtnR_{}, armyR_{}, backR_{}, upgradeR_{};
     bool attackHot_ = false, builderHot_ = false, upgradeBtnHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false;
+    bool raidOpen_ = false;
+    cs::RaidResult raid_{};
 };
 
 } // namespace

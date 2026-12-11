@@ -147,3 +147,11 @@
 - `kHpScale` raised 0.15 -> 0.45 in the same step. With level-appropriate troops the old value let a mid-level army flatten a level-10 castle in about 75 seconds (100%, three stars). Measured on level 10 with the full army plus both heroes: 0.30 gave a 100% clear in 75s of battle clock, 0.45 gives the same clear in about 107s, and a mid-level army reaches 61% and one star at 0.30 where 0.15 finished the map. 0.45 keeps high-level castles a real fight while a strong attack still wins.
 - Battle clock set to 4m 40s (was 5m 37s) to match the reference battle video, where the HUD reads "Battle ends in 4m 21s" about twenty seconds into a fight. A 100% level-10 clear now lands with roughly 2m 50s still on the clock, so the limit is a real ceiling without being tight.
 - Verified with `CS_DEBUG_BATTLE`: `[troop] Infantry lv 4 hp 835 dmg 18`, `[troop] Templar lv 4 hp 2898 dmg 138`, `[troop] Catapult lv 4 hp 4865 dmg 568`, Archer and Cavalry at level 1 because those buildings are not built in the test save.
+
+## Raids: your castle now gets attacked
+
+- New `src/game/Raid.{h,cpp}`. Defence is automatic, as in the real game: the player does not place defenders, the castle's own garrison and towers decide the outcome.
+- `SimulateRaid` weighs the saved army at each troop's training-building level, the Watch Towers (count and level) and the Keep against a raider that grows with campaign progress, with a deterministic seed so a raid is reproducible.
+- The result takes at most 35% of the stockpiles plus a few garrison infantry, writes the save back, and shows a report card on the first Home visit of a session: attacker, destruction %, raiders' stars, the exact losses, and whether the castle held.
+- Verified by screenshot: a test save (42,630 food, 5 buildings, 24/16/8/4/3 army) took a 27% raid from LadyMorgana, lost 5,179 food / 5,620 wood / 2,038 stone and 2 infantry, and the HUD showed exactly those reduced numbers afterwards.
+- Not done yet: the replay, and the Battle Log's defence list still shows its old hardcoded sample entries instead of real raids.
