@@ -73,7 +73,16 @@ public:
 
     void Update(float dt, const InputState& in) override {
         if (raidOpen_) {                                  // the raid report owns the screen until dismissed
-            if (in.mouseReleased) { raidOpen_ = false; }
+            mx_ = in.mouseX; my_ = in.mouseY;             // the card is drawn from these too
+            if (in.mouseReleased) {
+                if (Hit(ReplayRect())) { raidOpen_ = false; replayT_ = 0.f; }   // watch the fight
+                else raidOpen_ = false;
+            }
+            return;
+        }
+        if (replayT_ >= 0.f) {                            // the defence replay plays out, then the card returns
+            replayT_ += dt;
+            if (replayT_ >= kReplayDur) { replayT_ = -1.f; raidOpen_ = true; }
             return;
         }
         t_ += dt;
@@ -197,6 +206,7 @@ public:
             p.Fill(640 - w / 2, 150, w, 44, RGB(0.05f, 0.06f, 0.1f, 0.75f * a));
             gfx::DrawTextCentered(p, 640, 158, 24, toast_, RGB(1, 0.95f, 0.75f, a));
         }
+        DrawReplay(p);
         DrawRaidCard(p);
     }
 
@@ -716,7 +726,7 @@ private:
     void DrawRaidCard(gfx::Painter& p) {
         if (!raidOpen_) return;
         p.Fill(0, 0, 1280, 720, RGB(0.f, 0.f, 0.f, 0.55f));
-        const float x = 330, y = 170, w = 620, h = 400;
+        const float x = 330, y = 170, w = 620, h = 470;
         p.Bevel(x, y, w, h, RGB(0.42f, 0.38f, 0.30f));
         p.Fill(x + 14, y + 14, w - 28, h - 28, RGB(0.16f, 0.13f, 0.11f));
         gfx::DrawTextCentered(p, x + w / 2, y + 34, 34,
@@ -735,7 +745,61 @@ private:
                                   std::string(kRes[i]) + "  -" + std::to_string(raid_.lost[i]), RGB(0.95f, 0.6f, 0.45f));
         if (raid_.troopsLost > 0)
             gfx::DrawTextCentered(p, x + w / 2, y + 244 + 78, 20, "Garrison losses: " + std::to_string(raid_.troopsLost) + " infantry", RGB(0.95f, 0.6f, 0.45f));
-        gfx::DrawTextCentered(p, x + w / 2, y + h - 56, 20, "Tap to continue", RGB(0.8f, 0.78f, 0.7f));
+        Rect r = ReplayRect();
+        const bool hot = mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h;
+        p.Bevel(r.x, r.y, r.w, r.h, hot ? RGB(1.f, 0.80f, 0.30f) : RGB(0.78f, 0.62f, 0.26f));
+        gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 10, 24, "Watch replay", RGB(0.15f, 0.10f, 0.04f));
+        gfx::DrawTextCentered(p, x + w / 2, y + h - 30, 18, "or tap anywhere else to continue", RGB(0.8f, 0.78f, 0.7f));
+    }
+
+    Rect ReplayRect() const { return { 330 + 620 / 2 - 130, 170 + 470 - 96, 260, 52 }; }
+
+    // The raid, played back: the raiders you were hit by walk in from the south edge, your towers
+    // shoot at them, and the destruction counter climbs to the percent the card reported.
+    void DrawReplay(gfx::Painter& p) {
+        if (replayT_ < 0.f) return;
+        const float t = replayT_;
+        int keep = 0;
+        for (int i = 1; i < (int)cells_.size(); ++i)
+            if (cells_[i].type < 0 && cells_[i].level > cells_[keep].level) keep = i;
+        const Vec2 kc = FootCentre(p, cells_[keep]);
+
+        p.Fill(0, 0, 1280, 720, RGB(0.02f, 0.03f, 0.06f, 0.35f));   // the replay owns the screen
+        p.Fill(0, 0, 1280, 58, RGB(0.03f, 0.04f, 0.08f, 1.f));
+        gfx::DrawTextCentered(p, 640, 14, 26, std::string("Defence replay  -  ") + raid_.attacker + " is attacking", RGB(1, 0.92f, 0.72f));
+
+        Vec2 pos[12];
+        int alive = 0;
+        for (int i = 0; i < 12; ++i) {
+            const float delay = 0.10f * (float)i;
+            const float u = std::clamp((t - delay) / (kReplayDur - 2.0f), 0.f, 1.f);
+            const float sx = 150.f + (float)((i * 173) % 980);
+            const float sy = 705.f;
+            pos[i] = { sx + (kc.x - sx) * u, sy + (kc.y - sy) * u };
+            if (u >= 0.97f) continue;
+            ++alive;
+            p.Disc(pos[i].x, pos[i].y + 7, 9, RGB(0.f, 0.f, 0.f, 0.30f));
+            p.Disc(pos[i].x, pos[i].y, 8, RGB(0.86f, 0.26f, 0.20f));
+            p.Disc(pos[i].x - 2, pos[i].y - 3, 3, RGB(1.f, 0.62f, 0.42f));
+        }
+        const float phase = std::fmod(t, 0.5f) / 0.5f;
+        if (alive > 0 && phase < 0.45f) {
+            for (const Cell& c : cells_) {
+                if (c.type != 9) continue;                        // Watch Tower
+                const Vec2 tc = FootCentre(p, c);
+                int best = -1; float bd = 1e9f;
+                for (int i = 0; i < 12; ++i) {
+                    const float d = (pos[i].x - tc.x) * (pos[i].x - tc.x) + (pos[i].y - tc.y) * (pos[i].y - tc.y);
+                    if (d < bd) { bd = d; best = i; }
+                }
+                if (best < 0) continue;
+                p.Line({ tc.x, tc.y - 40 }, pos[best], 2.f, RGB(1.f, 0.9f, 0.45f, 1.f - phase * 2.f));
+            }
+        }
+        const float prog = std::clamp(t / (kReplayDur - 1.4f), 0.f, 1.f);
+        const int shown = (int)std::lround((float)raid_.percent * prog);
+        gfx::DrawTextOutlined(p, 40, 84, 30, "Castle destroyed: " + std::to_string(shown) + "%", RGB(1, 1, 1));
+        gfx::DrawTextOutlined(p, 40, 124, 20, raid_.held ? "Your towers and garrison are holding them" : "They are breaking through", RGB(0.95f, 0.8f, 0.6f));
     }
 
     void DrawInfo(gfx::Painter& p) {
@@ -777,6 +841,8 @@ private:
     Rect attackR_{}, builderR_{}, upgradeBtnR_{}, armyR_{}, backR_{}, upgradeR_{};
     bool attackHot_ = false, builderHot_ = false, upgradeBtnHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false;
     bool raidOpen_ = false;
+    float replayT_ = -1.f;                       // >= 0 while the defence replay plays
+    static constexpr float kReplayDur = 6.5f;    // seconds
     cs::RaidResult raid_{};
 };
 

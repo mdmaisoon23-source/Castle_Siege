@@ -157,4 +157,5 @@
 - Outcome curve is deliberately steep (`pow(share, 1.6)`): a thin garrison should get wrecked, a real army with towers behind it should hold at a few percent.
 - Testing limit: the game's save parser rejected the hand-written test saves, so every run fell back to the built-in default castle (no army, two towers) and reported the same 26%. The card, the deduction and the save write-back are verified end to end; the garrison term could not be varied in testing.
 - Raids are kept in the save (`raids N` + one `raid` line each, newest first, last 10) and the Battle Log's Defense tab now lists them: raider name, percent, stars, loot taken and the army they brought. Sample rows only appear while the castle has never been raided.
-- Not done yet: the replay itself.
+- The replay is in: the card now has a "Watch replay" button. It plays back the raid over your own castle layout - a dozen raider squads march in from the south edge, every Watch Tower shoots at the nearest one, the destruction counter climbs to the percent the card reported, and the card comes back when it ends. It is a reconstruction from the result, not a recording of a full simulation.
+- Card grew to 470px tall so the replay button no longer covers the garrison-loss line.
