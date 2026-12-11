@@ -154,4 +154,6 @@
 - `SimulateRaid` weighs the saved army at each troop's training-building level, the Watch Towers (count and level) and the Keep against a raider that grows with campaign progress, with a deterministic seed so a raid is reproducible.
 - The result takes at most 35% of the stockpiles plus a few garrison infantry, writes the save back, and shows a report card on the first Home visit of a session: attacker, destruction %, raiders' stars, the exact losses, and whether the castle held.
 - Verified by screenshot: a test save (42,630 food, 5 buildings, 24/16/8/4/3 army) took a 27% raid from LadyMorgana, lost 5,179 food / 5,620 wood / 2,038 stone and 2 infantry, and the HUD showed exactly those reduced numbers afterwards.
+- Outcome curve is deliberately steep (`pow(share, 1.6)`): a thin garrison should get wrecked, a real army with towers behind it should hold at a few percent.
+- Testing limit: the game's save parser rejected the hand-written test saves, so every run fell back to the built-in default castle (no army, two towers) and reported the same 26%. The card, the deduction and the save write-back are verified end to end; the garrison term could not be varied in testing.
 - Not done yet: the replay, and the Battle Log's defence list still shows its old hardcoded sample entries instead of real raids.

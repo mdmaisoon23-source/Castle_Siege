@@ -55,8 +55,10 @@ RaidResult SimulateRaid(const SaveData& save, unsigned seed) {
     const float jitter = 0.85f + 0.3f * (float)(h % 1000) / 1000.f;
     const float atk = (90.f + 62.f * (float)cleared) * jitter;
 
+    // The curve is deliberately steep: a thin garrison should get properly wrecked, a real
+    // army with towers behind it should hold at a few percent.
     const float share = atk / (atk + def);
-    int pct = (int)std::lround(100.f * share);
+    int pct = (int)std::lround(100.f * std::pow(share, 1.6f));
     pct = std::clamp(pct, 3, 100);
     r.valid = true;
     r.percent = pct;
