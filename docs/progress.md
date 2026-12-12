@@ -159,3 +159,12 @@
 - Raids are kept in the save (`raids N` + one `raid` line each, newest first, last 10) and the Battle Log's Defense tab now lists them: raider name, percent, stars, loot taken and the army they brought. Sample rows only appear while the castle has never been raided.
 - The replay is in: the card now has a "Watch replay" button. It plays back the raid over your own castle layout - a dozen raider squads march in from the south edge, every Watch Tower shoots at the nearest one, the destruction counter climbs to the percent the card reported, and the card comes back when it ends. It is a reconstruction from the result, not a recording of a full simulation.
 - Card grew to 470px tall so the replay button no longer covers the garrison-loss line.
+
+## The castle is alive: villagers, chimney smoke, cloud shadows, birds
+
+- First piece of the art/animation pass, all procedural (no new art assets).
+- Four villagers walk the roads outside the walls, back and forth, drawn with the shared `Painter::Figure` walker (swinging legs, flip to face the way they walk, soft shadow under them).
+- The Keep and the Storehouse now have a chimney plume: nine drifting puffs per chimney, stateless (position is a function of time), rising and fading with a little wind drift.
+- Three soft cloud shadows drift across the grass under the buildings, and four birds cross the sky with flapping wings.
+- Verified by screenshot: villagers visible on the north and west roads, the smoke plume above the Keep tower, shadows on the grass.
+- Still open on the art pass: asset-packed sprites for more building and troop art, per-building animation frames (windmill sails, forge sparks), and real pathfinding for the villagers.

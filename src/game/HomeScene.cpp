@@ -184,6 +184,7 @@ public:
         atlas_ = s_->assets->LoadTexture(kAtlas);
 
         DrawGround(p);
+        DrawCloudShadows(p);
 
         int sgx = 0, sgy = 0; float sdepth = 0;
         if (drag_ >= 0) {                                              // show the carried building on its target tile
@@ -196,6 +197,9 @@ public:
         std::stable_sort(items_.begin(), items_.end(), [](const Item& a, const Item& b) { return a.depth < b.depth; });
         for (auto& it : items_) it.fn();
         if (drag_ >= 0) { Cell& c = cells_[drag_]; c.gx = sgx; c.gy = sgy; c.depth = sdepth; }
+        DrawVillagers(p);
+        DrawSmoke(p);
+        DrawBirds(p);
 
         if (!atlasOk_) gfx::DrawTextCentered(p, 640, 330, 26, "Loading art... (put atlas_packed.png in assets/home/)", RGB(1, 1, 1));
         DrawHud(p);
@@ -750,6 +754,74 @@ private:
         p.Bevel(r.x, r.y, r.w, r.h, hot ? RGB(1.f, 0.80f, 0.30f) : RGB(0.78f, 0.62f, 0.26f));
         gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 10, 24, "Watch replay", RGB(0.15f, 0.10f, 0.04f));
         gfx::DrawTextCentered(p, x + w / 2, y + h - 30, 18, "or tap anywhere else to continue", RGB(0.8f, 0.78f, 0.7f));
+    }
+
+    // ------------------------------------------------------------------ life over the castle
+    // Soft shadows drifting over the grass, so the ground is never perfectly still.
+    void DrawCloudShadows(gfx::Painter& p) {
+        for (int i = 0; i < 3; ++i) {
+            const float speed = 7.f + 2.5f * (float)i;
+            const float x = std::fmod(t_ * speed + (float)i * 620.f, 1900.f) - 300.f;
+            const float y = 330.f + 150.f * (float)i + 18.f * std::sin(t_ * 0.18f + (float)i);
+            p.Ellipse(x, y, 225.f, 100.f, RGB(0.03f, 0.06f, 0.03f, 0.13f), 24);
+            p.Ellipse(x + 90.f, y - 22.f, 140.f, 66.f, RGB(0.03f, 0.06f, 0.03f, 0.11f), 24);
+        }
+    }
+
+    // Villagers walking the roads of your castle, back and forth, so the courtyard is never empty.
+    void DrawVillagers(gfx::Painter& p) {
+        struct Walk { float x0, y0, x1, y1, speed, phase; Color tunic; };
+        // along the roads outside the walls, where they are in plain sight
+        const Walk walks[] = {
+            { 5.5f, -7.0f, 5.5f, 1.2f, 0.040f, 0.00f, RGB(0.52f, 0.36f, 0.22f) },   // the north road in
+            { 5.5f, 1.2f, 5.5f, -7.0f, 0.034f, 0.34f, RGB(0.30f, 0.42f, 0.55f) },   // and back out
+            { 5.5f, -7.0f, 5.5f, 1.2f, 0.046f, 0.68f, RGB(0.45f, 0.30f, 0.42f) },   // a third on the same road
+            { -6.5f, 4.5f, -2.0f, 4.5f, 0.038f, 0.15f, RGB(0.35f, 0.45f, 0.30f) },  // the west road
+        };
+        for (const Walk& w : walks) {
+            const float u = std::fmod(t_ * w.speed + w.phase, 1.f);
+            const float k = (u < 0.5f) ? u * 2.f : (1.f - u) * 2.f;       // there and back
+            const float gx = w.x0 + (w.x1 - w.x0) * k, gy = w.y0 + (w.y1 - w.y0) * k;
+            const Vec2 q = p.S(gx, gy);
+            const bool flip = (u < 0.5f) ? (w.x1 < w.x0) : (w.x1 > w.x0);
+            p.Ellipse(q.x, q.y, 9.f, 4.f, RGB(0.f, 0.f, 0.f, 0.22f), 14);
+            p.Figure(q.x, q.y, 1.35f, w.tunic, RGB(0.93f, 0.78f, 0.62f), t_ * 7.f + w.phase * 9.f, flip);
+        }
+    }
+
+    // Chimney smoke from the Keep and the storehouse: stateless puffs, three per chimney.
+    void DrawSmoke(gfx::Painter& p) {
+        for (int i = 0; i < (int)cells_.size(); ++i) {
+            const Cell& c = cells_[i];
+            const bool chimney = (c.c == 'K') || (c.c == 'H') || c.type == 8;   // keep, store house, Storehouse
+            if (!chimney) continue;
+            const Vec2 f = FootCentre(p, c);
+            const float top = f.y - 74.f * c.n * c.mult;
+            for (int k = 0; k < 9; ++k) {
+                const float phase = std::fmod(t_ * 0.30f + (float)k * 0.111f + (float)((i * 7) % 11) * 0.05f, 1.f);
+                const float jx = (gfx::Hash01((unsigned)(i * 31 + k * 7)) - 0.5f) * 18.f * (0.4f + phase);
+                const float jy = (gfx::Hash01((unsigned)(i * 17 + k * 5 + 3)) - 0.5f) * 14.f * (0.4f + phase);
+                const float x = f.x + 5.f * c.n + 30.f * phase + jx;
+                const float y = top - 104.f * phase + jy;
+                const float a = 0.34f * (1.f - phase) * std::min(1.f, phase * 5.f);
+                const float r = 3.5f + 7.f * phase;
+                p.Disc(x, y, r, RGB(0.95f, 0.95f, 0.93f, a));
+                p.Disc(x + r * 0.3f, y + r * 0.3f, r * 0.75f, RGB(0.55f, 0.55f, 0.53f, a * 0.35f));
+            }
+        }
+    }
+
+    // A few birds crossing above the castle, wings flapping.
+    void DrawBirds(gfx::Painter& p) {
+        for (int i = 0; i < 4; ++i) {
+            const float speed = 22.f + 6.f * (float)i;
+            const float x = std::fmod(t_ * speed + (float)i * 350.f, 1560.f) - 140.f;
+            const float y = 86.f + 20.f * std::sin(t_ * 0.5f + (float)i * 1.7f) + 15.f * (float)i;
+            const float flap = std::sin(t_ * 7.f + (float)i) * 3.5f;
+            const Color ink = RGB(0.13f, 0.13f, 0.16f, 0.75f);
+            p.Line({ x - 9.f, y - flap }, { x, y }, 2.f, ink);
+            p.Line({ x, y }, { x + 9.f, y - flap }, 2.f, ink);
+        }
     }
 
     Rect ReplayRect() const { return { 330 + 620 / 2 - 130, 170 + 470 - 96, 260, 52 }; }
