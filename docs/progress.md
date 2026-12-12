@@ -168,3 +168,8 @@
 - Three soft cloud shadows drift across the grass under the buildings, and four birds cross the sky with flapping wings.
 - Verified by screenshot: villagers visible on the north and west roads, the smoke plume above the Keep tower, shadows on the grass.
 - Still open on the art pass: asset-packed sprites for more building and troop art, per-building animation frames (windmill sails, forge sparks), and real pathfinding for the villagers.
+
+## Scaffolding and a builder on buildings under construction
+
+- A building that is being built or upgraded now shows a wooden scaffold over its footprint (two uprights, two cross beams and a diagonal brace) and a builder at its foot swinging a hammer, on top of the existing grey tint and progress bar.
+- Verified by screenshot on a tower in the north wall: poles, brace, builder and the green progress bar all draw over the real sprite.

@@ -484,6 +484,24 @@ private:
             float bw = 64.f, bx = f.x - bw / 2, by = f.y - kTH * 1.1f;
             p.Fill(bx - 1, by - 1, bw + 2, 9, RGB(0.f, 0.f, 0.f, 0.6f));
             p.Fill(bx, by, bw * frac, 7, RGB(0.3f, 0.85f, 0.3f));
+
+            // scaffolding over the footprint, and a builder swinging a hammer at its foot
+            const float hw = w * 0.42f, hh = w * 0.62f;
+            const Color wood = RGB(0.52f, 0.36f, 0.20f, 0.92f), woodDark = RGB(0.38f, 0.25f, 0.13f, 0.92f);
+            p.Line({ f.x - hw, f.y - hh }, { f.x - hw, f.y + 4.f }, 3.5f, wood);
+            p.Line({ f.x + hw, f.y - hh }, { f.x + hw, f.y + 4.f }, 3.5f, wood);
+            for (int lv = 1; lv <= 2; ++lv) {
+                const float yy = f.y - hh * (float)lv / 2.6f;
+                p.Line({ f.x - hw, yy }, { f.x + hw, yy }, 2.5f, woodDark);
+            }
+            p.Line({ f.x - hw, f.y }, { f.x + hw, f.y - hh * 0.75f }, 2.f, wood);
+            p.Line({ f.x + hw, f.y }, { f.x - hw, f.y - hh * 0.75f }, 2.f, wood);
+            const float bx2 = f.x - hw - 14.f, by2 = f.y + 6.f;
+            p.Ellipse(bx2, by2, 8.f, 3.5f, RGB(0.f, 0.f, 0.f, 0.22f), 12);
+            p.Figure(bx2, by2, 1.2f, RGB(0.45f, 0.33f, 0.22f), RGB(0.93f, 0.78f, 0.62f), t_ * 5.f, false);
+            const float sw = std::sin(t_ * 6.f) * 0.9f;
+            p.Line({ bx2 + 5.f, by2 - 12.f }, { bx2 + 11.f + 5.f * sw, by2 - 20.f + 6.f * sw }, 2.f, RGB(0.30f, 0.22f, 0.14f));
+            p.Disc(bx2 + 11.f + 5.f * sw, by2 - 20.f + 6.f * sw, 3.f, RGB(0.55f, 0.55f, 0.58f));
         }
         if (c.c == 'Q' || c.c == 'F' || c.c == 'L') {   // little "ready to collect" pulse
             float a = 0.5f + 0.5f * std::sin(t_ * 3.f + c.gx);
