@@ -190,3 +190,4 @@
 - Raids are now gated to at most one every three hours of real time (`kRaidGapSecs`), so opening the game twice in a row no longer means two raids.
 - Verified: `CS_TEST_REPAIR=1` repaired a damaged Archer Tower (food 859 -> 619, cost 240/160/80 at level 8), the save's damaged count dropped 6 -> 5, and the screenshot shows the stain and rubble on the Keep.
 - Test hooks: `CS_DEBUG_DAMAGE=1` prints every damaged building with a suggested tap point.
+- The raid card now says how many buildings are wrecked ("6 buildings wrecked - tap them to repair") so the repair step is not a hidden one.

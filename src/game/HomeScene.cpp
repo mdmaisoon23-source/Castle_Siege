@@ -819,6 +819,8 @@ private:
             cells_[targets[std::min(at, targets.size() - 1)]].damaged = true;
         }
         SaveLayout();
+        damagedCount_ = 0;
+        for (const Cell& c : cells_) if (c.damaged) ++damagedCount_;
         if (std::getenv("CS_DEBUG_DAMAGE")) {
             for (const Cell& c : cells_)
                 if (c.damaged)
@@ -849,6 +851,9 @@ private:
         for (int i = 0; i < 3; ++i)
             gfx::DrawTextCentered(p, x + w / 2, y + 244 + i * 26, 20,
                                   std::string(kRes[i]) + "  -" + std::to_string(raid_.lost[i]), RGB(0.95f, 0.6f, 0.45f));
+        if (damagedCount_ > 0)
+            gfx::DrawTextCentered(p, x + w / 2, y + 348, 20,
+                                  std::to_string(damagedCount_) + " buildings wrecked - tap them to repair", RGB(1.f, 0.72f, 0.45f));
         if (raid_.troopsLost > 0)
             gfx::DrawTextCentered(p, x + w / 2, y + 244 + 78, 20, "Garrison losses: " + std::to_string(raid_.troopsLost) + " infantry", RGB(0.95f, 0.6f, 0.45f));
         Rect r = ReplayRect();
@@ -1153,6 +1158,7 @@ private:
     Rect attackR_{}, builderR_{}, upgradeBtnR_{}, armyR_{}, backR_{}, upgradeR_{};
     bool attackHot_ = false, builderHot_ = false, upgradeBtnHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false;
     std::vector<Vill> villagers_;
+    int damagedCount_ = 0;
     bool raidOpen_ = false;
     float replayT_ = -1.f;                       // >= 0 while the defence replay plays
     static constexpr float kReplayDur = 6.5f;    // seconds
