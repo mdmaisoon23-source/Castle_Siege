@@ -49,3 +49,15 @@ Art is placeholder; supply your own original assets.
 Title (PLAY) -> Loading (spinning swords, 3s) -> Village (HUD + isometric castle).
 In the village: red X returns to the title screen, the >> button toggles a 3x countdown speed.
 New files: src/engine/Gfx.h, src/game/LoadingScene.cpp, src/game/VillageScene.cpp.
+
+## Play on Windows
+
+Every push to `clone-build` builds a playable Windows x64 zip on GitHub Actions and publishes it to
+the rolling pre-release:
+
+1. Open https://github.com/mdmaisoon23-source/Castle_Siege/releases/tag/windows-latest
+2. Download `CastleSiege-windows-x64.zip` (~8 MB) and unzip it anywhere you can write (Documents is fine).
+3. Run `CastleSiege.exe`. Keep `assets\` next to the exe; the game saves into `save\` beside it.
+
+No installer, no admin rights, nothing else to install - SDL2 and the C++ runtime are built in.
+Windows SmartScreen may say "Windows protected your PC" for an unsigned exe: More info -> Run anyway.

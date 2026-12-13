@@ -242,4 +242,10 @@
 - `.github/workflows/windows-build.yml` builds it on `windows-latest` (free minutes: the repo is
   public), zips `CastleSiege.exe` + `assets/` + a README, uploads the zip as a build artifact, and
   publishes it to a rolling `windows-latest` pre-release so it can be downloaded without a login.
-- Verified: see the workflow run and the asset size in the release.
+- Verified: the workflow run (public repo, free minutes) succeeds; the release asset downloads without a
+  login (HTTP 200, 8,682,532 bytes = 31 files, ~10 MB unzipped: CastleSiege.exe 2.7 MB + assets 7.3 MB);
+  the exe is a 64-bit GUI PE whose only imports are Windows system DLLs (KERNEL32, USER32, GDI32,
+  IMM32, ADVAPI32, OLEAUT32, ole32, SETUPAPI, SHELL32, VERSION, WINMM) - the static CRT and static
+  SDL2 mean no Visual C++ redistributable and no SDL2.dll.
+- NOT verified: the binary has never been launched on Windows from here (no Windows machine, no Wine
+  in the sandbox). Compilation, packaging and dependencies are checked; first launch is his.
