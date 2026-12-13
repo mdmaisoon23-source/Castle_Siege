@@ -42,7 +42,8 @@ if(ANDROID)
         src/platform/main_sdl.cpp
         src/engine/RenderDevice_GL.cpp
         src/engine/Audio_Synth.cpp)
-    target_compile_definitions(CastleSiege PRIVATE CS_USE_GL CS_SYNTH_AUDIO)
+    # NOMINMAX: <windows.h> (pulled in by SDL) defines min/max as macros, which breaks std::min.
+    target_compile_definitions(CastleSiege PRIVATE CS_USE_GL CS_SYNTH_AUDIO NOMINMAX WIN32_LEAN_AND_MEAN)
     target_include_directories(CastleSiege PRIVATE src/engine third_party third_party/stb)
     target_link_libraries(CastleSiege PRIVATE SDL2::SDL2 GLESv3 log android)
     # SDLActivity loads "libmain.so" for the game and "libSDL2.so" for SDL.
@@ -70,7 +71,8 @@ elseif(UNIX)
         src/platform/main_sdl.cpp
         src/engine/RenderDevice_GL.cpp
         src/engine/Audio_Synth.cpp)
-    target_compile_definitions(CastleSiege PRIVATE CS_USE_GL CS_SYNTH_AUDIO)
+    # NOMINMAX: <windows.h> (pulled in by SDL) defines min/max as macros, which breaks std::min.
+    target_compile_definitions(CastleSiege PRIVATE CS_USE_GL CS_SYNTH_AUDIO NOMINMAX WIN32_LEAN_AND_MEAN)
     target_include_directories(CastleSiege PRIVATE src/engine third_party third_party/stb ${SDL2_INCLUDE_DIRS})
     target_link_libraries(CastleSiege PRIVATE ${SDL2_LIBRARIES} dl)
 elseif(WIN32 AND CS_SDL_WINDOWS)
@@ -90,7 +92,8 @@ elseif(WIN32 AND CS_SDL_WINDOWS)
         src/platform/main_sdl.cpp
         src/engine/RenderDevice_GL.cpp
         src/engine/Audio_Synth.cpp)
-    target_compile_definitions(CastleSiege PRIVATE CS_USE_GL CS_SYNTH_AUDIO)
+    # NOMINMAX: <windows.h> (pulled in by SDL) defines min/max as macros, which breaks std::min.
+    target_compile_definitions(CastleSiege PRIVATE CS_USE_GL CS_SYNTH_AUDIO NOMINMAX WIN32_LEAN_AND_MEAN)
     target_include_directories(CastleSiege PRIVATE src/engine third_party third_party/stb)
     # SDL2main supplies WinMain and calls the SDL entry point, so the game starts with no console window.
     target_link_libraries(CastleSiege PRIVATE SDL2::SDL2main SDL2::SDL2-static)
