@@ -68,6 +68,7 @@ public:
     void OnEnter(Services& s) override {
         s_ = &s; Build();
         MaybeRaid();
+        RepairTestHook();
         std::string civ = CivName(Game().hero);
         s.audio->PlayMusic({ civ + " - Build 1", civ + " - Build 2" }, true);
     }
@@ -218,7 +219,7 @@ public:
 
 private:
     struct Item { float depth; std::function<void()> fn; };
-    struct Cell { char c; int gx, gy, n; Sp sp; float mult; bool flip; int level; float depth; float vs = 1.f; int type = -1; float construction_remaining = 0.f; float construction_total = 0.f; bool is_upgrade = false; };
+    struct Cell { char c; int gx, gy, n; Sp sp; float mult; bool flip; int level; float depth; float vs = 1.f; int type = -1; float construction_remaining = 0.f; float construction_total = 0.f; bool is_upgrade = false; bool damaged = false; };
     struct Dec { Sp sp; float gx, gy, w; };
 
     // ------------------------------------------------------------------ layout
@@ -317,6 +318,7 @@ private:
                     cells_[i].flip = b.flip != 0; cells_[i].level = b.level;
                     cells_[i].construction_remaining = b.remaining_secs;
                     cells_[i].construction_total = b.total_secs;
+                    cells_[i].damaged = b.damaged != 0;
                     cells_[i].is_upgrade = b.is_upgrade;
                     if (cells_[i].construction_remaining > 0.f) builders_busy_++;
                 }
@@ -326,6 +328,7 @@ private:
                     Cell k = MakeBuilt(b.type, b.gx, b.gy); k.flip = b.flip != 0; k.level = b.level;
                     k.construction_remaining = b.remaining_secs;
                     k.construction_total = b.total_secs;
+                    k.damaged = b.damaged != 0;
                     k.is_upgrade = b.is_upgrade;
                     if (k.construction_remaining > 0.f) builders_busy_++;
                     cells_.push_back(k);
@@ -397,10 +400,26 @@ private:
     }
 
     static constexpr int kMaxLevel = 10;
+    static constexpr long long kRaidGapSecs = 3 * 3600;   // a castle is raided at most once every three hours
+    static void RepairCost(const Cell& c, int cost[3]) {
+        const int lv = std::max(1, c.level);
+        cost[0] = 30 * lv; cost[1] = 20 * lv; cost[2] = 10 * lv;
+    }
+    void DoRepair() {
+        Cell& c = cells_[sel_];
+        int cost[3]; RepairCost(c, cost);
+        for (int i = 0; i < 3; ++i) if (res_[i] < cost[i]) { Toast("Not enough resources to repair"); return; }
+        for (int i = 0; i < 3; ++i) res_[i] -= cost[i];
+        c.damaged = false;
+        SaveLayout();
+        Toast(std::string(NameOf(c.c)) + " repaired");
+    }
+
     void DoUpgrade() {
         s_->audio->PlayEvent("ui/click");
         if (sel_ < 0 || sel_ >= (int)cells_.size()) return;
         Cell& c = cells_[sel_];
+        if (c.damaged) { DoRepair(); return; }
         if (c.level >= kMaxLevel) { Toast("Already at max level"); return; }
         if (builders_busy_ >= 4) { Toast("No builders free"); return; }
         if (c.construction_remaining > 0.f) { Toast("Already under construction"); return; }
@@ -479,6 +498,30 @@ private:
             p.Quad(a, b, d, e, sel ? RGB(1.f, 0.9f, 0.3f, 0.45f) : RGB(1.f, 1.f, 1.f, 0.25f));
         }
         DrawFoot(c.sp, f.x, f.y - bob, c.n * kTH * 0.5f, w, c.flip, (hot && !sel) ? RGB(1.12f, 1.12f, 1.12f) : RGB(1, 1, 1), c.vs);
+        if (c.damaged) {                        // wrecked by the last raid: scorch, rubble and smoke
+            const float hh = w * 0.62f;
+            {   // a dark smoke stain over the whole footprint, so a wrecked building reads at a glance
+                Vec2 a = p.S((float)c.gx, (float)c.gy), b = p.S(c.gx + (float)c.n, (float)c.gy);
+                Vec2 d = p.S(c.gx + (float)c.n, c.gy + (float)c.n), e = p.S((float)c.gx, c.gy + (float)c.n);
+                p.Quad(a, b, d, e, RGB(0.20f, 0.14f, 0.10f, 0.34f));
+            }
+            p.Ellipse(f.x, f.y - hh * 0.30f, w * 0.34f, hh * 0.30f, RGB(0.18f, 0.15f, 0.13f, 0.42f), 18);
+            for (int k = 0; k < 9; ++k) {
+                const float hx = gfx::Hash01((unsigned)(i * 13 + k * 7 + 1));
+                const float hy = gfx::Hash01((unsigned)(i * 29 + k * 11 + 3));
+                const float rx = f.x - w * 0.34f + hx * w * 0.68f;
+                const float ry = f.y - 2.f - hy * 12.f;
+                const float rr = 4.f + 4.5f * hx;
+                p.Disc(rx, ry + 2.f, rr * 1.05f, RGB(0.10f, 0.09f, 0.08f, 0.35f));
+                p.Disc(rx, ry, rr, RGB(0.50f + 0.12f * hy, 0.47f + 0.10f * hy, 0.43f + 0.08f * hy, 0.97f));
+                p.Disc(rx - rr * 0.3f, ry - rr * 0.35f, rr * 0.55f, RGB(0.64f, 0.61f, 0.56f, 0.9f));
+            }
+            for (int k = 0; k < 3; ++k) {
+                const float ph = std::fmod(t_ * 0.30f + (float)k * 0.33f + (float)(i % 7) * 0.11f, 1.f);
+                p.Disc(f.x + 10.f * ph, f.y - hh * 0.55f - 34.f * ph, 5.f + 8.f * ph,
+                       RGB(0.55f, 0.52f, 0.50f, 0.26f * (1.f - ph)));
+            }
+        }
         if (c.construction_remaining > 0.f) {   // under construction: grey tint + progress bar
             Vec2 a = p.S((float)c.gx, (float)c.gy), b = p.S(c.gx + (float)c.n, (float)c.gy), d = p.S(c.gx + (float)c.n, c.gy + (float)c.n), e = p.S((float)c.gx, c.gy + (float)c.n);
             p.Quad(a, b, d, e, RGB(0.1f, 0.1f, 0.1f, 0.45f));
@@ -578,6 +621,7 @@ private:
         for (auto& c : cells_) {
             cs::SavedBuilding sb{ c.gx, c.gy, c.level, c.flip ? 1 : 0, c.type };
             sb.remaining_secs = c.construction_remaining; sb.total_secs = c.construction_total; sb.is_upgrade = c.is_upgrade;
+            sb.damaged = c.damaged ? 1 : 0;
             save.buildings.push_back(sb);
         }
         cs::SaveGame(save);
@@ -735,17 +779,53 @@ private:
 
     // One raid per launch: defence is automatic in the real game, so this resolves the fight
     // your castle already has (garrison + towers) and reports it.
+    void RepairTestHook() {
+        if (!std::getenv("CS_TEST_REPAIR")) return;
+        for (int i = 0; i < (int)cells_.size(); ++i) {
+            if (!cells_[i].damaged) continue;
+            sel_ = i;
+            const float before[3] = { res_[0], res_[1], res_[2] };
+            int cost[3]; RepairCost(cells_[i], cost);
+            DoRepair();
+            std::printf("[repair] %s at %d,%d damaged=%d food %.0f -> %.0f (cost %d,%d,%d)\n",
+                        NameOf(cells_[i].c), cells_[i].gx, cells_[i].gy, (int)cells_[i].damaged,
+                        before[0], res_[0], cost[0], cost[1], cost[2]);
+            std::fflush(stdout);
+            break;
+        }
+    }
+
     void MaybeRaid() {
         static bool done = false;                      // once per run of the game
         if (done) return;
         done = true;
         cs::SaveData save;
         if (!cs::LoadGame(save) || !save.exists) return;
+        const long long now = (long long)std::time(nullptr);
+        if (!save.raids.empty() && now - save.raids.front().when < kRaidGapSecs) return;  // still at peace
         const unsigned seed = (unsigned)(std::time(nullptr) / 3600u) ^ 0x9e3779b9u;
         raid_ = cs::SimulateRaid(save, seed);
         if (!raid_.valid) return;
         cs::ApplyRaid(raid_);
         Build();                                       // resource numbers on screen are now the raided ones
+
+        // the raid wrecks real buildings (never plain wall tiles): one for every 12% it destroyed
+        std::vector<int> targets;
+        for (int i = 0; i < (int)cells_.size(); ++i)
+            if (cells_[i].c != 'W' && cells_[i].c != 'G') targets.push_back(i);
+        const int dmgCount = std::max(1, (int)std::lround((float)raid_.percent / 12.f));
+        for (int k = 0; k < dmgCount && !targets.empty(); ++k) {
+            const size_t at = (size_t)((long long)k * (long long)targets.size() / dmgCount);
+            cells_[targets[std::min(at, targets.size() - 1)]].damaged = true;
+        }
+        SaveLayout();
+        if (std::getenv("CS_DEBUG_DAMAGE")) {
+            for (const Cell& c : cells_)
+                if (c.damaged)
+                    std::printf("[damage] %s at %d,%d -> tap %d,%d\n", NameOf(c.c), c.gx, c.gy,
+                                640 + (c.gx - c.gy) * 49, 128 + (c.gx + c.gy + c.n) * 33 - 45);
+            std::fflush(stdout);
+        }
         raidOpen_ = true;
     }
 
@@ -1039,6 +1119,13 @@ private:
         p.Fill(r.x, r.y, r.w, r.h, RGB(0.18f, 0.5f, 0.18f));
         p.Fill(r.x, r.y, r.w, r.h * 0.5f, RGB(0.28f, 0.68f, 0.26f));
         const bool ageGated = c.type >= 0 && Age() < BuildingAgeRequired(c.type, c.level + 1);
+        if (c.damaged) {
+            gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 10, 24, "Repair", RGB(1, 1, 1));
+            int rc[3]; RepairCost(c, rc);
+            gfx::DrawText(p, 560, 668, 16, "Wrecked by the raid - cost: " + std::to_string(rc[0]) + " food, " +
+                          std::to_string(rc[1]) + " wood, " + std::to_string(rc[2]) + " stone", RGB(1.f, 0.85f, 0.6f));
+            return;
+        }
         gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 10, 24, ageGated ? ("Age " + std::to_string(BuildingAgeRequired(c.type, c.level + 1))) : "Upgrade", RGB(1, 1, 1));
         if (c.level < kMaxLevel) {
             int cost[3]; BuildingUpgradeCost(c.type, c.level, cost);

@@ -18,6 +18,7 @@ struct SavedBuilding {
     float remaining_secs = 0.f;  // remaining time in spec seconds (0 = not under construction or new)
     float total_secs = 0.f;      // total upgrade/build time in spec seconds
     bool is_upgrade = false;     // true when construction is an upgrade (level advances on completion)
+    int damaged = 0;             // 1 = wrecked by a raid and waiting to be repaired
 };
 
 // One slot of the sequential training queue. Index 0 is currently training.

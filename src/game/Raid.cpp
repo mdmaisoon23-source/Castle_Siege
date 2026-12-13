@@ -98,6 +98,7 @@ bool ApplyRaid(const RaidResult& r, const std::string& path) {
     save.gold = std::max(0, save.gold - r.gold);
     save.army[0] = std::max(0, save.army[0] - r.troopsLost);
 
+
     // keep the raid in the Defense Log, newest first
     SavedRaid rec;
     rec.when = (long long)std::time(nullptr);

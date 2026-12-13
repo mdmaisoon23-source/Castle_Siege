@@ -180,3 +180,13 @@
 - Moving a building (drag and drop) clears the routes so they are recomputed against the new layout.
 - Verified with `CS_DEBUG_VILLAGERS=1`: every villager path is made of single-tile steps, every step lands on a routable tile (`bad steps 0`), and two of the five villagers walk into the courtyard corridor rather than only circling outside the walls.
 - Honest limit: the base castle's open ground is a narrow cross-corridor (11 walkable courtyard tiles), so most routes are straight runs along the roads; the routing shows its worth once a building is dropped on a road, which forces a detour.
+
+## Raids leave wrecked buildings you have to repair
+
+- `SavedBuilding` gains a `damaged` flag, written as the last field of the building line (absent in older saves = undamaged).
+- When a raid resolves, one real building is wrecked for every 12% of the castle the raiders destroyed (walls and gates are never picked, so the damage lands on things you can see and repair).
+- A wrecked building draws a dark smoke stain over its footprint, a rubble pile at its base and a slow smoke wisp.
+- Tap a wrecked building and the info panel offers **Repair** instead of Upgrade, at 30/20/10 per level of food/wood/stone; repairing clears the flag and saves.
+- Raids are now gated to at most one every three hours of real time (`kRaidGapSecs`), so opening the game twice in a row no longer means two raids.
+- Verified: `CS_TEST_REPAIR=1` repaired a damaged Archer Tower (food 859 -> 619, cost 240/160/80 at level 8), the save's damaged count dropped 6 -> 5, and the screenshot shows the stain and rubble on the Keep.
+- Test hooks: `CS_DEBUG_DAMAGE=1` prints every damaged building with a suggested tap point.

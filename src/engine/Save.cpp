@@ -144,6 +144,8 @@ bool LoadGame(SaveData& out, const std::string& path) {
                 sb.total_secs = 0.f;
                 sb.is_upgrade = false;
             }
+            int dmg = 0;
+            if (ss >> dmg) sb.damaged = (dmg != 0) ? 1 : 0;   // absent in older saves -> undamaged
             buildings.push_back(sb);
         } else if (key == "army") {
             std::string tok[kSaveTroopTypes];
@@ -307,6 +309,7 @@ bool SaveGame(const SaveData& data, const std::string& path) {
                 << (b.flip != 0 ? 1 : 0);
             out << ' ' << b.type;  // always written so the construction fields stay aligned
             out << ' ' << b.remaining_secs << ' ' << b.total_secs << ' ' << (b.is_upgrade ? 1 : 0);
+            out << ' ' << (b.damaged != 0 ? 1 : 0);
             out << "\n";
         }
         out << "army";
