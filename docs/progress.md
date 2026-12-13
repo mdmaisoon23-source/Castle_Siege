@@ -218,3 +218,16 @@
 - Balance checked headlessly over 18 raids on the shipped save: no garrison 50-86% and 1-2 stars,
   a thin garrison (12 infantry, 8 archers) 0-30%, a full garrison 0-3%. `CS_RAID_POWER` overrides
   the raider strength multiplier for tuning (default 3).
+
+## The attacker's side: a named opponent and their own stores
+
+- The hero-select page now shows who you are raiding: "Next raid: <name>, <trophies>" with their
+  stores underneath (food / wood / stone / gold), and a "Find another" button that rolls a new one.
+  The opponent lives in `GameState` (name, trophies, stores, seed) so the battle and the log agree.
+- The loot you carry off a random battle is now a share of that opponent's stores scaled by how much
+  of their castle you wrecked, instead of a fixed set of numbers. Campaign levels keep their own
+  stores. Beating an opponent clears the match, so the next battle finds someone new.
+- The result panel and the Attack tab of the Battle Log record the opponent's name and trophies.
+- Also fixed while in here: attacking troops now fight at the level of the castle's own
+  Barracks / Archery Range / Stable (base-layout buildings were being ignored, so troops always
+  fought at level 1).

@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <ctime>
 #include <string>
 #include <vector>
 #include "../engine/Engine.h"
@@ -18,7 +19,27 @@ constexpr const char* kHeroes = "ui/heroes_packed.png";       // 6 columns x 4 r
 // "Select your heroes for battle!" - the page between Home (Attack) and the battle.
 class HeroSelectScene final : public IScene {
 public:
-    void OnEnter(Services& s) override { s_ = &s; t_ = 0; s.audio->PlayMusic({ std::string(CivName(Game().hero)) + " - Keep" }, true); }
+    void OnEnter(Services& s) override {
+        s_ = &s; t_ = 0;
+        if (!Game().oppValid) RollOpponent();
+        s.audio->PlayMusic({ std::string(CivName(Game().hero)) + " - Keep" }, true);
+    }
+
+    // Who you are raiding this time: a name, their trophies and the stores you can carry off.
+    static void RollOpponent() {
+        static const char* names[] = { "Raider_Jax", "IronFist_Lars", "NightOwl_77", "VagueCrib69147", "Baron_Voss", "LadyMorgana" };
+        static unsigned n = 0;
+        const unsigned h = (unsigned)(std::time(nullptr) / 7u) * 2654435761u + (++n) * 40503u;
+        Game().oppSeed = h;
+        Game().oppName = names[h % 6];
+        Game().oppTrophies = 900 + (int)(h >> 7) % 2600;
+        const float k = 0.7f + (float)((h >> 3) % 100) / 100.f;      // 0.7 - 1.7 of a base store
+        Game().oppLoot[0] = (int)(42000.f * k);
+        Game().oppLoot[1] = (int)(110000.f * k);
+        Game().oppLoot[2] = (int)(50000.f * k);
+        Game().oppLoot[3] = (int)(140.f * k);
+        Game().oppValid = true;
+    }
 
     void Update(float dt, const InputState& in) override {
         t_ += dt;
@@ -27,6 +48,8 @@ public:
         closeHot_ = Dist(mx_, my_, kCloseX, kCloseY) < 32.f;
         battleR_ = { 520, 622, 240, 66 };
         battleHot_ = Hit(battleR_);
+        rerollR_ = { 990, 572, 148, 28 };
+        rerollHot_ = Hit(rerollR_);
         hover_ = -1; infoHover_ = -1;
         if (t_ >= 0.4f)
             for (int i = 0; i < kCols * kRows; ++i) {
@@ -42,6 +65,7 @@ public:
                 else Game().hero = (Game().hero == Index(hover_)) ? -1 : Index(hover_);
                 return;
             }
+            if (rerollHot_) { RollOpponent(); return; }
             if (battleHot_) {
                 if (Game().hero < 0) Toast("Select a hero first"); else s_->changeScene(CreateVillageScene());
             }
@@ -89,6 +113,23 @@ public:
             Icon(c, cx, 157, 28);
         }
         for (int i = 0; i < kCols * kRows; ++i) DrawHero(p, i);
+        // who you are about to raid, and what they are holding
+        {
+            const std::string who = "Next raid: " + Game().oppName + "   " + gfx::FmtInt(Game().oppTrophies) + " trophies";
+            p.Fill(122, 566, 1036, 42, RGB(0.95f, 0.89f, 0.72f, 0.97f));
+            p.Fill(122, 566, 1036, 2, RGB(0.55f, 0.38f, 0.18f, 0.5f));
+            p.Fill(122, 606, 1036, 2, RGB(0.55f, 0.38f, 0.18f, 0.5f));
+            gfx::DrawText(p, 140, 572, 17, who, ink);
+            const std::string stores = "stores " + gfx::FmtInt(Game().oppLoot[0]) + " food  " + gfx::FmtInt(Game().oppLoot[1]) +
+                                       " wood  " + gfx::FmtInt(Game().oppLoot[2]) + " stone  " + gfx::FmtInt(Game().oppLoot[3]) + " gold";
+            gfx::DrawText(p, 140, 590, 14, stores, RGB(0.42f, 0.30f, 0.16f));
+            const float k = rerollHot_ ? 1.06f : 1.f;
+            Rect r{ rerollR_.x - rerollR_.w * (k - 1) / 2, rerollR_.y - rerollR_.h * (k - 1) / 2, rerollR_.w * k, rerollR_.h * k };
+            p.Fill(r.x, r.y, r.w, r.h, RGB(0.35f, 0.22f, 0.10f));
+            p.Fill(r.x, r.y, r.w, r.h * 0.5f, RGB(0.52f, 0.34f, 0.16f));
+            gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 5, 17, "Find another", RGB(1.f, 0.95f, 0.8f));
+        }
+
 
         // close seal
         float k = closeHot_ ? 1.1f : 1.f;
@@ -111,8 +152,8 @@ public:
         if (toastT_ > 0) {
             float a = std::min(1.f, toastT_);
             float tw = p.TextWidth(toast_, 22) + 40;
-            p.Fill(640 - tw / 2, 560, tw, 42, RGB(0.05f, 0.06f, 0.1f, 0.8f * a));
-            gfx::DrawTextCentered(p, 640, 568, 22, toast_, RGB(1, 0.95f, 0.75f, a));
+            p.Fill(640 - tw / 2, 502, tw, 42, RGB(0.05f, 0.06f, 0.1f, 0.8f * a));
+            gfx::DrawTextCentered(p, 640, 510, 22, toast_, RGB(1, 0.95f, 0.75f, a));
         }
     }
 
@@ -198,7 +239,8 @@ private:
     bool heroOk_ = false, closeHot_ = false, battleHot_ = false;
     TextureHandle heroTex_ = 0;
     int hover_ = -1, infoHover_ = -1;
-    Rect battleR_{};
+    Rect battleR_{}, rerollR_{};
+    bool rerollHot_ = false;
 };
 
 } // namespace

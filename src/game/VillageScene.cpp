@@ -13,6 +13,7 @@
 #include "ResearchData.h"
 #include "BuildingHp.h"
 #include "TroopStats.h"
+#include "DefenceBattle.h"
 
 namespace cs {
 namespace {
@@ -574,10 +575,15 @@ private:
         heroLvl_[0] = save.heroLvl[0]; heroLvl_[1] = save.heroLvl[1];   // Hall of Heroes training
         resDmgLv_ = save.research[0];                      // University: Sharpened Blades / Padded Armor
         resHpLv_ = save.research[1];
-        {   // troop level = the level of the building that trains that unit (BuildingData.h order)
+        {   // troop level = the level of the building that trains that unit (BuildingData.h order).
+            // The base castle's own Barracks / Archery Range / Stable count, not just bought ones.
             int bld[3] = { 1, 1, 1 };                       // Barracks, Archery Range, Stable
-            for (const SavedBuilding& sb : save.buildings)
-                if (sb.type >= 0 && sb.type <= 2) bld[sb.type] = std::max(bld[sb.type], sb.level);
+            std::vector<cs::DefBldIn> castle;
+            cs::CollectCastle(save, castle);
+            for (const cs::DefBldIn& b : castle) {
+                const int slot = (b.c == 'B') ? 0 : (b.c == 'A') ? 1 : (b.c == 'S') ? 2 : -1;
+                if (slot >= 0) bld[slot] = std::max(bld[slot], b.level);
+            }
             troopLvl_[kSword] = bld[0];
             troopLvl_[kArcher] = bld[1];
             troopLvl_[kKnight] = bld[2];
@@ -778,7 +784,9 @@ private:
         BattleRecord r;                                        // save this fight to the Battle Log
         static const char* names[] = { "Raider_Jax", "IronFist_Lars", "NightOwl_77", "DiFF7Skyns", "VagueCrib69147", "ShadowKnight_88", "Baron_Voss", "LadyMorgana" };
         unsigned h = (unsigned)std::time(nullptr);
-        r.who = names[h % 8]; r.trophies = 1200 + (int)(h / 8 % 2400);
+        const bool raidingOpponent = Game().oppValid && Game().campaignLevel < 0;
+        r.who = raidingOpponent ? Game().oppName : names[h % 8];
+        r.trophies = raidingOpponent ? Game().oppTrophies : 1200 + (int)(h / 8 % 2400);
         r.percent = (int)std::round(Pct() * 100.f); r.stars = Stars(); r.win = r.stars > 0;
         r.delta = r.stars > 0 ? 10 * r.stars + 5 : -(15 + (int)(h % 11));
         r.hero = Game().hero;
@@ -794,9 +802,17 @@ private:
         }
         float lootShare = storTotal > 0.f ? storLost / storTotal : Pct();
         lootShare = std::min(1.f, std::max(lootShare, Pct() * 0.25f));   // wrecking the rest still shakes some loose
-        static const float opp[3] = { 46705, 121789, 56535 };
-        for (int i = 0; i < 3; ++i) { r.loot[i] = (int)(opp[i] * 0.45f * lootShare); r.fill[i] = lootShare; }
-        r.loot[3] = (int)(150 * lootShare); r.fill[3] = lootShare;
+        // The stores are the opponent's own, so what you carry off is their stock scaled by how much
+        // of it you wrecked - the same rule the raid on your castle uses.
+        static const float kCampaignStores[3] = { 46705, 121789, 56535 };
+        for (int i = 0; i < 3; ++i) {
+            const float store = raidingOpponent ? (float)Game().oppLoot[i] : kCampaignStores[i] * 0.45f;
+            r.loot[i] = (int)(store * lootShare);
+            r.fill[i] = lootShare;
+        }
+        r.loot[3] = (int)((raidingOpponent ? (float)Game().oppLoot[3] : 150.f) * lootShare);
+        r.fill[3] = lootShare;
+        if (raidingOpponent) Game().oppValid = false;      // beaten: the next battle finds someone new
         for (int i = 0; i < 3; ++i) lootShown_[i] = r.loot[i];   // the result panel shows what is banked
         goldShown_ = r.loot[3];
         r.when = (long long)std::time(nullptr);

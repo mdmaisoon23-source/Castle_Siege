@@ -170,6 +170,13 @@ inline const char* CivName(int hero) {         // civilisation of a hero index (
 struct GameState {
     int hero = 3;              // chosen hero index = civ*3+row; 3 = Britons I, -1 = none
     int campaignLevel = -1;    // >= 0 while a campaign level is being fought, -1 for a random battle
+    // The player you are matched against for a random raid: their name, trophies and the stores
+    // you can carry off. Rolled again for every battle, so "the attacker's side" has a face.
+    bool oppValid = false;
+    std::string oppName;
+    int oppTrophies = 0;
+    int oppLoot[4] = {};       // food, wood, stone, gold in their stores
+    unsigned oppSeed = 0;
 };
 inline GameState& Game() { static GameState g; return g; }
 
