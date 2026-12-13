@@ -173,3 +173,10 @@
 
 - A building that is being built or upgraded now shows a wooden scaffold over its footprint (two uprights, two cross beams and a diagonal brace) and a builder at its foot swinging a hammer, on top of the existing grey tint and progress bar.
 - Verified by screenshot on a tower in the north wall: poles, brace, builder and the green progress bar all draw over the real sprite.
+
+## Villagers route around buildings instead of walking through them
+
+- Home villagers now walk a real route: a breadth-first search over the castle grid that only steps on roads and open ground, treating every building and wall as blocked and every gate as walk-through. Each villager follows the tile path, turning to face the next tile, and picks a fresh destination when it arrives.
+- Moving a building (drag and drop) clears the routes so they are recomputed against the new layout.
+- Verified with `CS_DEBUG_VILLAGERS=1`: every villager path is made of single-tile steps, every step lands on a routable tile (`bad steps 0`), and two of the five villagers walk into the courtyard corridor rather than only circling outside the walls.
+- Honest limit: the base castle's open ground is a narrow cross-corridor (11 walkable courtyard tiles), so most routes are straight runs along the roads; the routing shows its worth once a building is dropped on a road, which forces a detour.

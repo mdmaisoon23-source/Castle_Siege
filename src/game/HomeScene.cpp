@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <functional>
 #include <string>
 #include <vector>
@@ -86,6 +87,7 @@ public:
             return;
         }
         t_ += dt;
+        UpdateVillagers(dt);
         peace_ = std::max(0.f, peace_ - dt);
         toastT_ = std::max(0.f, toastT_ - dt);
         mx_ = in.mouseX; my_ = in.mouseY;
@@ -362,6 +364,7 @@ private:
         }
         // all cells are finalized (saved levels + bought buildings), so economy can be recomputed
         RecomputeEconomy();
+        if (villagers_.empty()) SpawnVillagers();
         if (loaded) for (int i = 0; i < 3; ++i) res_[i] = std::clamp(save.resources[i], 0.f, resMax_[i]);
         gold_ = (loaded && save.hasGold) ? save.gold : 500;
         pennants_ = loaded ? save.pennants : 0;
@@ -541,6 +544,7 @@ private:
         }
     }
     void DropDrag() {
+        villagers_.clear();                                        // the layout moved: re-route them
         Cell& c = cells_[drag_];
         if (dragTx_ == dragStartGx_ && dragTy_ == dragStartGy_) {
             if (c.c == 'W' || c.c == 'G') { c.flip = !c.flip; Toast("Turned"); }     // a tap on a wall turns it
@@ -787,23 +791,154 @@ private:
     }
 
     // Villagers walking the roads of your castle, back and forth, so the courtyard is never empty.
+    // ------------------------------------------------------------------ villagers with real routing
+    // A villager walks tile by tile along a BFS route that only uses roads and open ground inside
+    // the walls, so it goes round a building instead of through it.
+    struct Vill {
+        float gx = 0, gy = 0;
+        std::vector<std::pair<int, int>> path;
+        size_t seg = 0;
+        float speed = 0.85f, walkPhase = 0.f;
+        Color tunic = RGB(0.5f, 0.4f, 0.3f);
+    };
+
+    bool TileFree(int x, int y) const {
+        for (const Cell& c : cells_) {
+            if (c.c == 'G') continue;                                   // gates are walk-through
+            if (x >= c.gx && x < c.gx + c.n && y >= c.gy && y < c.gy + c.n) return false;
+        }
+        return true;
+    }
+    bool OnRoad(int x, int y) const {
+        for (const Dec& d : decor_)
+            if (d.sp == ROAD && (int)std::floor(d.gx) == x && (int)std::floor(d.gy) == y) return true;
+        return false;
+    }
+    // Where a villager may walk: the roads and the open ground inside the walls.
+    bool Routable(int x, int y) const {
+        if (x < -9 || x > 17 || y < -9 || y > 17) return false;
+        if (!TileFree(x, y)) return false;
+        const bool inside = (x >= 0 && x < N && y >= 0 && y < N);
+        return inside || OnRoad(x, y);
+    }
+    std::vector<std::pair<int, int>> Route(int sx, int sy, int tx, int ty) const {
+        std::vector<std::pair<int, int>> path;
+        if (!Routable(sx, sy) || !Routable(tx, ty)) return path;
+        const int kSpan = 27, kMin = -9;
+        auto idx = [](int x, int y) { return (y + 9) * 27 + (x + 9); };
+        std::vector<int> prev((size_t)kSpan * kSpan, -1);
+        std::vector<char> seen((size_t)kSpan * kSpan, 0);
+        std::vector<std::pair<int, int>> q;
+        q.push_back({ sx, sy });
+        seen[idx(sx, sy)] = 1;
+        for (size_t h = 0; h < q.size(); ++h) {
+            const int x = q[h].first, y = q[h].second;
+            if (x == tx && y == ty) break;
+            const int dx[4] = { 1, -1, 0, 0 }, dy[4] = { 0, 0, 1, -1 };
+            for (int k = 0; k < 4; ++k) {
+                const int nx = x + dx[k], ny = y + dy[k];
+                if (nx < kMin || nx > 17 || ny < kMin || ny > 17) continue;
+                if (!Routable(nx, ny) || seen[idx(nx, ny)]) continue;
+                seen[idx(nx, ny)] = 1;
+                prev[idx(nx, ny)] = idx(x, y);
+                q.push_back({ nx, ny });
+            }
+        }
+        if (!seen[idx(tx, ty)]) return path;
+        for (int at = idx(tx, ty); at >= 0; at = prev[at]) {
+            path.push_back({ at % kSpan + kMin, at / kSpan + kMin });
+            if (at == idx(sx, sy)) break;
+        }
+        std::reverse(path.begin(), path.end());
+        return path;
+    }
+    void PickGoal(Vill& v, bool preferInside = false) {
+        std::vector<std::pair<int, int>> spots;
+        for (int y = -7; y <= 14; ++y)
+            for (int x = -7; x <= 14; ++x)
+                if (Routable(x, y)) spots.push_back({ x, y });
+        if (spots.empty()) return;
+        const int sx = (int)std::floor(v.gx), sy = (int)std::floor(v.gy);
+        for (unsigned tries = 0; tries < 40u; ++tries) {
+            const unsigned h = (unsigned)((int)(v.gx * 7.f) * 31 + (int)(v.gy * 11.f) * 17 + (int)tries * 53 + 7);
+            const auto& g = spots[(size_t)(gfx::Hash01(h) * (float)spots.size()) % spots.size()];
+            const bool inside = (g.first >= 0 && g.first < N && g.second >= 0 && g.second < N);
+            if (preferInside && !inside) continue;
+            if (tries < 28u && std::abs(g.first - sx) + std::abs(g.second - sy) < 5) continue;
+            std::vector<std::pair<int, int>> path = Route(sx, sy, g.first, g.second);
+            if (path.size() >= 3) { v.path = path; v.seg = 0; return; }
+        }
+    }
+    void SpawnVillagers() {
+        villagers_.clear();
+        static const Color tunics[] = { RGB(0.52f, 0.36f, 0.22f), RGB(0.30f, 0.42f, 0.55f), RGB(0.45f, 0.30f, 0.42f),
+                                        RGB(0.35f, 0.45f, 0.30f), RGB(0.58f, 0.50f, 0.30f) };
+        std::vector<std::pair<int, int>> spots;
+        for (int y = -7; y <= 14; ++y)
+            for (int x = -7; x <= 14; ++x)
+                if (Routable(x, y)) spots.push_back({ x, y });
+        if (spots.empty()) return;
+        for (int i = 0; i < 5; ++i) {
+            Vill v;
+            v.tunic = tunics[i % 5];
+            const auto& sp = spots[(size_t)(gfx::Hash01((unsigned)(i * 17 + 3)) * (float)spots.size()) % spots.size()];
+            v.gx = (float)sp.first + 0.5f;
+            v.gy = (float)sp.second + 0.5f;
+            v.speed = 0.70f + 0.30f * gfx::Hash01((unsigned)(i * 29 + 7));
+            villagers_.push_back(v);
+        }
+        for (size_t i = 0; i < villagers_.size(); ++i) PickGoal(villagers_[i], i < 2);
+        if (std::getenv("CS_DEBUG_VILLAGERS")) {
+            int inside = 0;
+            for (int y = 0; y < N; ++y) for (int x = 0; x < N; ++x) if (Routable(x, y)) ++inside;
+            std::printf("[villagers] courtyard walkable tiles %d\n", inside);
+            // a deliberate corner-to-corner route: buildings in the way must bend it
+            const std::vector<std::pair<int, int>> probe = Route(1, 1, 6, 6);
+            int bends = 0;
+            for (size_t k = 1; k + 1 < probe.size(); ++k) {
+                const int ax = probe[k].first - probe[k - 1].first, ay = probe[k].second - probe[k - 1].second;
+                const int bx = probe[k + 1].first - probe[k].first, by = probe[k + 1].second - probe[k].second;
+                if (ax != bx || ay != by) ++bends;
+            }
+            std::printf("[villagers] probe 1,1 -> 6,6 tiles %d bends %d (straight would be 11)\n", (int)probe.size(), bends);
+            for (size_t i = 0; i < villagers_.size(); ++i) {
+                const Vill& v = villagers_[i];
+                int bad = 0;
+                for (size_t k = 0; k + 1 < v.path.size(); ++k) {
+                    const int ax = v.path[k].first, ay = v.path[k].second;
+                    const int bx = v.path[k + 1].first, by = v.path[k + 1].second;
+                    if (std::abs(ax - bx) + std::abs(ay - by) != 1 || !Routable(bx, by)) ++bad;
+                }
+                const int len = (int)v.path.size();
+                const int straight = v.path.empty() ? 0
+                    : std::abs(v.path.back().first - v.path.front().first) + std::abs(v.path.back().second - v.path.front().second) + 1;
+                std::printf("[villager %zu] start %d,%d goal %d,%d tiles %d straight-line %d bad steps %d\n",
+                            i, v.path.empty() ? -1 : v.path.front().first, v.path.empty() ? -1 : v.path.front().second,
+                            v.path.empty() ? -1 : v.path.back().first, v.path.empty() ? -1 : v.path.back().second,
+                            len, straight, bad);
+            }
+            std::fflush(stdout);
+        }
+    }
+    void UpdateVillagers(float dt) {
+        for (Vill& v : villagers_) {
+            if (v.path.size() < 2 || v.seg + 1 >= v.path.size()) { PickGoal(v, (size_t)(&v - villagers_.data()) < 2); continue; }
+            const auto& t = v.path[v.seg + 1];
+            const float tx = (float)t.first + 0.5f, ty = (float)t.second + 0.5f;
+            const float dx = tx - v.gx, dy = ty - v.gy;
+            const float d = std::sqrt(dx * dx + dy * dy);
+            const float step = v.speed * dt;
+            if (d <= step) { v.gx = tx; v.gy = ty; ++v.seg; v.walkPhase += 1.1f; }
+            else { v.gx += dx / d * step; v.gy += dy / d * step; v.walkPhase += dt * 7.f; }
+        }
+    }
     void DrawVillagers(gfx::Painter& p) {
-        struct Walk { float x0, y0, x1, y1, speed, phase; Color tunic; };
-        // along the roads outside the walls, where they are in plain sight
-        const Walk walks[] = {
-            { 5.5f, -7.0f, 5.5f, 1.2f, 0.040f, 0.00f, RGB(0.52f, 0.36f, 0.22f) },   // the north road in
-            { 5.5f, 1.2f, 5.5f, -7.0f, 0.034f, 0.34f, RGB(0.30f, 0.42f, 0.55f) },   // and back out
-            { 5.5f, -7.0f, 5.5f, 1.2f, 0.046f, 0.68f, RGB(0.45f, 0.30f, 0.42f) },   // a third on the same road
-            { -6.5f, 4.5f, -2.0f, 4.5f, 0.038f, 0.15f, RGB(0.35f, 0.45f, 0.30f) },  // the west road
-        };
-        for (const Walk& w : walks) {
-            const float u = std::fmod(t_ * w.speed + w.phase, 1.f);
-            const float k = (u < 0.5f) ? u * 2.f : (1.f - u) * 2.f;       // there and back
-            const float gx = w.x0 + (w.x1 - w.x0) * k, gy = w.y0 + (w.y1 - w.y0) * k;
-            const Vec2 q = p.S(gx, gy);
-            const bool flip = (u < 0.5f) ? (w.x1 < w.x0) : (w.x1 > w.x0);
+        for (const Vill& v : villagers_) {
+            const Vec2 q = p.S(v.gx, v.gy);
+            bool flip = false;
+            if (v.path.size() > v.seg + 1) flip = v.path[v.seg + 1].first < v.path[v.seg].first;
             p.Ellipse(q.x, q.y, 9.f, 4.f, RGB(0.f, 0.f, 0.f, 0.22f), 14);
-            p.Figure(q.x, q.y, 1.35f, w.tunic, RGB(0.93f, 0.78f, 0.62f), t_ * 7.f + w.phase * 9.f, flip);
+            p.Figure(q.x, q.y, 1.35f, v.tunic, RGB(0.93f, 0.78f, 0.62f), v.walkPhase, flip);
         }
     }
 
@@ -930,6 +1065,7 @@ private:
     int drag_ = -1, dragSwap_ = -1, dragTx_ = 0, dragTy_ = 0, dragStartGx_ = 0, dragStartGy_ = 0;
     Rect attackR_{}, builderR_{}, upgradeBtnR_{}, armyR_{}, backR_{}, upgradeR_{};
     bool attackHot_ = false, builderHot_ = false, upgradeBtnHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false;
+    std::vector<Vill> villagers_;
     bool raidOpen_ = false;
     float replayT_ = -1.f;                       // >= 0 while the defence replay plays
     static constexpr float kReplayDur = 6.5f;    // seconds
