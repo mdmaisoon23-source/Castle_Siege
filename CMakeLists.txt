@@ -18,7 +18,8 @@ set(COMMON_SRC
     src/game/HeroSelectScene.cpp
     src/game/BattleLogScene.cpp
     src/game/VillageScene.cpp
-    src/game/Raid.cpp)
+    src/game/Raid.cpp
+    src/game/DefenceBattle.cpp)
 
 if(ANDROID)
     # ---------------- Android: SDL2 (fetched at configure time) + GLES 3 + procedural audio ----------------

@@ -228,9 +228,9 @@ bool LoadGame(SaveData& out, const std::string& path) {
             declaredRaids = n;
             sawRaids = true;
         } else if (key == "raid") {
-            std::string tok[16];
+            std::string tok[26];
             int got = 0;
-            while (got < 16 && (ss >> tok[got])) ++got;
+            while (got < 26 && (ss >> tok[got])) ++got;
             if (got < 10) continue;  // incomplete entry: ignore
             long long when = 0, pct = 0, st = 0, held = 0, f0 = 0, f1 = 0, f2 = 0, gl = 0, tl = 0, at = 0;
             if (!ParseInt(tok[0], when) || !ParseInt(tok[1], pct) || !ParseInt(tok[2], st) ||
@@ -251,6 +251,14 @@ bool LoadGame(SaveData& out, const std::string& path) {
             for (int i = 0; i < 6 && 10 + i < got; ++i) {
                 long long v = 0;
                 if (ParseInt(tok[10 + i], v)) r.army[i] = static_cast<int>(std::clamp<long long>(v, 0, 100000));
+            }
+            if (got > 16) {                      // newer saves carry the fight seed and the garrison
+                long long sd = 0;
+                if (ParseInt(tok[16], sd)) r.seed = static_cast<unsigned>(std::clamp<long long>(sd, 0, 4294967295LL));
+                for (int i = 0; i < 7 && 17 + i < got; ++i) {
+                    long long v = 0;
+                    if (ParseInt(tok[17 + i], v)) r.garrison[i] = static_cast<int>(std::clamp<long long>(v, 0, 100000));
+                }
             }
             raids.push_back(r);
         } else if (key == "trainingentry") {
@@ -335,6 +343,8 @@ bool SaveGame(const SaveData& data, const std::string& path) {
                 << ' ' << r.lost[0] << ' ' << r.lost[1] << ' ' << r.lost[2]
                 << ' ' << r.gold << ' ' << r.troopsLost << ' ' << r.attacker;
             for (int i = 0; i < 6; ++i) out << ' ' << r.army[i];
+            out << ' ' << r.seed;
+            for (int i = 0; i < 7; ++i) out << ' ' << r.garrison[i];
             out << "\n";
         }
         out << "training " << data.training.size() << "\n";

@@ -1,4 +1,6 @@
 #pragma once
+#include <vector>
+
 #include "../engine/Save.h"
 
 namespace cs {
@@ -17,6 +19,9 @@ struct RaidResult {
     int army[6] = {};        // the raiders' army composition
     int attackerIdx = 0;     // index into the raider name table
     const char* attacker = "Raider";
+    unsigned seed = 0;       // seed of the fight: the replay re-runs it and gets the same result
+    int garrison[7] = {};    // the garrison that stood the watch, so the replay fields the same troops
+    std::vector<int> wrecked; // cell handles of the buildings the raiders brought down
 };
 
 // Name of the raider at an index (wraps for any value).

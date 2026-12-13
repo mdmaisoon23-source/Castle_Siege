@@ -39,6 +39,8 @@ struct SavedRaid {
     int troopsLost = 0;          // garrison troops that fell
     int attacker = 0;            // index into the raider name table (game/Raid.h)
     int army[6] = {};            // the raiders' army composition
+    unsigned seed = 0;           // seed of the fight, so the replay re-runs the same battle
+    int garrison[7] = {};        // the garrison that stood the watch (same order as SaveData::army)
 };
 constexpr int kMaxRaids = 10;
 

@@ -191,3 +191,30 @@
 - Verified: `CS_TEST_REPAIR=1` repaired a damaged Archer Tower (food 859 -> 619, cost 240/160/80 at level 8), the save's damaged count dropped 6 -> 5, and the screenshot shows the stain and rubble on the Keep.
 - Test hooks: `CS_DEBUG_DAMAGE=1` prints every damaged building with a suggested tap point.
 - The raid card now says how many buildings are wrecked ("6 buildings wrecked - tap them to repair") so the repair step is not a hidden one.
+
+## Raids are a real fight now, and the replay is that fight
+
+- New `src/game/DefenceBattle.{h,cpp}`: a rendering-agnostic, deterministic defence simulation.
+  The raiders' squads walk in from the south edge in waves, pick the nearest building, break
+  walls and gates on the way in, and your towers and garrison answer them. Destruction is
+  measured the same way an attack is scored (walls and gates excluded, Keep scored separately),
+  and the raid is called at the end of a 90 second attack window, the way the real game times
+  an attack - so the result is graded by how well the castle actually fought instead of coming
+  out all-or-nothing.
+- `SimulateRaid` no longer guesses a percentage: it sizes the raider army (now spread by fighting
+  weight, so a cavalry-heavy raid is not secretly three times stronger than an infantry-heavy one
+  at the same count), runs the fight headlessly, and reports what happened. Loot is still a capped
+  share of the stockpiles (max 35%) taken from the measured destruction.
+- The raid record now stores the fight's seed and the garrison that stood the watch (new trailing
+  fields on the `raid` line; older saves read them as zero), so the replay re-runs the identical
+  battle. Checked headlessly: recorded 81/73/52/51% and the re-run gives 81/73/52/51%.
+- "Watch replay" now plays that battle over your own castle instead of a canned animation: raiders
+  and garrison as depth-sorted soldiers, tower shots, the destruction counter climbing on live
+  state, then a star line. Tap during the replay to skip to the end.
+- Which buildings are wrecked now comes from the fight (the ones the raiders actually brought
+  down) instead of a spread picked from the percentage.
+- The garrison fights at the level of the castle's own Barracks / Archery Range / Stable
+  (base-layout buildings count, not just bought ones); the raiders' level tracks the campaign.
+- Balance checked headlessly over 18 raids on the shipped save: no garrison 50-86% and 1-2 stars,
+  a thin garrison (12 infantry, 8 archers) 0-30%, a full garrison 0-3%. `CS_RAID_POWER` overrides
+  the raider strength multiplier for tuning (default 3).
