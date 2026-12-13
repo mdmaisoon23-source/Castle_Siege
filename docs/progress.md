@@ -233,3 +233,13 @@
 - Also fixed while in here: attacking troops now fight at the level of the castle's own
   Barracks / Archery Range / Stable (base-layout buildings were being ignored, so troops always
   fought at level 1).
+
+## Windows delivery: an automated build anyone can download
+
+- `CMakeLists.txt` gains `-DCS_SDL_WINDOWS=ON`: a portable Windows build (SDL2 static + OpenGL +
+  the procedural synth audio) using the same sources as the Linux/macOS builds, so it needs no
+  FMOD SDK. The native Win32 + D3D11 + FMOD build is still there and is what you get without the flag.
+- `.github/workflows/windows-build.yml` builds it on `windows-latest` (free minutes: the repo is
+  public), zips `CastleSiege.exe` + `assets/` + a README, uploads the zip as a build artifact, and
+  publishes it to a rolling `windows-latest` pre-release so it can be downloaded without a login.
+- Verified: see the workflow run and the asset size in the release.

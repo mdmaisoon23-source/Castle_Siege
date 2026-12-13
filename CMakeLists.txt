@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.20)
 project(CastleSiege CXX)
+# Windows has two builds: the native one (Win32 + D3D11 + FMOD, needs the FMOD SDK installed) and
+# a portable one (SDL2 + OpenGL + the procedural synth audio, no external SDK). The portable build
+# is what CI ships, because FMOD needs a licensed SDK download that a build machine does not have.
+option(CS_SDL_WINDOWS "Windows: build with SDL2 + OpenGL + synth audio instead of D3D11 + FMOD" OFF)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -69,8 +73,30 @@ elseif(UNIX)
     target_compile_definitions(CastleSiege PRIVATE CS_USE_GL CS_SYNTH_AUDIO)
     target_include_directories(CastleSiege PRIVATE src/engine third_party third_party/stb ${SDL2_INCLUDE_DIRS})
     target_link_libraries(CastleSiege PRIVATE ${SDL2_LIBRARIES} dl)
-else()
-    # ---------------- Windows: D3D11 + FMOD ----------------
+elseif(WIN32 AND CS_SDL_WINDOWS)
+    # ---------------- Windows (portable): SDL2 (static) + OpenGL + procedural audio ----------------
+    # Same sources as the Linux/macOS builds, so the shipped Windows binary and the one this repo
+    # is developed against run the same code. SDL2 is built static, so the zip is the exe + assets.
+    include(FetchContent)
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+    set(SDL_TEST OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(SDL2
+        GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+        GIT_TAG release-2.30.9)
+    FetchContent_MakeAvailable(SDL2)
+
+    add_executable(CastleSiege ${COMMON_SRC}
+        src/platform/main_sdl.cpp
+        src/engine/RenderDevice_GL.cpp
+        src/engine/Audio_Synth.cpp)
+    target_compile_definitions(CastleSiege PRIVATE CS_USE_GL CS_SYNTH_AUDIO)
+    target_include_directories(CastleSiege PRIVATE src/engine third_party third_party/stb)
+    # SDL2main supplies WinMain and calls the SDL entry point, so the game starts with no console window.
+    target_link_libraries(CastleSiege PRIVATE SDL2::SDL2main SDL2::SDL2-static)
+    set_target_properties(CastleSiege PROPERTIES WIN32_EXECUTABLE TRUE)
+elseif(WIN32)
+    # ---------------- Windows (native): D3D11 + FMOD ----------------
     set(FMOD_ROOT "C:/Program Files (x86)/FMOD SoundSystem/FMOD Studio API Windows/api" CACHE PATH "")
     add_executable(CastleSiege WIN32 ${COMMON_SRC}
         src/platform/main_win32.cpp
@@ -82,6 +108,8 @@ else()
     target_link_directories(CastleSiege PRIVATE
         "${FMOD_ROOT}/core/lib/x64" "${FMOD_ROOT}/studio/lib/x64")
     target_link_libraries(CastleSiege PRIVATE fmodstudio_vc fmod_vc)
+else()
+    message(FATAL_ERROR "Unsupported platform")
 endif()
 
 # Run from the project root so "assets/" resolves. Assets are optional (placeholders render if missing).

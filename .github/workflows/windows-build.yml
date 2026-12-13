@@ -1,0 +1,59 @@
+name: Windows build
+
+# Builds the playable Windows zip on a free Windows runner (public repo = free minutes) and
+# publishes it as a release asset, so the game can be downloaded without a GitHub login.
+on:
+  push:
+    branches: [clone-build]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (SDL2 + OpenGL, static)
+        run: cmake -S . -B build-win -G "Visual Studio 17 2022" -A x64 -DCS_SDL_WINDOWS=ON
+
+      - name: Build Release
+        run: cmake --build build-win --config Release --parallel
+
+      - name: Assemble the game folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $exe = Get-ChildItem -Recurse build-win -Filter CastleSiege.exe | Select-Object -First 1
+          if (-not $exe) { throw "CastleSiege.exe was not produced" }
+          Copy-Item $exe.FullName dist/CastleSiege.exe
+          Copy-Item -Recurse assets dist/assets
+          @"
+          Castle Siege clone - Windows x64 build
+          ---------------------------------------
+          1. Unzip this folder anywhere you like (Documents is fine).
+          2. Run CastleSiege.exe
+          The assets folder must stay next to the exe. The game writes its save into save\ next to it.
+          "@ | Set-Content dist/README.txt
+          Compress-Archive -Path dist/* -DestinationPath CastleSiege-windows-x64.zip -Force
+          Get-Item CastleSiege-windows-x64.zip | Select-Object Name, Length
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CastleSiege-windows-x64
+          path: CastleSiege-windows-x64.zip
+          if-no-files-found: error
+
+      - name: Publish to the "windows-latest" release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view windows-latest 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create windows-latest --title "Windows build (latest)" --prerelease --notes "Automated Windows build of the Castle Siege clone. Download CastleSiege-windows-x64.zip, unzip it, run CastleSiege.exe."
+          }
+          gh release upload windows-latest CastleSiege-windows-x64.zip --clobber
