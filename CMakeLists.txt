@@ -79,6 +79,9 @@ elseif(WIN32 AND CS_SDL_WINDOWS)
     # ---------------- Windows (portable): SDL2 (static) + OpenGL + procedural audio ----------------
     # Same sources as the Linux/macOS builds, so the shipped Windows binary and the one this repo
     # is developed against run the same code. SDL2 is built static, so the zip is the exe + assets.
+    # Static C runtime (/MT): the zip then needs nothing installed on the machine - no Visual C++
+    # redistributable, no SDL2.dll. One exe, one assets folder.
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
     include(FetchContent)
     set(SDL_SHARED OFF CACHE BOOL "" FORCE)
     set(SDL_STATIC ON CACHE BOOL "" FORCE)
