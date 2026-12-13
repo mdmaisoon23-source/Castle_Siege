@@ -177,6 +177,7 @@ struct GameState {
     int oppTrophies = 0;
     int oppLoot[4] = {};       // food, wood, stone, gold in their stores
     unsigned oppSeed = 0;
+    int replayRaid = -1;       // >= 0 while Home should open the replay of a past raid from the log
 };
 inline GameState& Game() { static GameState g; return g; }
 

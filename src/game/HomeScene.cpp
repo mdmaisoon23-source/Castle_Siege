@@ -68,8 +68,8 @@ class HomeScene final : public IScene {
 public:
     void OnEnter(Services& s) override {
         s_ = &s; Build();
-        MaybeRaid();
-        RepairTestHook();
+        if (Game().replayRaid >= 0) { StartLogReplay(Game().replayRaid); Game().replayRaid = -1; }
+        else { MaybeRaid(); RepairTestHook(); }
         std::string civ = CivName(Game().hero);
         s.audio->PlayMusic({ civ + " - Build 1", civ + " - Build 2" }, true);
     }
@@ -1133,6 +1133,26 @@ private:
         } else {
             p.Fill(s.x - 9.f, s.y - 6.f, 18.f, 5.f, RGB(0.34f, 0.10f, 0.08f, 0.55f * fade));
         }
+    }
+
+    // Watch a past raid from the Defense Log: the record holds the seed and the garrison, so the
+    // same fight plays back.
+    void StartLogReplay(int idx) {
+        cs::SaveData save;
+        if (!cs::LoadGame(save) || !save.exists || idx < 0 || idx >= (int)save.raids.size()) return;
+        const cs::SavedRaid& r = save.raids[idx];
+        raid_ = cs::RaidResult{};
+        raid_.valid = true;
+        raid_.held = r.held != 0;
+        raid_.percent = r.percent; raid_.stars = r.stars;
+        for (int i = 0; i < 3; ++i) raid_.lost[i] = r.lost[i];
+        raid_.gold = r.gold; raid_.troopsLost = r.troopsLost;
+        for (int i = 0; i < 6; ++i) raid_.army[i] = r.army[i];
+        for (int i = 0; i < 7; ++i) raid_.garrison[i] = r.garrison[i];
+        raid_.attackerIdx = r.attacker;
+        raid_.attacker = cs::RaiderName(r.attacker);
+        raid_.seed = r.seed;
+        StartReplay();
     }
 
     void DrawBattle(gfx::Painter& p) {

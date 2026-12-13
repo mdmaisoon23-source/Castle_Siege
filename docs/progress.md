@@ -249,3 +249,12 @@
   SDL2 mean no Visual C++ redistributable and no SDL2.dll.
 - NOT verified: the binary has never been launched on Windows from here (no Windows machine, no Wine
   in the sandbox). Compilation, packaging and dependencies are checked; first launch is his.
+
+## Watch a past raid from the Defense Log
+
+- Every Defense Log row now carries two actions: **Revenge** (fight that player back) and **Watch**,
+  which replays that raid over your own castle exactly as it happened.
+- Watch only appears on raids recorded with a fight seed, so the older rows (from before the
+  simulation existed) keep just Revenge rather than playing back a battle that never happened.
+- Verified in-game: a fresh raid shows "9s ago / 74% / Watch"; pressing Watch opens the defence
+  replay with that raider's name and their squads walking in.

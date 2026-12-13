@@ -24,6 +24,7 @@ constexpr Ic kFood{ 160, 480, 22, 13, 136, 150 }, kWood{ 320, 480, 5, 5, 155, 14
 
 struct Entry {
     bool defense = false, good = false;
+    int raidIdx = -1;                 // index into SaveData::raids, for watching a past raid back
     std::string title, who; int trophies = 0, percent = 0, stars = 0, delta = 0, hero = 3;
     int troops[6] = {}; int loot[4] = {}; float fill[4] = {}; std::string ago;
 };
@@ -66,15 +67,23 @@ public:
             scroll_ = std::clamp(scroll_ + d, -MaxScroll(), 0.f);
         }
         // action buttons on each row
-        actHot_ = -1;
+        actHot_ = -1; watchHot_ = -1;
         std::vector<Entry> rows = Rows();
-        for (int r = 0; r < (int)rows.size(); ++r)
-            if (my_ > 170 && Hit(ActRect(r))) actHot_ = r;
+        for (int r = 0; r < (int)rows.size(); ++r) {
+            if (my_ <= 170) continue;
+            if (Hit(ActRect(r))) actHot_ = r;
+            else if (rows[r].raidIdx >= 0 && Hit(WatchRect(r))) watchHot_ = r;
+        }
         if (in.mouseReleased) {
             bool wasDrag = dragging_ && dragMoved_ > 8.f;
             dragging_ = false;
             if (closeHot_) { s_->changeScene(CreateHomeScene()); return; }
             for (int i = 0; i < 3; ++i) if (tabHot_[i]) { if (i == 2) Toast("Nothing here yet"); else { tab_ = i; scroll_ = 0; } return; }
+            if (!wasDrag && watchHot_ >= 0) {              // watch that raid back, exactly as it happened
+                Game().replayRaid = rows[watchHot_].raidIdx;
+                s_->changeScene(CreateHomeScene());
+                return;
+            }
             if (!wasDrag && actHot_ >= 0) {
                 const Entry& e = rows[actHot_];
                 if (e.defense) s_->changeScene(CreateHeroSelectScene());     // revenge: pick a hero, then fight
@@ -135,8 +144,10 @@ private:
         int maxLoot = 1;
         for (const cs::SavedRaid& r : save.raids)
             for (int i = 0; i < 3; ++i) maxLoot = std::max(maxLoot, r.lost[i]);
-        for (const cs::SavedRaid& r : save.raids) {          // already newest first
+        for (int ri = 0; ri < (int)save.raids.size(); ++ri) {
+            const cs::SavedRaid& r = save.raids[ri];          // already newest first
             Entry e; e.defense = true; e.good = r.held != 0;
+            e.raidIdx = r.seed ? ri : -1;                     // only raids with a recorded fight can be watched
             e.title = r.held ? "Your defense held!" : "Your defense lost!";
             e.who = cs::RaiderName(r.attacker);
             e.percent = r.percent; e.stars = r.stars; e.ago = Ago(r.when);
@@ -172,7 +183,8 @@ private:
         return { xs[i], 40.f, 250.f, 100.f };
     }
     Rect CloseRect() const { return { 1012.f, 44.f, 84.f, 92.f }; }
-    Rect ActRect(int r) const { return { 990.f, RowY(r) + 56, 108.f, 90.f }; }
+    Rect ActRect(int r) const { return { 990.f, RowY(r) + 40, 108.f, 52.f }; }
+    Rect WatchRect(int r) const { return { 990.f, RowY(r) + 100, 108.f, 46.f }; }
 
     bool Hit(const Rect& r) const { return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h; }
     void Toast(const std::string& s) { toast_ = s; toastT_ = 2.2f; }
@@ -237,12 +249,18 @@ private:
         float k = hot ? 1.07f : 1.f, bw = a.w * k, bh = a.h * k, bx = a.x - (bw - a.w) / 2, by = a.y - (bh - a.h) / 2;
         p.Bevel(bx, by, bw, bh, hot ? RGB(0.80f, 0.82f, 0.87f) : RGB(0.68f, 0.70f, 0.76f));
         gfx::DrawTextCentered(p, bx + bw / 2, by + bh / 2 - 12, 22, e.defense ? "Revenge" : "Replay", RGB(1, 0.9f, 0.4f));
+        if (e.defense && e.raidIdx >= 0) {                 // watch this raid back
+            Rect w = WatchRect(row); bool wh = (watchHot_ == row);
+            float wk = wh ? 1.05f : 1.f;
+            p.Bevel(w.x - (w.w * (wk - 1)) / 2, w.y - (w.h * (wk - 1)) / 2, w.w * wk, w.h * wk, wh ? RGB(0.60f, 0.78f, 0.92f) : RGB(0.46f, 0.60f, 0.74f));
+            gfx::DrawTextCentered(p, w.x + w.w / 2, w.y + w.h / 2 - 11, 20, "Watch", RGB(0.05f, 0.08f, 0.12f));
+        }
     }
 
     Services* s_ = nullptr;
     float t_ = 0, mx_ = 0, my_ = 0, toastT_ = 0, scroll_ = 0, dragY_ = 0, dragMoved_ = 0;
     std::string toast_;
-    int tab_ = 0, actHot_ = -1;
+    int tab_ = 0, actHot_ = -1, watchHot_ = -1;
     bool tabHot_[3] = {}, closeHot_ = false, dragging_ = false, atlasOk_ = false, troopsOk_ = false;
     TextureHandle atlas_ = 0, troops_ = 0;
 };
