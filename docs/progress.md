@@ -227,7 +227,9 @@
 - The loot you carry off a random battle is now a share of that opponent's stores scaled by how much
   of their castle you wrecked, instead of a fixed set of numbers. Campaign levels keep their own
   stores. Beating an opponent clears the match, so the next battle finds someone new.
-- The result panel and the Attack tab of the Battle Log record the opponent's name and trophies.
+- The result panel and the Attack tab of the Battle Log record the opponent's name and trophies, and
+  the battle HUD's enemy panel shows that opponent's real stores (their capacity scaled to it) and
+  drains exactly what the result banks.
 - Also fixed while in here: attacking troops now fight at the level of the castle's own
   Barracks / Archery Range / Stable (base-layout buildings were being ignored, so troops always
   fought at level 1).

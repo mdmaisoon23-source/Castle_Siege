@@ -2156,15 +2156,24 @@ private:
         // base numbers (ours start part-full and fill with loot; the enemy's storage drains)
         static const float ours0[3] = { 12000, 8000, 3200 }, oursMax[3] = { 20998, 13342, 6445 };
         static const float opp[3] = { 46705, 121789, 56535 }, oppMax[3] = { 267500, 300000, 170000 };
+        // A random raid is against the opponent you were matched with, so the panel shows their
+        // stores and drains exactly what Finish() will bank. Campaign castles keep their own.
+        const bool raidingOpponent = Game().oppValid && Game().campaignLevel < 0;
+        float oppStore[3] = { opp[0], opp[1], opp[2] }, oppGold = 150.f, takeShare = 0.45f;
+        if (raidingOpponent) {
+            for (int i = 0; i < 3; ++i) oppStore[i] = (float)Game().oppLoot[i];
+            oppGold = (float)Game().oppLoot[3];
+            takeShare = 1.f;
+        }
         float loot[3], mine[3], theirs[3];
         for (int i = 0; i < 3; ++i) {
-            loot[i] = opp[i] * 0.45f * pctDisp_;
+            loot[i] = oppStore[i] * takeShare * pctDisp_;
             mine[i] = std::min(oursMax[i], ours0[i] + loot[i]);
-            theirs[i] = opp[i] - loot[i];
+            theirs[i] = oppStore[i] - loot[i];
         }
         if (!over_) {                        // after the fight the panel keeps the amounts Finish() banked
             lootShown_[0] = (int)loot[0]; lootShown_[1] = (int)loot[1]; lootShown_[2] = (int)loot[2];
-            goldShown_ = (int)(150.f * Pct());
+            goldShown_ = (int)(oppGold * Pct());
         }
 
         const Color rt = RGB(0.95f, 0.30f, 0.26f), rb = RGB(0.70f, 0.10f, 0.10f), rk = RGB(0.30f, 0.05f, 0.05f);
@@ -2178,9 +2187,11 @@ private:
 
         float rx = kCanvasW - 14 - 236 - 30;
         const Color gt = RGB(0.45f, 0.80f, 0.32f), gb = RGB(0.20f, 0.52f, 0.14f), gk = RGB(0.07f, 0.20f, 0.06f);
-        ResourceBar(p, rx, 48, 236, theirs[0] / oppMax[0], gt, gb, gk, gfx::FmtInt((int)theirs[0]), gfx::FmtInt((int)oppMax[0]), true, kApple);
-        ResourceBar(p, rx, 104, 236, theirs[1] / oppMax[1], gt, gb, gk, gfx::FmtInt((int)theirs[1]), gfx::FmtInt((int)oppMax[1]), true, kWood);
-        ResourceBar(p, rx, 160, 236, theirs[2] / oppMax[2], gt, gb, gk, gfx::FmtInt((int)theirs[2]), gfx::FmtInt((int)oppMax[2]), true, kStone);
+        float oppCap[3];
+        for (int i = 0; i < 3; ++i) oppCap[i] = raidingOpponent ? std::max(oppStore[i] * 1.2f, 1.f) : oppMax[i];
+        ResourceBar(p, rx, 48, 236, theirs[0] / oppCap[0], gt, gb, gk, gfx::FmtInt((int)theirs[0]), gfx::FmtInt((int)oppCap[0]), true, kApple);
+        ResourceBar(p, rx, 104, 236, theirs[1] / oppCap[1], gt, gb, gk, gfx::FmtInt((int)theirs[1]), gfx::FmtInt((int)oppCap[1]), true, kWood);
+        ResourceBar(p, rx, 160, 236, theirs[2] / oppCap[2], gt, gb, gk, gfx::FmtInt((int)theirs[2]), gfx::FmtInt((int)oppCap[2]), true, kStone);
         Badge(p, kCanvasW - 18, 218, "4,597", false, true);
         Badge(p, kCanvasW - 18, 262, "2,408", true, true);
 
