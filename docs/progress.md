@@ -283,3 +283,12 @@
   walls, so they never run out into the open field and get picked off.
 - Seen in play on campaign level 7: after a breach at the west wall the defenders leave their posts
   and meet the squads at the hole instead of standing in the courtyard.
+
+## Art pass started: what is actually left
+
+- Found the battle scene already draws the same building art as Home (`TrySprite`), so the building
+  gap was smaller than the plan said; wrote `docs/art-plan.md` with the real state.
+- Troops are the remaining gap. Added `scripts/gen_troop_sprites.py`, which generates a 7-type walk
+  sheet from primitives. First pass was judged below the current procedural figures at the game's
+  zoom, so it is deliberately **not** wired in and the PNG is not committed. The plan for the real
+  pass (frame layout, fallback, tinting, attack frames) is in `docs/art-plan.md`.

@@ -1,0 +1,41 @@
+# Art plan: what is left and how it gets done
+
+State as of Dec 15.
+
+## Already sprite-based
+- The Home castle draws from `assets/home/atlas_packed.png` (one 160px cell per building).
+- The **battle scene already uses the same art**: `TrySprite` in `VillageScene.cpp` maps a battle
+  glyph to `assets/buildings/<name>.png` (keep, cathedral, barracks, stables, mill, farm, lumber,
+  quarry, market, smithy, vault, ballista, cannon, watchtower, four house variants). Only walls,
+  gates, round towers, the special defence towers and the siege engines are still procedural, and
+  those read fine because they are simple stone shapes.
+- Procedural animation that is already in: windmill sails turning, smithy forge flicker and sparks,
+  chimney smoke, cloud shadows, birds, villagers, sheep, and the flame/fire overlays on damaged
+  buildings.
+
+## The real gap: troops
+Battle units are drawn procedurally (`DrawUnitSprite`) as shaded figures about 20px tall. They read
+at the current zoom, but they are the one place the art is not consistent with the buildings.
+
+Plan:
+1. A troop sheet `assets/ui/troops_battle.png`, 7 types x 8 frames, 64px cells, one row per frame of
+   a walk cycle plus attack frames (7 x 8 cells = 448 x 512).
+2. Draw it the way the buildings are drawn: `DrawUnitSprite` asks `assets->TextureSize` for the sheet
+   and falls back to the procedural figure when it is missing, so the game never depends on the file.
+3. Frames advance from the unit's existing `phase` value (already driven by movement) and switch to
+   the attack frames while `atk > 0`, which the battle already tracks.
+4. Tint by team (blue for the player's troops, red for the raiders in the defence replay) with the
+   sprite tint argument, so one sheet serves both sides.
+
+First attempt, Dec 15: `scripts/gen_troop_sprites.py` generates a 7 x 6 sheet from primitives.
+Judged **not good enough to ship** - flat shapes, no shading, worse than the procedural figures at
+the game's zoom - so it is not wired in and the PNG is not in the tree. The script is kept as the
+starting point for a proper pass (hand-drawn cells, or a much more careful generator with shading,
+outline and 3-tone palettes).
+
+## Animation frames for buildings
+A sprite cannot be animated by overlaying the procedural version of the same building - the windmill
+sprite already has static sails, so adding rotating ones doubles them. Real building animation needs
+frame sets (mill with sails at 8 angles, forge with 4 spark frames). Until those exist, the cheap
+wins are overlays that sit *in front of* the sprite: chimney smoke, dust, flags and fire, which the
+game already does.
