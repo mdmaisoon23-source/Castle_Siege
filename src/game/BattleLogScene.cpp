@@ -25,6 +25,8 @@ constexpr Ic kFood{ 160, 480, 22, 13, 136, 150 }, kWood{ 320, 480, 5, 5, 155, 14
 struct Entry {
     bool defense = false, good = false;
     int raidIdx = -1;                 // index into SaveData::raids, for watching a past raid back
+    int raiderIdx = 0;                // which name in the raider table hit this castle
+    long long when = 0;               // when it happened (seeds the revenge match)
     std::string title, who; int trophies = 0, percent = 0, stars = 0, delta = 0, hero = 3;
     int troops[6] = {}; int loot[4] = {}; float fill[4] = {}; std::string ago;
 };
@@ -86,7 +88,10 @@ public:
             }
             if (!wasDrag && actHot_ >= 0) {
                 const Entry& e = rows[actHot_];
-                if (e.defense) s_->changeScene(CreateHeroSelectScene());     // revenge: pick a hero, then fight
+                if (e.defense) {                                            // revenge: raid the player who hit you
+                    cs::RollRaidOpponent(cs::RaiderName(e.raiderIdx), (unsigned)(e.when ^ (e.when >> 32)));
+                    s_->changeScene(CreateHeroSelectScene());
+                }
                 else { Game().hero = e.hero; s_->changeScene(CreateVillageScene()); }   // replay: same hero, new battle
             }
         }
@@ -148,6 +153,7 @@ private:
             const cs::SavedRaid& r = save.raids[ri];          // already newest first
             Entry e; e.defense = true; e.good = r.held != 0;
             e.raidIdx = r.seed ? ri : -1;                     // only raids with a recorded fight can be watched
+            e.raiderIdx = r.attacker; e.when = r.when;
             e.title = r.held ? "Your defense held!" : "Your defense lost!";
             e.who = cs::RaiderName(r.attacker);
             e.percent = r.percent; e.stars = r.stars; e.ago = Ago(r.when);

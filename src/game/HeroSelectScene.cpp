@@ -30,15 +30,7 @@ public:
         static const char* names[] = { "Raider_Jax", "IronFist_Lars", "NightOwl_77", "VagueCrib69147", "Baron_Voss", "LadyMorgana" };
         static unsigned n = 0;
         const unsigned h = (unsigned)(std::time(nullptr) / 7u) * 2654435761u + (++n) * 40503u;
-        Game().oppSeed = h;
-        Game().oppName = names[h % 6];
-        Game().oppTrophies = 900 + (int)(h >> 7) % 2600;
-        const float k = 0.7f + (float)((h >> 3) % 100) / 100.f;      // 0.7 - 1.7 of a base store
-        Game().oppLoot[0] = (int)(42000.f * k);
-        Game().oppLoot[1] = (int)(110000.f * k);
-        Game().oppLoot[2] = (int)(50000.f * k);
-        Game().oppLoot[3] = (int)(140.f * k);
-        Game().oppValid = true;
+        cs::RollRaidOpponent(names[h % 6], h);
     }
 
     void Update(float dt, const InputState& in) override {
@@ -244,6 +236,19 @@ private:
 };
 
 } // namespace
+
+void RollRaidOpponent(const std::string& name, unsigned seed) {
+    const unsigned h = seed * 2654435761u + 40503u;
+    Game().oppSeed = h;
+    Game().oppName = name.empty() ? std::string("Raider_Jax") : name;
+    Game().oppTrophies = 900 + (int)(h >> 7) % 2600;
+    const float k = 0.7f + (float)((h >> 3) % 100) / 100.f;      // 0.7 - 1.7 of a base store
+    Game().oppLoot[0] = (int)(42000.f * k);
+    Game().oppLoot[1] = (int)(110000.f * k);
+    Game().oppLoot[2] = (int)(50000.f * k);
+    Game().oppLoot[3] = (int)(140.f * k);
+    Game().oppValid = true;
+}
 
 std::unique_ptr<IScene> CreateHeroSelectScene() { return std::make_unique<HeroSelectScene>(); }
 

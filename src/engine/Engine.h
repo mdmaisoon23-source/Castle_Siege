@@ -181,6 +181,10 @@ struct GameState {
 };
 inline GameState& Game() { static GameState g; return g; }
 
+// Matches you against a named player (used by the Defense Log's Revenge, so you raid the player who
+// raided you). Fills Game().oppName / oppTrophies / oppLoot / oppSeed deterministically from the seed.
+void RollRaidOpponent(const std::string& name, unsigned seed);
+
 // ---------------------------------------------------------------- Application
 class Application {
 public:

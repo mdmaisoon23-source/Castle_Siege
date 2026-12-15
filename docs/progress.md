@@ -258,3 +258,10 @@
   simulation existed) keep just Revenge rather than playing back a battle that never happened.
 - Verified in-game: a fresh raid shows "9s ago / 74% / Watch"; pressing Watch opens the defence
   replay with that raider's name and their squads walking in.
+
+## Revenge raids the player who raided you
+
+- The Defense Log's **Revenge** button used to drop you into a random battle. It now matches you
+  against that raider by name, with their trophies and their stores rolled from when they hit you,
+  so the hero-select page reads "Next raid: IronFist_Lars 2,881 trophies" instead of a stranger.
+- Verified in-game: raided by IronFist_Lars, Revenge opened hero-select showing IronFist_Lars.
