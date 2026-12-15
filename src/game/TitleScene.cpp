@@ -18,8 +18,6 @@ public:
 
     void Update(float dt, const InputState& in) override {
         t_ += dt;
-        mx_ = in.mouseX / kCanvasW - 0.5f;
-        my_ = in.mouseY / kCanvasH - 0.5f;
 
         if (!musicStarted_ && s_->audio->IsBankLoaded("Title.bank")) {
             s_->audio->PlayEvent("event:/Music/Title");
@@ -37,7 +35,8 @@ public:
         const Rect full{0, 0, 1, 1};
         gfx::Painter p = gfx::MakePainter(*s_);
 
-        // ---- Background: one full-scene image scaled to COVER the window, tiny parallax.
+        // ---- Background: one full-scene image scaled to COVER the window. Deliberately
+        // still: the title screen does not follow the mouse.
         {
             TextureHandle tex = s_->assets->LoadTexture(kBg);
             bool placeholder = tex == s_->assets->White();
@@ -46,8 +45,8 @@ public:
             float ih = sz.y > 0 ? sz.y : kCanvasH;
             float scale = std::max(kCanvasW / iw, kCanvasH / ih) * 1.04f;
             float w = iw * scale, h = ih * scale;
-            float x = (kCanvasW - w) * 0.5f - mx_ * (w - kCanvasW) * 0.8f;
-            float y = (kCanvasH - h) * 0.5f - my_ * (h - kCanvasH) * 0.8f;
+            float x = (kCanvasW - w) * 0.5f;
+            float y = (kCanvasH - h) * 0.5f;
             r.DrawSprite(tex, { x, y, w, h }, full,
                          placeholder ? Color{0.35f, 0.45f, 0.55f, 1} : Color{1, 1, 1, 1});
         }

@@ -84,6 +84,11 @@ public:
             return;
         }
         if (battleOn_) {                                  // the defence replay: the fight, re-run
+            mx_ = in.mouseX; my_ = in.mouseY;
+            UpdateCamera(dt);
+            if (in.mouseReleased && Hit(battleBackR_)) {   // leave the replay whenever you like
+                battleOn_ = false; battleDoneT_ = -1.f; raidOpen_ = true; return;
+            }
             if (!battle_.done()) {
                 if (in.mouseReleased) battle_.RunToEnd(240.f);        // tap to skip to the end
                 else battle_.Step(dt * battleSpeed_);
@@ -159,11 +164,11 @@ public:
         moveR_ = { 24, 310, 78, 78 };
         shopR_ = { 1160, 420, 86, 86 };
         researchR_ = { 1160, 296, 86, 86 };
-        campaignR_ = { 24, 496, 78, 68 };
-        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_); shopHot_ = Hit(shopR_); researchHot_ = Hit(researchR_); campaignHot_ = Hit(campaignR_);
+        campaignR_ = { 24, 496, 78, 68 };        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_); shopHot_ = Hit(shopR_); researchHot_ = Hit(researchR_); campaignHot_ = Hit(campaignR_);
         attackHot_ = Hit(attackR_); builderHot_ = Hit(builderR_); upgradeBtnHot_ = Hit(upgradeBtnR_); armyHot_ = Hit(armyR_); backHot_ = Hit(backR_);
         upgradeHot_ = sel_ >= 0 && !moveMode_ && Hit(upgradeR_);
         hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
+        if (!moveMode_) UpdateCamera(dt);
 
         if (moveMode_) {
             if (in.mousePressed && drag_ < 0 && hover_ >= 0) {         // pick up
@@ -191,7 +196,7 @@ public:
 
     void Render() override {
         gfx::Painter p = gfx::MakePainter(*s_);
-        p.ox = kOX; p.oy = kOY; p.tw = kTW; p.th = kTH;
+        p.ox = kOX + camX_; p.oy = kOY + camY_; p.tw = kTW; p.th = kTH;
         atlasOk_ = s_->assets->TextureSize(kAtlas).x > 0;
         atlas_ = s_->assets->LoadTexture(kAtlas);
 
@@ -314,7 +319,7 @@ private:
             float gx = -6.f + gfx::Hash01(i * 5 + 1) * 20.f, gy = -6.f + gfx::Hash01(i * 5 + 2) * 20.f;
             if (gx > -1.0f && gx < N + 1.0f && gy > -1.0f && gy < N + 1.0f) continue;
             if (std::fabs(gy - 4.5f) < 1.0f || std::fabs(gx - 5.5f) < 1.0f || std::fabs(gx - 2.5f) < 1.0f) continue;
-            float sx = kOX + (gx - gy) * kTW / 2, sy = kOY + (gx + gy) * kTH / 2;
+            float sx = kOX + camX_ + (gx - gy) * kTW / 2, sy = kOY + camY_ + (gx + gy) * kTH / 2;
             if (sx < 20 || sx > kCanvasW - 20 || sy < 150 || sy > 690) continue;
             if ((sx < 300 && sy < 300) || (sx > 960 && sy < 260)) continue;
             decor_.push_back({ (i % 3 == 0) ? FLOWER : TREE, gx, gy, (i % 3 == 0) ? 0.7f : 0.85f });
@@ -588,7 +593,7 @@ private:
     }
     void UpdateDrag() {
         const Cell& c = cells_[drag_];
-        float dx = (mx_ - kOX) / (kTW * 0.5f), dy = (my_ + kTH * 0.6f - kOY) / (kTH * 0.5f);   // grab point is on the building body
+        float dx = (mx_ - (kOX + camX_)) / (kTW * 0.5f), dy = (my_ + kTH * 0.6f - (kOY + camY_)) / (kTH * 0.5f);   // grab point is on the building body
         float gx = (dx + dy) * 0.5f, gy = (dy - dx) * 0.5f;
         dragTx_ = std::clamp((int)std::lround(gx - c.n * 0.5f), 0, N - c.n);
         dragTy_ = std::clamp((int)std::lround(gy - c.n * 0.5f), 0, N - c.n);
@@ -657,7 +662,7 @@ private:
     }
     int PickBuilding(float mx, float my) {
         gfx::Painter p{ s_->render, s_->assets->White() };
-        p.ox = kOX; p.oy = kOY; p.tw = kTW; p.th = kTH;
+        p.ox = kOX + camX_; p.oy = kOY + camY_; p.tw = kTW; p.th = kTH;
         int best = -1; float bd = -1;
         for (int i = 0; i < (int)cells_.size(); ++i) {
             Rect r = CellRect(p, cells_[i]);
@@ -693,6 +698,24 @@ private:
         return Hit(attackR_) || Hit(builderR_) || Hit(upgradeBtnR_) || Hit(armyR_) || Hit(backR_) || Hit(logR_) || Hit(moveR_) || Hit(shopR_) || Hit(researchR_) || Hit(campaignR_) || (sel_ >= 0 && Hit({ 420, 606, 460, 100 })) || my_ < 82 || (mx_ > 960 && my_ < 190);
     }
     void Toast(const std::string& s) { toast_ = s; toastT_ = 2.2f; }
+
+    // Mouse-edge camera: the castle slides so you can look around the field in every
+    // direction. Nothing scrolls while the cursor is over the HUD, so reaching for a
+    // button never moves the view out from under you.
+    void UpdateCamera(float dt) {
+        const float fx0 = 112.f, fx1 = 1152.f, fy0 = 100.f, fy1 = 592.f;   // the open field between the button columns
+        const float band = 70.f;
+        float tx = 0.f, ty = 0.f;
+        if (mx_ > fx0 && mx_ < fx1 && my_ > fy0 && my_ < fy1) {
+            if (mx_ < fx0 + band) tx = 1.f - (mx_ - fx0) / band;            // how hard the cursor pushes the edge
+            else if (mx_ > fx1 - band) tx = -1.f + (fx1 - mx_) / band;
+            if (my_ < fy0 + band) ty = 1.f - (my_ - fy0) / band;
+            else if (my_ > fy1 - band) ty = -1.f + (fy1 - my_) / band;
+        }
+        const float k = 1.f - std::exp(-dt * 10.f);
+        camX_ += (tx * kCamMaxX - camX_) * k;
+        camY_ += (ty * kCamMaxY - camY_) * k;
+    }
 
     void StoneButton(gfx::Painter& p, const Rect& r, bool hot) {
         float k = hot ? 1.07f : 1.0f;
@@ -767,11 +790,11 @@ private:
           p.Tri({ mx - 22, my - 7 }, { mx - 22, my + 7 }, { mx - 33, my }, ac); p.Tri({ mx + 22, my - 7 }, { mx + 22, my + 7 }, { mx + 33, my }, ac);
           gfx::DrawTextCentered(p, mx, moveR_.y - 24, 18, moveMode_ ? "DONE" : "MOVE", RGB(1, 1, 1)); }
         StoneButton(p, shopR_, shopHot_);
-        DrawIconSp(GOLD, shopR_.x + shopR_.w / 2, shopR_.y + shopR_.h / 2 - 2, 44);
-        gfx::DrawTextCentered(p, shopR_.x + shopR_.w / 2, shopR_.y - 24, 18, "SHOP", RGB(1, 1, 1));
+        DrawIconSp(GOLD, shopR_.x + shopR_.w / 2, shopR_.y + 32, 40);
+        gfx::DrawTextCentered(p, shopR_.x + shopR_.w / 2, shopR_.y + 60, 17, "SHOP", RGB(1, 1, 1));
         StoneButton(p, researchR_, researchHot_);
-        DrawIconSp(HONOR, researchR_.x + researchR_.w / 2, researchR_.y + researchR_.h / 2 - 2, 52);
-        gfx::DrawTextCentered(p, researchR_.x + researchR_.w / 2, researchR_.y - 24, 18, "RESEARCH", RGB(1, 1, 1));
+        DrawIconSp(HONOR, researchR_.x + researchR_.w / 2, researchR_.y + 32, 44);
+        gfx::DrawTextCentered(p, researchR_.x + researchR_.w / 2, researchR_.y + 60, 16, "RESEARCH", RGB(1, 1, 1));
         StoneButton(p, campaignR_, campaignHot_);
         DrawIconSp(CAMP, campaignR_.x + campaignR_.w / 2, campaignR_.y + 24, 34);
         gfx::DrawTextCentered(p, campaignR_.x + campaignR_.w / 2, campaignR_.y + 44, 13, "CAMPAIGN", RGB(1, 1, 1));
@@ -779,11 +802,11 @@ private:
         StoneButton(p, builderR_, builderHot_);
         DrawIconSp(BUILDER, builderR_.x + builderR_.w / 2, builderR_.y + builderR_.h / 2, 58);
         StoneButton(p, upgradeBtnR_, upgradeBtnHot_);
-        { float ux = upgradeBtnR_.x + upgradeBtnR_.w / 2, uy = upgradeBtnR_.y + upgradeBtnR_.h / 2;
+        { float ux = upgradeBtnR_.x + upgradeBtnR_.w / 2, uy = upgradeBtnR_.y + 32;
           Color ac = RGB(0.95f, 0.75f, 0.2f);
-          p.Fill(ux - 7, uy - 2, 14, 26, ac);
-          p.Tri({ ux - 20, uy - 2 }, { ux + 20, uy - 2 }, { ux, uy - 28 }, ac);
-          gfx::DrawTextCentered(p, ux, upgradeBtnR_.y - 24, 18, "UPGRADE", RGB(1, 1, 1)); }
+          p.Fill(ux - 6, uy - 2, 12, 22, ac);
+          p.Tri({ ux - 17, uy - 2 }, { ux + 17, uy - 2 }, { ux, uy - 24 }, ac);
+          gfx::DrawTextCentered(p, ux, upgradeBtnR_.y + 60, 16, "UPGRADE", RGB(1, 1, 1)); }
 
         // big Attack button
         StoneButton(p, attackR_, attackHot_);
@@ -900,6 +923,7 @@ private:
         size_t seg = 0;
         float speed = 0.85f, walkPhase = 0.f;
         Color tunic = RGB(0.5f, 0.4f, 0.3f);
+        int kind = 0;                  // 0 woodcutter, 1 archer, 2 porter, 3 spearman
     };
 
     bool TileFree(int x, int y) const {
@@ -981,6 +1005,7 @@ private:
         for (int i = 0; i < 5; ++i) {
             Vill v;
             v.tunic = tunics[i % 5];
+            v.kind = i % 4;                        // woodcutter, archer, porter, spearman
             const auto& sp = spots[(size_t)(gfx::Hash01((unsigned)(i * 17 + 3)) * (float)spots.size()) % spots.size()];
             v.gx = (float)sp.first + 0.5f;
             v.gy = (float)sp.second + 0.5f;
@@ -988,6 +1013,15 @@ private:
             villagers_.push_back(v);
         }
         for (size_t i = 0; i < villagers_.size(); ++i) PickGoal(villagers_[i], i < 2);
+        if (std::getenv("CS_VILLAGER_LINEUP")) {      // debug: park one of each trade in a row to look at them
+            for (size_t i = 0; i < villagers_.size(); ++i) {
+                villagers_[i].gx = (float)i + 1.5f;
+                villagers_[i].gy = 9.5f;
+                villagers_[i].path.clear();
+                villagers_[i].speed = 0.f;
+                villagers_[i].walkPhase = 0.6f;
+            }
+        }
         if (std::getenv("CS_DEBUG_VILLAGERS")) {
             int inside = 0;
             for (int y = 0; y < N; ++y) for (int x = 0; x < N; ++x) if (Routable(x, y)) ++inside;
@@ -1038,7 +1072,15 @@ private:
             bool flip = false;
             if (v.path.size() > v.seg + 1) flip = v.path[v.seg + 1].first < v.path[v.seg].first;
             p.Ellipse(q.x, q.y, 9.f, 4.f, RGB(0.f, 0.f, 0.f, 0.22f), 14);
-            p.Figure(q.x, q.y, 1.35f, v.tunic, RGB(0.93f, 0.78f, 0.62f), v.walkPhase, flip);
+            // Villagers are people with a trade, not one anonymous knife-carrier: a woodcutter
+            // with an axe, an archer with a bow, a porter with a sack and a spearman on watch.
+            static const int kWeapon[4] = { 3, 1, 6, 2 };
+            static const Color kTrim[4] = { RGB(0.62f, 0.42f, 0.20f), RGB(0.22f, 0.48f, 0.22f),
+                                            RGB(0.52f, 0.40f, 0.26f), RGB(0.48f, 0.44f, 0.40f) };
+            const int kind = std::clamp(v.kind, 0, 3);
+            p.Soldier(q.x, q.y, 0.62f, v.tunic, kTrim[kind], RGB(0.93f, 0.78f, 0.62f), v.walkPhase, flip, kWeapon[kind]);
+            if (kind == 1) p.Ellipse(q.x, q.y - 16.f, 4.2f, 3.4f, Mul(v.tunic, 0.8f), 10);   // hood
+            if (kind == 2) p.Fill(q.x - 3.f, q.y - 16.5f, 6.f, 1.8f, RGB(0.72f, 0.62f, 0.42f));  // straw hat
         }
     }
 
@@ -1161,16 +1203,24 @@ private:
         p.Fill(0, 0, 1280, 56, RGB(0.03f, 0.04f, 0.08f, 0.94f));
         gfx::DrawTextCentered(p, 640, 13, 26, std::string("Defence replay  -  ") + raid_.attacker + " is attacking",
                               RGB(1, 0.92f, 0.72f));
+        // A way out of the replay at any moment, not only when the fight has run out.
+        StoneButton(p, battleBackR_, Hit(battleBackR_));
+        {
+            const float bx = battleBackR_.x + 22, by = battleBackR_.y + battleBackR_.h / 2;
+            p.Tri({ bx, by }, { bx + 22, by - 18 }, { bx + 22, by + 18 }, RGB(0.15f, 0.55f, 0.15f));
+            p.Quad({ bx + 20, by - 7 }, { bx + 42, by - 7 }, { bx + 42, by + 7 }, { bx + 20, by + 7 }, RGB(0.2f, 0.72f, 0.2f));
+            gfx::DrawTextOutlined(p, battleBackR_.x + 50, battleBackR_.y + 14, 22, "BACK", RGB(1, 1, 1));
+        }
         for (const cs::DefShot& sh : battle_.shots()) {
             const Vec2 a = p.S(sh.x0, sh.y0), b = p.S(sh.x1, sh.y1);
             const float k = std::clamp(1.f - sh.t / sh.dur, 0.f, 1.f);
             p.Line({ a.x, a.y - 40 }, { b.x, b.y - 10 }, 2.f, sh.kind ? RGB(1.f, 0.75f, 0.3f, k) : RGB(1.f, 0.92f, 0.5f, k));
         }
         const int pct = (int)std::lround(battle_.percent() * 100.f);
-        p.Fill(24, 72, 420, 92, RGB(0.03f, 0.04f, 0.08f, 0.55f));
-        gfx::DrawTextOutlined(p, 40, 84, 30, "Castle destroyed: " + std::to_string(pct) + "%", RGB(1, 1, 1));
+        p.Fill(24, 180, 420, 92, RGB(0.03f, 0.04f, 0.08f, 0.55f));
+        gfx::DrawTextOutlined(p, 40, 192, 30, "Castle destroyed: " + std::to_string(pct) + "%", RGB(1, 1, 1));
         const int left = battle_.raidersLeft();
-        gfx::DrawTextOutlined(p, 40, 124, 20,
+        gfx::DrawTextOutlined(p, 40, 232, 20,
             left > 0 ? ("Raiders still in the castle: " + std::to_string(left))
                      : std::string("The raiders are spent"),
             RGB(0.95f, 0.8f, 0.6f));
@@ -1221,8 +1271,7 @@ private:
     int researchLv_[kResearchN] = {};
     int researchActive_ = -1;
     float researchRemaining_ = 0.f, researchTotal_ = 0.f;
-    Rect logR_{}, moveR_{}, shopR_{}, researchR_{}, campaignR_{};
-    bool logHot_ = false, moveHot_ = false, shopHot_ = false, researchHot_ = false, campaignHot_ = false, moveMode_ = false, dragOk_ = false;
+    Rect logR_{}, moveR_{}, shopR_{}, researchR_{}, campaignR_{};    bool logHot_ = false, moveHot_ = false, shopHot_ = false, researchHot_ = false, campaignHot_ = false, moveMode_ = false, dragOk_ = false;
     int drag_ = -1, dragSwap_ = -1, dragTx_ = 0, dragTy_ = 0, dragStartGx_ = 0, dragStartGy_ = 0;
     Rect attackR_{}, builderR_{}, upgradeBtnR_{}, armyR_{}, backR_{}, upgradeR_{};
     bool attackHot_ = false, builderHot_ = false, upgradeBtnHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false;
@@ -1231,6 +1280,9 @@ private:
     bool raidOpen_ = false;
     cs::DefenceBattle battle_;                   // the raid fight, re-run for the replay
     bool battleOn_ = false;
+    Rect battleBackR_{ 24, 64, 152, 48 };         // the way out of the replay
+    float camX_ = 0.f, camY_ = 0.f;               // mouse-edge camera offset, in canvas pixels
+    static constexpr float kCamMaxX = 150.f, kCamMaxY = 92.f;
     float battleDoneT_ = -1.f;
     static constexpr float battleSpeed_ = 2.2f;  // the replay runs faster than real time
     cs::RaidResult raid_{};

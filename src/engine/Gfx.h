@@ -218,6 +218,65 @@ struct Painter {
         Line({ x + 3.5f * s * dir, y - 10 * s }, { x + 7 * s * dir, y - 15 * s + sw * 0.3f }, 1.2f * s, RGB(0.8f, 0.8f, 0.85f)); // spear
     }
 
+    // A chunky little soldier: helmeted head, tunic with shoulders, two walking legs and a
+    // weapon in `weapon` style. This is the silhouette the defence replay uses for raiders,
+    // reused so troops, villagers and garrison all read as people instead of stick figures.
+    // weapon: 0 sword+shield, 1 bow, 2 spear+shield, 3 axe, 4 staff, 5 hammer, 6 sack (no weapon)
+    void Soldier(float x, float y, float s, Color tunic, Color trim, Color skin, float phase,
+                 bool flip = false, int weapon = 0, Color gear = Color{ 0.76f, 0.76f, 0.8f, 1.f }) {
+        const float dir = flip ? -1.f : 1.f;
+        const float sw = std::sin(phase) * 2.4f * s;
+        const float hy = y - 22.f * s;                                    // head centre
+        Fill(x - 4.2f * s + sw * 0.6f, y - 10.f * s, 3.4f * s, 10.f * s, RGB(0.22f, 0.18f, 0.14f));   // legs
+        Fill(x + 0.8f * s - sw * 0.6f, y - 10.f * s, 3.4f * s, 10.f * s, RGB(0.22f, 0.18f, 0.14f));
+        Quad({ x - 5.6f * s, hy + 6.f * s }, { x + 5.6f * s, hy + 6.f * s },                            // tunic
+             { x + 4.2f * s, y - 9.f * s }, { x - 4.2f * s, y - 9.f * s }, tunic);
+        Fill(x - 5.6f * s, hy + 7.5f * s, 11.2f * s, 2.6f * s, trim);                                  // belt
+        Fill(x - 4.6f * s, hy + 4.2f * s, 9.2f * s, 2.2f * s, Mul(tunic, 1.35f));                      // collar
+        Line({ x + 4.6f * s * dir, hy + 5.f * s }, { x + 7.f * s * dir, y - 11.f * s }, 2.2f * s, Mul(tunic, 0.8f));
+        Line({ x - 4.6f * s * dir, hy + 5.f * s }, { x - 7.f * s * dir, y - 11.f * s }, 2.2f * s, Mul(tunic, 0.8f));
+        Disc(x, hy, 4.4f * s, skin);                                                                   // head
+        Ellipse(x, hy - 1.6f * s, 4.8f * s, 3.9f * s, trim, 10);                                       // helmet
+        Fill(x - 4.8f * s, hy - 0.4f * s, 9.6f * s, 1.6f * s, Mul(trim, 0.65f));                       // brim
+        const float wx = x + 6.5f * s * dir, wy = y - 11.f * s;
+        switch (weapon) {
+        case 0:                                                           // sword + shield
+            Line({ wx, wy }, { wx + 5.f * s * dir, wy - 9.f * s }, 1.6f * s, gear);
+            Disc(x - 6.5f * s * dir, y - 12.f * s, 4.4f * s, Mul(trim, 0.9f));
+            Disc(x - 6.5f * s * dir, y - 12.f * s, 1.6f * s, Mul(trim, 1.5f));
+            break;
+        case 1: {                                                         // bow
+            const float bx = x + 7.f * s * dir;
+            Line({ bx, y - 19.f * s }, { bx + 3.f * s * dir, y - 12.f * s }, 1.5f * s, RGB(0.5f, 0.32f, 0.14f));
+            Line({ bx + 3.f * s * dir, y - 12.f * s }, { bx, y - 5.f * s }, 1.5f * s, RGB(0.5f, 0.32f, 0.14f));
+            Line({ bx, y - 19.f * s }, { bx, y - 5.f * s }, 0.8f, RGB(0.9f, 0.9f, 0.9f));
+            break; }
+        case 2:                                                           // spear + shield
+            Line({ wx - 2.f * s * dir, y - 2.f * s }, { wx + 4.f * s * dir, y - 26.f * s }, 1.6f * s, RGB(0.55f, 0.38f, 0.2f));
+            Tri({ wx + 4.f * s * dir - 2.6f * s, y - 25.f * s }, { wx + 4.f * s * dir + 2.6f * s, y - 25.f * s },
+                { wx + 4.f * s * dir, y - 31.f * s }, gear);
+            Disc(x - 6.5f * s * dir, y - 12.f * s, 4.4f * s, Mul(trim, 0.9f));
+            break;
+        case 3:                                                           // axe
+            Line({ wx - 1.f * s * dir, y - 4.f * s }, { wx + 3.f * s * dir, y - 20.f * s }, 1.7f * s, RGB(0.5f, 0.34f, 0.18f));
+            Quad({ wx + 3.f * s * dir, y - 22.f * s }, { wx + 8.f * s * dir, y - 24.f * s },
+                 { wx + 8.f * s * dir, y - 17.f * s }, { wx + 3.f * s * dir, y - 16.f * s }, gear);
+            break;
+        case 4:                                                           // staff + orb
+            Line({ wx - 2.f * s * dir, y - 2.f * s }, { wx + 3.f * s * dir, y - 24.f * s }, 1.6f * s, RGB(0.45f, 0.3f, 0.15f));
+            Disc(wx + 3.f * s * dir, y - 26.f * s, 2.8f * s, RGB(0.45f, 0.85f, 1.f));
+            break;
+        case 5:                                                           // hammer
+            Line({ wx - 1.f * s * dir, y - 4.f * s }, { wx + 3.f * s * dir, y - 20.f * s }, 1.8f * s, RGB(0.5f, 0.34f, 0.18f));
+            RotRect(wx + 3.f * s * dir, y - 22.f * s, 9.f * s, 6.f * s, 0.f, gear);
+            break;
+        case 6:                                                           // sack on the back, no weapon
+            Ellipse(x - 5.5f * s * dir, y - 17.f * s, 4.6f * s, 5.2f * s, RGB(0.78f, 0.68f, 0.45f), 10);
+            Fill(x - 6.2f * s * dir, y - 22.f * s, 1.4f * s, 2.4f * s, RGB(0.6f, 0.5f, 0.32f));
+            break;
+        }
+    }
+
     // ------------------------------------------------ text
     float TextWidth(const std::string& s, float size) const {
         if (!fontOk) return s.empty() ? 0.f : (float)s.size() * 6.f * size * 0.104f - size * 0.104f;

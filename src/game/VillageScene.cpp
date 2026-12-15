@@ -35,6 +35,7 @@ public:
 
     void Update(float dt, const InputState& in) override {
         mx_ = in.mouseX; my_ = in.mouseY;
+        UpdateCamera(dt);
         UpdateUi(in);
         float sdt = dt * (fast_ ? 2.f : 1.f);
         t_ += sdt;
@@ -46,7 +47,7 @@ public:
 
     void Render() override {
         gfx::Painter p = gfx::MakePainter(*s_);
-        p.ox = kOX; p.oy = kOY; p.tw = kTW; p.th = kTH;
+        p.ox = kOX + camX_; p.oy = kOY + camY_; p.tw = kTW; p.th = kTH;
 
         DrawGround(p);
         items_.clear();
@@ -80,6 +81,26 @@ public:
         DrawHud(p);
         DrawTroopBar(p);
         if (over_) DrawResult(p);
+        DrawNoTroops(p);
+    }
+
+    // An empty army used to drop you onto a battlefield with nothing to deploy. Say so, and
+    // offer the way to fix it, instead of leaving the screen doing nothing.
+    void DrawNoTroops(gfx::Painter& p) {
+        if (!noTroops_) return;
+        p.Fill(0, 0, kCanvasW, kCanvasH, RGB(0.f, 0.f, 0.f, 0.62f));
+        p.Bevel(320, 180, 640, 360, RGB(0.55f, 0.50f, 0.40f));
+        p.Fill(334, 194, 612, 332, RGB(0.15f, 0.13f, 0.11f));
+        gfx::DrawTextCentered(p, 640, 226, 34, "NO TROOPS IN YOUR ARMY", RGB(1.f, 0.85f, 0.45f));
+        gfx::DrawTextCentered(p, 640, 290, 24, "You cannot attack without troops.", RGB(0.95f, 0.92f, 0.84f));
+        gfx::DrawTextCentered(p, 640, 326, 22, "Train them on the Army page, then load", RGB(0.95f, 0.92f, 0.84f));
+        gfx::DrawTextCentered(p, 640, 356, 22, "them here and pick your target.", RGB(0.95f, 0.92f, 0.84f));
+        for (int i = 0; i < 2; ++i) {
+            const Rect r = i ? backR2_ : trainR_;
+            const bool hot = Hit(r, mx_, my_);
+            p.Bevel(r.x, r.y, r.w, r.h, i ? RGB(0.55f, 0.56f, 0.62f) : RGB(hot ? 0.30f : 0.20f, hot ? 0.78f : 0.62f, hot ? 0.30f : 0.22f));
+            gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 16, 24, i ? "BACK TO CASTLE" : "TRAIN TROOPS", RGB(1, 1, 1));
+        }
     }
 
 private:
@@ -117,6 +138,9 @@ private:
 
     static bool Hit(const Rect& r, const InputState& in) {
         return in.mouseX >= r.x && in.mouseX <= r.x + r.w && in.mouseY >= r.y && in.mouseY <= r.y + r.h;
+    }
+    static bool Hit(const Rect& r, float x, float y) {
+        return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
     }
     static float Dist(float ax, float ay, float bx, float by) { return std::sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by)); }
 
@@ -523,7 +547,7 @@ private:
         for (int i = 0; i < 400 && (int)trees_.size() < 34; ++i) {
             float gx = -7.f + Hash01(i * 5 + 1) * 28.f, gy = -7.f + Hash01(i * 5 + 2) * 28.f;
             if (gx > -1.f && gx < N + 1.f && gy > -1.f && gy < N + 1.f) continue;
-            Vec2 sp = { kOX + (gx - gy) * kTW / 2, kOY + (gx + gy) * kTH / 2 };
+            Vec2 sp = { kOX + camX_ + (gx - gy) * kTW / 2, kOY + camY_ + (gx + gy) * kTH / 2 };
             if (sp.x < 30 || sp.x > kCanvasW - 30 || sp.y < 190 || sp.y > 560) continue;
             if ((sp.x < 290 && sp.y < 330) || (sp.x > 990 && sp.y < 330)) continue;
             trees_.push_back({ gx, gy, (float)i });
@@ -598,6 +622,9 @@ private:
             counts_[i] = save.exists ? std::max(0, save.army[i]) : St(i).count;
             startCounts_[i] = counts_[i];
         }
+        int owned = 0;
+        for (int i = 0; i < kUT; ++i) if (!St(i).hero) owned += counts_[i];
+        noTroops_ = owned <= 0;
         heroId_[0] = heroId_[1] = -1; heroCd_[0] = heroCd_[1] = 0;
         sel_ = 0; started_ = false; over_ = false; endT_ = 0; idleT_ = 0; deployCd_ = 0; dragOK_ = false; focus_ = -1;
         timeLeft_ = 4 * 60 + 40; keepDead_ = false;   // real game: ~4m 21s left about 20s into a fight pctDisp_ = 0; starT_[0] = starT_[1] = starT_[2] = -1.f;
@@ -615,6 +642,23 @@ private:
         return false;
     }
 
+    // Mouse-edge camera: the battlefield slides so you can look around and pick where to
+    // attack. Over the HUD it does nothing, so reaching for a troop slot never scrolls.
+    void UpdateCamera(float dt) {
+        const float fx0 = 268.f, fx1 = 1014.f, fy0 = 154.f, fy1 = 600.f;   // the open field
+        const float band = 70.f;
+        float tx = 0.f, ty = 0.f;
+        if (mx_ > fx0 && mx_ < fx1 && my_ > fy0 && my_ < fy1) {
+            if (mx_ < fx0 + band) tx = 1.f - (mx_ - fx0) / band;
+            else if (mx_ > fx1 - band) tx = -1.f + (fx1 - mx_) / band;
+            if (my_ < fy0 + band) ty = 1.f - (my_ - fy0) / band;
+            else if (my_ > fy1 - band) ty = -1.f + (fy1 - my_) / band;
+        }
+        const float k = 1.f - std::exp(-dt * 10.f);
+        camX_ += (tx * kCamMaxX - camX_) * k;
+        camY_ += (ty * kCamMaxY - camY_) * k;
+    }
+
     // Which building is under a screen point. Buildings are tall, so this tests the drawn box
     // (footprint plus height) rather than just the floor tile, and prefers the front-most one.
     int BuildingAt(float sx, float sy) const {
@@ -622,8 +666,8 @@ private:
         for (int i = 0; i < (int)blds_.size(); ++i) {
             const Bld& b = blds_[i];
             if (b.dead) continue;
-            const float cx = kOX + (b.gx - b.gy) * kTW * 0.5f;
-            const float baseY = kOY + (b.gx + b.gy + 1.f) * kTH * 0.5f;
+            const float cx = kOX + camX_ + (b.gx - b.gy) * kTW * 0.5f;
+            const float baseY = kOY + camY_ + (b.gx + b.gy + 1.f) * kTH * 0.5f;
             const float topY = baseY - Z(b.top) - 10.f;
             if (sx < cx - kTW * 0.42f || sx > cx + kTW * 0.42f) continue;
             if (sy < topY || sy > baseY + kTH * 0.35f) continue;
@@ -646,11 +690,18 @@ private:
     }
 
     Vec2 ToGrid(float sx, float sy) const {
-        float a = (sx - kOX) / (kTW / 2), b = (sy - kOY) / (kTH / 2);
+        float a = (sx - (kOX + camX_)) / (kTW / 2), b = (sy - (kOY + camY_)) / (kTH / 2);
         return { (a + b) * 0.5f, (b - a) * 0.5f };
     }
 
     void UpdateUi(const InputState& in) {
+        if (noTroops_) {                              // the empty-army prompt owns the screen
+            if (in.mouseReleased) {
+                if (Hit(trainR_, in)) { s_->changeScene(CreateArmyScene()); return; }
+                if (Hit(backR2_, in)) { s_->changeScene(CreateHomeScene()); return; }
+            }
+            return;
+        }
         closeRect_ = { 22, 622, 78, 78 };
         fastRect_  = { 1180, 622, 78, 78 };
         closeHot_ = Hit(closeRect_, in);
@@ -1730,7 +1781,7 @@ private:
         p.Prism(gx + 0.60f, gy + 0.62f, gx + 0.90f, gy + 0.9f, 0, Z(8), RGB(0.92f, 0.88f, 0.78f), RGB(0.80f, 0.75f, 0.64f), RGB(0.6f, 0.55f, 0.46f), true, mortar());
         Vec2 w = p.S(gx + 0.5f, gy + 0.55f);
         float swing = std::sin(t_ * 5.f);
-        p.Figure(w.x, w.y, 1.0f, RGB(0.55f, 0.35f, 0.18f), RGB(0.95f, 0.8f, 0.65f), 0.f);
+        p.Soldier(w.x, w.y, 0.8f, RGB(0.55f, 0.35f, 0.18f), RGB(0.42f, 0.28f, 0.16f), RGB(0.95f, 0.8f, 0.65f), 0.f, false, 3);
         p.Line({ w.x + 3, w.y - 11 }, { w.x + 10, w.y - 15 + swing * 7 }, 1.8f, RGB(0.4f, 0.28f, 0.15f));
     }
 
@@ -1907,18 +1958,12 @@ private:
         auto A = [&](Color c) { c.a *= alpha; return c; };
         switch (type) {
         case kSword: {
-            p.Figure(x, y, s, A(RGB(0.18f, 0.38f, 0.92f)), A(skin), phase, flip);
-            float sx = x - 6.f * s * dir, sy = y - 9.f * s;
-            p.Quad({ sx - 3 * s, sy - 4 * s }, { sx + 3 * s, sy - 4 * s }, { sx + 2 * s, sy + 4 * s }, { sx - 2 * s, sy + 4 * s }, A(RGB(0.93f, 0.93f, 0.97f)));
-            p.Fill(sx - 0.8f * s, sy - 4 * s, 1.6f * s, 8 * s, A(RGB(0.15f, 0.3f, 0.8f)));
+            p.Soldier(x, y, s * 0.86f, A(RGB(0.18f, 0.38f, 0.92f)), A(RGB(0.30f, 0.52f, 0.98f)), A(skin), phase, flip, 0, A(RGB(0.93f, 0.93f, 0.97f)));
             if (atk > 0) p.Line({ x + 4 * s * dir, y - 12 * s }, { x + (5 + 8 * atk) * s * dir, y - (6 + 8 * atk) * s }, 1.6f * s, A(RGB(0.95f, 0.97f, 1.f)));
             break; }
         case kArcher: {
-            p.Figure(x, y, s, A(RGB(0.16f, 0.58f, 0.26f)), A(skin), phase, flip);
-            p.Tri({ x - 3.6f * s, y - 17 * s }, { x + 3.6f * s, y - 17 * s }, { x, y - 24 * s }, A(RGB(0.1f, 0.42f, 0.18f)));
-            Vec2 t0{ x + 7 * s * dir, y - 18 * s }, t1{ x + 10 * s * dir, y - 11 * s }, t2{ x + 7 * s * dir, y - 4 * s };
-            p.Line(t0, t1, 1.5f * s, A(RGB(0.5f, 0.32f, 0.14f))); p.Line(t1, t2, 1.5f * s, A(RGB(0.5f, 0.32f, 0.14f)));
-            p.Line(t0, t2, 0.8f, A(RGB(0.9f, 0.9f, 0.9f)));
+            p.Soldier(x, y, s * 0.86f, A(RGB(0.16f, 0.58f, 0.26f)), A(RGB(0.10f, 0.40f, 0.18f)), A(skin), phase, flip, 1);
+            p.Tri({ x - 3.6f * s, y - 17 * s }, { x + 3.6f * s, y - 17 * s }, { x, y - 25 * s }, A(RGB(0.10f, 0.42f, 0.18f)));
             break; }
         case kKnight: {
             float bob = std::sin(phase * 1.2f) * 1.0f * s, sw = std::sin(phase) * 3.f * s;
@@ -1928,12 +1973,12 @@ private:
             p.Quad({ x + 7 * s * dir, y - 11 * s }, { x + 11 * s * dir, y - 19 * s }, { x + 14 * s * dir, y - 17 * s }, { x + 10 * s * dir, y - 9 * s }, horse);
             p.Ellipse(x + 14 * s * dir, y - 18 * s, 3.5f * s, 2.5f * s, horse, 8);
             p.Quad({ x - 5 * s, y - 13 * s }, { x + 5 * s, y - 13 * s }, { x + 5 * s, y - 11 * s }, { x - 5 * s, y - 11 * s }, A(RGB(0.75f, 0.12f, 0.12f)));
-            p.Figure(x - 1 * s * dir, y - 9 * s + bob, s * 0.85f, A(RGB(0.75f, 0.78f, 0.86f)), A(skin), 0, flip);
+            p.Soldier(x - 1 * s * dir, y - 9 * s + bob, s * 0.72f, A(RGB(0.75f, 0.78f, 0.86f)), A(RGB(0.55f, 0.16f, 0.16f)), A(skin), 0, flip, 2);
             p.Line({ x + 3 * s * dir, y - 16 * s }, { x + 17 * s * dir, y - 25 * s }, 1.3f * s, A(RGB(0.85f, 0.85f, 0.9f)));
             break; }
         case kGiant: {
             p.Ellipse(x, y - 1, 9 * s, 3 * s, A(RGB(0, 0, 0, 0.0f)), 4);
-            p.Figure(x, y, s, A(RGB(0.82f, 0.42f, 0.14f)), A(RGB(0.9f, 0.68f, 0.5f)), phase, flip);
+            p.Soldier(x, y, s * 0.86f, A(RGB(0.82f, 0.42f, 0.14f)), A(RGB(0.45f, 0.26f, 0.12f)), A(RGB(0.9f, 0.68f, 0.5f)), phase, flip, 5);
             p.Fill(x - 3.3f * s, y - 18.5f * s, 6.6f * s, 3.5f * s, A(RGB(0.35f, 0.2f, 0.1f)));    // hair
             p.Quad({ x - 2 * s * dir, y - 12 * s }, { x + 10 * s * dir, y - 20 * s }, { x + 12 * s * dir, y - 17 * s }, { x, y - 9 * s }, A(RGB(0.45f, 0.3f, 0.15f)));
             p.Disc(x + 11 * s * dir, y - 19 * s, 3.4f * s, A(RGB(0.4f, 0.27f, 0.13f)));
@@ -1946,18 +1991,18 @@ private:
             Vec2 tip{ x + std::cos(ang) * 14 * s * dir, y - 8 * s + std::sin(ang) * 14 * s };
             p.Line({ x, y - 8 * s }, tip, 2.2f * s, A(RGB(0.45f, 0.30f, 0.15f)));
             if (swing < 0.5f) p.Disc(tip.x, tip.y, 2.6f * s, A(RGB(0.5f, 0.47f, 0.42f)));
-            p.Figure(x - 9 * s * dir, y, s * 0.55f, A(RGB(0.18f, 0.38f, 0.92f)), A(skin), phase, flip);
+            p.Soldier(x - 9 * s * dir, y, s * 0.48f, A(RGB(0.18f, 0.38f, 0.92f)), A(RGB(0.30f, 0.52f, 0.98f)), A(skin), phase, flip, 0);
             break; }
         case kKing: {
             if (rage > 0) p.Ellipse(x, y - 1, 13 * s, 5 * s, RGB(1.f, 0.8f, 0.2f, 0.45f + 0.2f * std::sin(phase * 3)), 14);
             p.Quad({ x - 4 * s, y - 12 * s }, { x + 4 * s, y - 12 * s }, { x + 6 * s - 3 * s * dir, y - 2 * s }, { x - 6 * s - 3 * s * dir, y - 2 * s }, A(RGB(0.75f, 0.1f, 0.12f)));
-            p.Figure(x, y, s, A(RGB(0.95f, 0.75f, 0.2f)), A(skin), phase, flip);
+            p.Soldier(x, y, s * 0.86f, A(RGB(0.95f, 0.75f, 0.2f)), A(RGB(0.72f, 0.12f, 0.14f)), A(skin), phase, flip, 0, A(RGB(1.f, 0.95f, 0.7f)));
             for (int c = -1; c <= 1; ++c) p.Tri({ x + c * 2.2f * s - 1.2f * s, y - 18.5f * s }, { x + c * 2.2f * s + 1.2f * s, y - 18.5f * s }, { x + c * 2.2f * s, y - 23 * s }, A(RGB(1.f, 0.9f, 0.3f)));
             p.Line({ x + 3.5f * s * dir, y - 10 * s }, { x + 10 * s * dir, y - 21 * s }, 1.8f * s, A(RGB(1.f, 0.95f, 0.7f)));
             break; }
         case kMage: {
             float pulse = 0.7f + 0.3f * std::sin(phase * 2.f);
-            p.Figure(x, y, s, A(RGB(0.5f, 0.2f, 0.82f)), A(skin), phase, flip);
+            p.Soldier(x, y, s * 0.86f, A(RGB(0.5f, 0.2f, 0.82f)), A(RGB(0.36f, 0.14f, 0.62f)), A(skin), phase, flip, 4);
             p.Tri({ x - 4.8f * s, y - 18.5f * s }, { x + 4.8f * s, y - 18.5f * s }, { x + 1.5f * s * dir, y - 29 * s }, A(RGB(0.4f, 0.15f, 0.7f)));
             p.Star(x, y - 22 * s, 1.8f * s, A(RGB(1.f, 0.9f, 0.3f)));
             p.Line({ x - 5 * s * dir, y - 3 * s }, { x - 6 * s * dir, y - 22 * s }, 1.4f * s, A(RGB(0.45f, 0.3f, 0.15f)));
@@ -2049,7 +2094,7 @@ private:
         }
         const Color tunic = Mul(RGB(0.55f, 0.38f, 0.24f), 0.85f + 0.3f * Hash01(c.seed * 41.f));
         p.Ellipse(sp.x, sp.y, 7, 3.f, RGB(0, 0, 0, 0.26f), 10);
-        p.Figure(sp.x, sp.y, 0.9f, tunic, RGB(0.95f, 0.79f, 0.63f), c.phase, c.flip);
+        p.Soldier(sp.x, sp.y, 0.62f, tunic, Mul(tunic, 0.7f), RGB(0.95f, 0.79f, 0.63f), c.phase, c.flip, ((int)(c.seed * 7.f) % 4) == 1 ? 1 : 3);
         p.Fill(sp.x - 2.4f, sp.y - 12.4f, 4.8f, 1.8f, RGB(0.72f, 0.62f, 0.42f));   // straw hat
     }
 
@@ -2062,7 +2107,7 @@ private:
             return;
         }
         p.Ellipse(sp.x, sp.y, 8, 3.6f, RGB(0, 0, 0, 0.28f), 10);
-        p.Figure(sp.x, sp.y, 1.15f, RGB(0.95f, 0.75f, 0.20f), RGB(0.95f, 0.8f, 0.65f), d.phase, d.flip);
+        p.Soldier(sp.x, sp.y, 0.78f, RGB(0.95f, 0.75f, 0.20f), RGB(0.78f, 0.16f, 0.14f), RGB(0.95f, 0.8f, 0.65f), d.phase, d.flip, 2);
     }
 
     void HpBar(gfx::Painter& p, float x, float y, float w, float f) {
@@ -2396,6 +2441,10 @@ private:
     float heroCd_[2] = { 0, 0 };
     bool started_ = false, over_ = false, dragOK_ = false, keepDead_ = false;
     float endT_ = 0, idleT_ = 0, deployCd_ = 0, pctDisp_ = 0;
+    float camX_ = 0.f, camY_ = 0.f;      // mouse-edge camera offset, in canvas pixels
+    static constexpr float kCamMaxX = 130.f, kCamMaxY = 84.f;
+    bool noTroops_ = false;             // the army is empty: prompt to train instead of a dead battle
+    Rect trainR_{ 360, 430, 260, 64 }, backR2_{ 660, 430, 260, 64 };
     int focus_ = -1;                    // building the next squads are ordered onto
     float starT_[3] = { -1, -1, -1 };
     int lootShown_[3] = { 0, 0, 0 };

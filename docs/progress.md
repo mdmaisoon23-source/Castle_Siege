@@ -292,3 +292,30 @@
   sheet from primitives. First pass was judged below the current procedural figures at the game's
   zoom, so it is deliberately **not** wired in and the PNG is not committed. The plan for the real
   pass (frame layout, fallback, tinting, attack frames) is in `docs/art-plan.md`.
+
+## First real play session: his six defects (Dec 15)
+
+He played the Windows build on his laptop and sent photos. What each one actually was, and the fix:
+
+1. **The view moved.** The title screen carried a mouse parallax on the background art (up to ~4% of
+   the image); it is gone, and the title is now provably still (two screenshots at opposite corners
+   are pixel-identical). The home village and the battle had no camera at all, so a new mouse-edge
+   camera was added to both: the field slides when the cursor pushes its inner edge, up to 150x92 px
+   on Home and 130x84 px in battle, and it is inert over the HUD so reaching for a button never
+   scrolls. Picking, dragging and deploying all read the same camera offset.
+2. **No way out of the replay.** The defence replay only left by itself three seconds after the fight
+   ended. It now has a BACK button top-left that returns to the raid card at any moment.
+3. **The upgrade button sat outside its bar and opened the shop.** On Home the UPGRADE caption was
+   drawn 24 px above its button, which put it inside the SHOP button's hit box, so tapping the word
+   opened the shop. RESEARCH / SHOP / UPGRADE captions now sit inside their own buttons. In the
+   Upgrade screen the row highlight and its UPGRADE button ran 8 px past the list panel's edge; rows
+   are now 816 px wide with the button 18 px inside the panel.
+4. **Troops were stick figures.** `Painter::Figure` is a body with a spear line, and every troop type
+   was built on it. New `Painter::Soldier` draws the chunky helmet/tunic/legs/weapon silhouette the
+   defence replay already used for raiders, with seven weapon styles; all seven troop types, the
+   catapult crew, the enemy garrison and the enemy villagers now use it.
+5. **Every villager was the same knife figure.** Villagers have trades now - woodcutter (axe),
+   archer (bow and hood), porter (sack and straw hat) and spearman - cycled across the five walkers.
+   `CS_VILLAGER_LINEUP=1` parks one of each in a row for inspection.
+6. **Attacking with no troops did nothing.** An empty army now opens a prompt over the battlefield
+   ("NO TROOPS IN YOUR ARMY") with TRAIN TROOPS (Army page) and BACK TO CASTLE.

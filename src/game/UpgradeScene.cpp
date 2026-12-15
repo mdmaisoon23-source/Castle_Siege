@@ -124,10 +124,10 @@ public:
     }
 
 private:
-    static Rect RowRect(int j) { return Rect{ 32.f, 160.f + j * 50.f, 840.f, 46.f }; }
+    static Rect RowRect(int j) { return Rect{ 32.f, 160.f + j * 50.f, 816.f, 46.f }; }
     static Rect BtnRect(int j) {
         Rect r = RowRect(j);
-        return Rect{ r.x + r.w - 130.f, r.y + 5.f, 120.f, 36.f };
+        return Rect{ r.x + r.w - 122.f, r.y + 5.f, 112.f, 36.f };   // inside the row, never over the panel edge
     }
     static Rect UpRect() { return Rect{ 878, 150, 44, 40 }; }
     static Rect DownRect() { return Rect{ 878, 612, 44, 40 }; }
