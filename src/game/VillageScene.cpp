@@ -1020,10 +1020,20 @@ private:
     }
 
     void UpdateDefenders(float dt) {
+        // Sally: while the castle is breached the whole garrison answers, not just the men standing
+        // next to an attacker. They still only chase troops that are inside the walls, so they never
+        // run out into the open field and get picked off.
+        bool breached = false;
+        for (const Unit& u : units_) {
+            if (!u.alive) continue;
+            const int ix = (int)std::floor(u.x), iy = (int)std::floor(u.y);
+            if (ix >= 0 && iy >= 0 && ix < N && iy < N && inside_[iy][ix]) { breached = true; break; }
+        }
+        const float engage = breached ? 6.5f : 3.2f;
         for (auto& d : defs_) {
             if (!d.alive) continue;
             if (d.cd > 0) d.cd -= dt;
-            int ti = -1; float best = 3.2f;
+            int ti = -1; float best = engage;
             for (int i = 0; i < (int)units_.size(); ++i) {
                 if (!units_[i].alive) continue;
                 float dd = Dist(d.x, d.y, units_[i].x, units_[i].y);

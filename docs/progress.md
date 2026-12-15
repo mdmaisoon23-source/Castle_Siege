@@ -274,3 +274,12 @@
 - New dev hook `CS_TEST_LEVEL=n` (LoadingScene) drops straight into campaign castle n, so a layout can
   be inspected without clearing the levels before it. Verified by rendering levels 5, 7 and 10: each is
   a distinct designed castle (level 10 has two gates, crossbow/musket towers, trebuchets, catapults).
+
+## Defenders answer a breach
+
+- Garrison defenders used to react only to attackers within 3.2 tiles, so a squad that broke in on the
+  far side of the courtyard was ignored until it walked into them. Now, while any attacker is inside
+  the walls, the whole garrison engages out to 6.5 tiles; they still only chase troops inside the
+  walls, so they never run out into the open field and get picked off.
+- Seen in play on campaign level 7: after a breach at the west wall the defenders leave their posts
+  and meet the squads at the hole instead of standing in the courtyard.
