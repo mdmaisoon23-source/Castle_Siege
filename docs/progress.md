@@ -265,3 +265,12 @@
   against that raider by name, with their trophies and their stores rolled from when they hit you,
   so the hero-select page reads "Next raid: IronFist_Lars 2,881 trophies" instead of a stranger.
 - Verified in-game: raided by IronFist_Lars, Revenge opened hero-select showing IronFist_Lars.
+
+## Campaign levels 5-10: checked, already hand-authored
+
+- The gap list still claimed levels 5-10 came from the per-level seed. They do not: `kHand` holds all
+  ten layouts and `BuildLayout` returns after copying one, so the generator below it is unreachable.
+  Corrected `docs/gaps.md` rather than redoing the work.
+- New dev hook `CS_TEST_LEVEL=n` (LoadingScene) drops straight into campaign castle n, so a layout can
+  be inspected without clearing the levels before it. Verified by rendering levels 5, 7 and 10: each is
+  a distinct designed castle (level 10 has two gates, crossbow/musket towers, trebuchets, catapults).

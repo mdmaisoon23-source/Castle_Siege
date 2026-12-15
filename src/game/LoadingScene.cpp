@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include "../engine/Engine.h"
 #include "../engine/Gfx.h"
 
@@ -18,6 +19,12 @@ public:
         // Phase 2: wait for real work here (network login, asset streaming). For now: minimum show time.
         if (!switched_ && t_ >= kMinSeconds) {
             switched_ = true;
+            // Dev harness: CS_TEST_LEVEL=7 drops straight into that campaign castle, so a level's
+            // layout can be looked at without clearing the ones before it.
+            if (const char* lv = std::getenv("CS_TEST_LEVEL")) {
+                const int n = std::atoi(lv);
+                if (n >= 1 && n <= 10) { Game().campaignLevel = n - 1; s_->changeScene(CreateVillageScene()); return; }
+            }
             s_->changeScene(CreateHomeScene());
         }
     }
