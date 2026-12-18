@@ -460,3 +460,7 @@ Re-measured the whole campaign with the two new units in the army (62 units: 20 
 Level 10 used to wipe a 51-unit army; the rams take the gate down and the crossbows work the towers,
 so it is now a 3-star clear that costs a quarter of the army. Levels 1-5 still cost nothing, which is
 the intended tutorial stretch, and the cost now starts climbing at 6 instead of 8.
+
+Battering Ram per-level table completed from the wiki (7,440 / 9,600 / 12,600 / - / 19,500 / 23,400
+health, 225 to 809 damage), with the two missing health cells taking the level below. Its level is the
+Barracks level until there is a Siege Workshop. Level 8 with the standard army now clears in 60s.

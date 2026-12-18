@@ -118,9 +118,16 @@ Target **Towers**, Range 2.5, movement speed not stated.
 Source: age-of-empires-castle-siege.fandom.com/wiki/Battering_Ram, same date and method. Infobox:
 Army Camp Space 2, **Units per Squad 1**, Preferred Target **Gates**, Range none, movement **Slow**.
 
-| Level | Health | Attack | DPS | Training Cost | Training Time | Siege Workshop Level |
-|---|---|---|---|---|---|---|
-| 1 | 7,440 | 225 | 225 | 50 Food | 100s | 1 |
+| Level | Health | Attack | DPS | Training Cost | Training Time |
+|---|---|---|---|---|---|
+| 1 | 7,440 | 225 | 225 | 50 Food | 100s |
+| 2 | 9,600 | 295 | 295 | 60 Food | - |
+| 3 | 12,600 | 355 | 355 | 80 Food | - |
+| 4 | (no cell) | 425 | 425 | 100 Food | - |
+| 5 | 19,500 | 510 | 510 | 120 Food | - |
+| 6 | 23,400 | 612 | 612 | 120 Food | - |
+| 7 | (no cell) | 735 | 735 | 140 Food | - |
+| 8 | - | 809 | 809 | - | - |
 
-Levels 2+ were not read yet. The clone has no Siege Workshop either - the Barracks stands in for the
+The wiki table has no health cell for levels 4 and 7; the game takes the level below for those. The clone has no Siege Workshop either - the Barracks stands in for the
 Catapult today, so a ram would need its own training building or the same stand-in.
