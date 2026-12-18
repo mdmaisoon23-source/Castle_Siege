@@ -441,3 +441,7 @@ brown), so they sit in the sheet's style instead of standing out as flat shapes.
 index the sheet (battle bar, Army Camp, Battle Log) now divide by 1152. Verified on screen: all nine
 Army Camp rows and all nine battle slots have portraits, and a simulated level 5 with 8 crossbows and
 2 rams in the army still clears in 29s with no losses.
+
+The Battering Ram now goes for gates first (its wiki preference) instead of the nearest building, and
+falls back to the nearest building once the gates are down. Level 8 with three rams in the army clears
+in 67s against 78s without them, which is the gate going down early rather than the wall being chewed.

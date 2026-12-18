@@ -1110,6 +1110,17 @@ private:
 
     int PickTarget(const Unit& u) const {
         int best = -1; float bd = 1e9f;
+        // The wiki gives the Battering Ram one preference: gates. It goes for the nearest live gate
+        // before anything else, which is what makes it a wall-breaker rather than another brawler.
+        if (u.type == kRam)
+            for (int i = 0; i < (int)blds_.size(); ++i) {
+                const Bld& b = blds_[i];
+                if (b.dead || b.c != 'G') continue;
+                const float d = Dist(u.x, u.y, b.gx + 0.5f, b.gy + 0.5f);
+                if (d < bd) { bd = d; best = i; }
+            }
+        if (best >= 0) return best;
+        bd = 1e9f;
         for (int pass = 0; pass < 2 && best < 0; ++pass)
             for (int i = 0; i < (int)blds_.size(); ++i) {
                 const Bld& b = blds_[i];
