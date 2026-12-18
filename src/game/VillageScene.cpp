@@ -192,7 +192,7 @@ private:
         // HP/per-hit damage from docs/spec/troops.md level 1 (King/Sultan stay ESTIMATE heroes).
         // cd = attack / DPS so the sustained damage matches the spec's DPS column.
         static const UStat s[kUT] = {
-            { "Infantry", 380,  10, 0.9f, 1.7f, 1.00f, 24, false, false },
+            { "Infantry", 380,  10, 0.9f, 1.7f, 1.00f, 24, false, true  },   // wiki: preferred target is towers and siege
             { "Archer",   200,  30, 3.4f, 1.6f, 2.00f, 16, false, false },
             { "Cavalry", 1200, 150, 0.9f, 2.8f, 1.00f,  8, false, false },
             { "Templar", 1750,  83, 0.9f, 1.0f, 1.00f,  4, false, true  },
@@ -848,11 +848,11 @@ private:
         if (!in.mouseDown) dragOK_ = false;
     }
 
-    // Real Castle Siege drops a whole squad per tap. The wiki pages we have do not state the
-    // squad sizes, so these are ESTIMATEs picked so a full army lands in a similar number of taps.
+    // Real Castle Siege drops a whole squad per tap. Infantry's 9 is from the wiki's Infantry page;
+    // the others are still ESTIMATEs picked so a full army lands in a similar number of taps.
     static int SquadSize(int t) {
         switch (t) {
-        case kSword:  return 5;
+        case kSword:  return 9;      // wiki (Infantry page): "Units per Squad 9", read Dec 19
         case kArcher: return 4;
         case kKnight: return 2;
         default:      return 1;

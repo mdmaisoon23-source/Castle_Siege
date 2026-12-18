@@ -391,3 +391,20 @@ Level 1 is untouched (the multiplier is 1 at level 1), so a new player's first f
 
 The harness also spreads the army now: one landing point per column along the open ground in front
 of the castle, instead of the whole army on one tile, which is what a player actually does.
+
+The wiki is readable after all, just not through a plain fetch: `web_fetch` gets HTTP 403 from
+fandom, but the cloud browser loads the pages fine (config-c, Dec 19), and `/wiki/<Page>?action=raw`
+returns the wikitext. Infantry page, read Dec 19:
+
+- Units per Squad **9** (our squad size of 5 was an ESTIMATE) - now used.
+- Preferred target: **towers and siege weapons** - now set, so infantry soak tower fire the way the
+  real game intends instead of picking the nearest building.
+- Movement speed "Fast", army camp space 1, and the level 1-7 table (health 380/494/642/835/1086/1303/1565,
+  attack 10/12/15/18/22/26/30) - level 1 matches what the game already used, so the per-level numbers
+  are worth importing next.
+
+Still to read the same way: Archer, Crossbowman, Cavalry, Heavy Cavalry, Catapult, Templar pages
+(their squad sizes and preferred targets are still ESTIMATEs).
+
+Re-measured after the change: level 9 with the standard army still clears 3 stars in 105s, 22 men lost,
+and the infantry are the ones who die - they are now doing their job.
