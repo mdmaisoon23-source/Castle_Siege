@@ -408,3 +408,12 @@ Still to read the same way: Archer, Crossbowman, Cavalry, Heavy Cavalry, Catapul
 
 Re-measured after the change: level 9 with the standard army still clears 3 stars in 105s, 22 men lost,
 and the infantry are the ones who die - they are now doing their job.
+
+Squad sizes and preferred targets from the wiki (cloud browser, `?action=raw`): Infantry 9 units a
+squad, Archer 8, Cavalry 6, Battering Ram 1; Infantry and Archers prefer towers and siege weapons,
+Cavalry prefers foot soldiers, the ram prefers gates. Infantry and Archer now carry that preference,
+so they draw tower fire. Re-measured: level 9 costs 28 men instead of 22 (the archers are now in the
+tower fire), still 3 stars in 111s; levels 1 and 5 unchanged at no losses.
+
+The wiki also confirms two units the clone does not have at all: the Crossbowman (8 a squad, prefers
+towers) and the Battering Ram (1 a squad, prefers gates, slow). Logged in docs/gaps.md item 12.

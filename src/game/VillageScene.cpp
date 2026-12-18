@@ -193,7 +193,7 @@ private:
         // cd = attack / DPS so the sustained damage matches the spec's DPS column.
         static const UStat s[kUT] = {
             { "Infantry", 380,  10, 0.9f, 1.7f, 1.00f, 24, false, true  },   // wiki: preferred target is towers and siege
-            { "Archer",   200,  30, 3.4f, 1.6f, 2.00f, 16, false, false },
+            { "Archer",   200,  30, 3.4f, 1.6f, 2.00f, 16, false, true  },   // wiki: preferred target is towers and siege
             { "Cavalry", 1200, 150, 0.9f, 2.8f, 1.00f,  8, false, false },
             { "Templar", 1750,  83, 0.9f, 1.0f, 1.00f,  4, false, true  },
             { "Catapult",2400, 280, 6.0f, 0.8f, 3.04f,  3, false, false },
@@ -851,10 +851,12 @@ private:
     // Real Castle Siege drops a whole squad per tap. Infantry's 9 is from the wiki's Infantry page;
     // the others are still ESTIMATEs picked so a full army lands in a similar number of taps.
     static int SquadSize(int t) {
+        // Wiki, read Dec 19 through the cloud browser (plain fetches get 403): Infantry 9, Archer 8,
+        // Cavalry 6, Battering Ram 1. Templar, Catapult and the heroes stay ESTIMATEs at 1.
         switch (t) {
-        case kSword:  return 9;      // wiki (Infantry page): "Units per Squad 9", read Dec 19
-        case kArcher: return 4;
-        case kKnight: return 2;
+        case kSword:  return 9;
+        case kArcher: return 8;
+        case kKnight: return 6;
         default:      return 1;
         }
     }
