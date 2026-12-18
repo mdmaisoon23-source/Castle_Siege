@@ -93,3 +93,34 @@ No counterpart in the real game. Current clone values remain ESTIMATE:
 - Sultan: 200 Food / 120 Wood / 100 Stone, 90s train, housing 10 (ESTIMATE)
 
 Design note: in the real game, hero units come from the Hall of Heroes and are leveled with pennants. If the clone keeps King/Sultan as trainable super-troops, these numbers stay a design choice, not wiki data.
+
+## Crossbowman (real game, not yet in the clone)
+
+Source: age-of-empires-castle-siege.fandom.com/wiki/Crossbowman, read Dec 19 through the cloud
+browser (plain fetches get HTTP 403). Infobox: Army Camp Space 1, **Units per Squad 8**, Preferred
+Target **Towers**, Range 2.5, movement speed not stated.
+
+| Level | Health | Attack | DPS | Training Cost | Training Time | Archery Range Level |
+|---|---|---|---|---|---|---|
+| 1 | 140 | 7 | 7 | 20 Food | 40s | 1 |
+| 2 | 150 | 9 | 9 | 30 Food | 50s | 2 |
+| 3 | 195 | 12 | 12 | 40 Food | 60s | 4 |
+| 4 | 255 | 15 | 15 | 50 Food | 65s | 5 |
+| 5 | 333 | 19 | 19 | 60 Food | 70s | 6 |
+| 6 | 400 | 22 | 22 | 70 Food | 75s | 7 |
+| 7 | 480 | 26 | 26 | 80 Food | 80s | 8 |
+| 8 | 552 | 30 | 30 | ~90 Food* | ~85s* | 9 |
+
+*Cost and time for levels 7-8 were not read cell by cell; health and attack are the wiki's.
+
+## Battering Ram (real game, not yet in the clone)
+
+Source: age-of-empires-castle-siege.fandom.com/wiki/Battering_Ram, same date and method. Infobox:
+Army Camp Space 2, **Units per Squad 1**, Preferred Target **Gates**, Range none, movement **Slow**.
+
+| Level | Health | Attack | DPS | Training Cost | Training Time | Siege Workshop Level |
+|---|---|---|---|---|---|---|
+| 1 | 7,440 | 225 | 225 | 50 Food | 100s | 1 |
+
+Levels 2+ were not read yet. The clone has no Siege Workshop either - the Barracks stands in for the
+Catapult today, so a ram would need its own training building or the same stand-in.
