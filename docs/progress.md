@@ -417,3 +417,7 @@ tower fire), still 3 stars in 111s; levels 1 and 5 unchanged at no losses.
 
 The wiki also confirms two units the clone does not have at all: the Crossbowman (8 a squad, prefers
 towers) and the Battering Ram (1 a squad, prefers gates, slow). Logged in docs/gaps.md item 12.
+
+Battle deploy bar: a hero you do not own used to read FALLEN (the slot assumed "count 0" meant
+deployed). It now reads NONE and stays dimmed, and the squad badges show the wiki sizes (9 infantry,
+8 archers, 6 cavalry). Verified on screen at campaign level 3.

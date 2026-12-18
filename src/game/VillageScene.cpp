@@ -2432,7 +2432,7 @@ private:
             Rect r = SlotRect(i);
             bool sel = (i == sel_) && counts_[i] > 0;
             bool hero = st.hero;
-            bool deployed = hero && counts_[i] == 0;
+            bool deployed = hero && counts_[i] == 0 && startCounts_[i] > 0;   // a hero you never owned is not "fallen"
             Unit* hu = (hero && heroId_[i - kKing] >= 0) ? &units_[heroId_[i - kKing]] : nullptr;
             bool heroAlive = hu && hu->alive;
             bool avail = counts_[i] > 0;
@@ -2455,7 +2455,7 @@ private:
             p.Fill(r.x + 8, y + r.h - 29, r.w - 16, 22, RGB(0.04f, 0.04f, 0.08f, 0.8f));
             std::string label;
             if (!hero) label = "x" + std::to_string(counts_[i]);
-            else if (!deployed) label = "HERO";
+            else if (!deployed) label = (startCounts_[i] > 0) ? "HERO" : "NONE";
             else if (!heroAlive) label = "FALLEN";
             else label = abilityReady ? "SKILL!" : std::to_string((int)std::ceil(heroCd_[i - kKing])) + "s";
             Color lc = (!avail && !deployed) ? RGB(0.7f, 0.7f, 0.7f) : (abilityReady ? RGB(1.f, 0.9f, 0.3f) : RGB(1, 1, 1));
