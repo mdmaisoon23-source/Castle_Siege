@@ -39,3 +39,13 @@ sprite already has static sails, so adding rotating ones doubles them. Real buil
 frame sets (mill with sails at 8 angles, forge with 4 spark frames). Until those exist, the cheap
 wins are overlays that sit *in front of* the sprite: chimney smoke, dust, flags and fire, which the
 game already does.
+
+## Attempt: overpainting the two new units (Dec 19, rejected)
+
+The Crossbowman and Battering Ram cells started as the painted Archer and Catapult cells re-tinted
+(`scripts/gen_unit_icons.py`), which is what ships: same style, distinct colour, honest placeholder.
+A second attempt drew a crossbow over the archer and a canopied ram over the catapult with PIL
+primitives. It reads as two pictures stacked - the bow and the crewman stay visible behind the new
+shape - and looks worse than the tint, so it was reverted. What would actually work: a painted pass
+by hand, or a generator that draws the whole figure from scratch in the sheet's style (three-tone
+shading, painted rim light, a real silhouette), not an overlay on top of someone else's art.

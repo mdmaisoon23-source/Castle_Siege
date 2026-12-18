@@ -445,3 +445,7 @@ Army Camp rows and all nine battle slots have portraits, and a simulated level 5
 The Battering Ram now goes for gates first (its wiki preference) instead of the nearest building, and
 falls back to the nearest building once the gates are down. Level 8 with three rams in the army clears
 in 67s against 78s without them, which is the gate going down early rather than the wall being chewed.
+
+Art note: overpainting a crossbow and a ram onto the re-tinted Archer and Catapult cells looked worse
+than the tint (the original shapes stayed visible behind the new ones), so that attempt was reverted
+and the tinted cells ship. Written up in docs/art-plan.md with what a real pass needs.
