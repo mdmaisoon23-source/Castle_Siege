@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"   // https://github.com/nothings/stb (public domain)
@@ -154,6 +155,10 @@ void Application::Frame() {
         input_.mousePressed = input_.mouseReleased = false;
         acc_ -= step;
     }
+    // Dev harness: CS_SIM_STEPS runs extra fixed steps per frame so a long fight can be measured
+    // in seconds instead of minutes (the simulation itself is unchanged, only the pacing).
+    static const int simSteps = std::max(1, std::atoi(std::getenv("CS_SIM_STEPS") ? std::getenv("CS_SIM_STEPS") : "1"));
+    for (int i = 1; i < simSteps; ++i) scene_->Update((float)step, input_);
 
     render_->BeginFrame({0.05f, 0.07f, 0.10f, 1});
     scene_->Render();

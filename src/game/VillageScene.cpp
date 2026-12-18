@@ -36,6 +36,7 @@ public:
     void Update(float dt, const InputState& in) override {
         mx_ = in.mouseX; my_ = in.mouseY;
         UpdateCamera(dt);
+        if (sim_) SimTick();
         UpdateUi(in);
         float sdt = dt * (fast_ ? 2.f : 1.f);
         t_ += sdt;
@@ -43,6 +44,77 @@ public:
         UpdateParticles(sdt);
         UpdateCivilians(sdt);
         pctDisp_ += (Pct() - pctDisp_) * std::min(1.f, dt * 6.f);
+        if (sim_) SimReport(dt);
+    }
+
+    // ---------------------------------------------------------------- dev harness: auto-battle
+    // CS_SIM_LEVEL=n runs one campaign castle headlessly: every squad is dropped at the south gate
+    // in turn, hero abilities fire when they are ready, and the result line is printed when the
+    // fight ends. CS_SIM_ARMY sets the army (7 counts), CS_SIM_TROOPLVL pins the troop level.
+    // CS_SIM_STEPS in the application loop runs the fight faster than real time.
+    void SimTick() {
+        if (over_) return;
+        if (deployCd_ > 0.f) { deployCd_ -= 1.f / 60.f; return; }
+        for (int k = 0; k < kUT; ++k) {                       // next type that still has troops
+            const int t = (simTypeI_ + k) % kUT;
+            if (counts_[t] <= 0) continue;
+            const Vec2 sp = simSpots_[(size_t)(simSpotI_++ % simSpots_.size())];
+            simTypeI_ = t + 1;
+            DeploySquad(t, sp.x, sp.y);
+            return;
+        }
+        for (int h = 0; h < 2; ++h) {                          // army spent: spend the hero abilities
+            if (heroId_[h] < 0 || heroCd_[h] > 0.f) continue;
+            Unit& u = units_[(size_t)heroId_[h]];
+            if (!u.alive) continue;
+            UseAbility(kKing + h, u); heroCd_[h] = kAbilityCd;
+            deployCd_ = 0.2f;
+            return;
+        }
+    }
+
+    void SimReport(float dt) {
+        if (!over_) {
+            if (t_ > 320.f) { printf("[sim] level=%d result=timeout pct=%.1f stars=%d\n", lvl_, Pct() * 100.f, Stars()); fflush(stdout); std::exit(0); }
+            return;
+        }
+        if (endT_ < 1.2f) return;
+        int sent[kUT] = {}, aliveT[kUT] = {};
+        for (int i = 0; i < kUT; ++i) sent[i] = std::max(0, startCounts_[i] - counts_[i]);
+        for (const Unit& u : units_) if (u.alive) ++aliveT[u.type];
+        int alive = 0, defsAlive = 0;
+        for (const Unit& u : units_) if (u.alive) ++alive;
+        for (const Def& d : defs_) if (d.alive) ++defsAlive;
+        printf("[sim] level=%d result=%s pct=%.1f stars=%d keep=%d clock=%.0f sent=%d alive=%d lost=%d defs_left=%d/%d"
+               " sent_by_type=%d,%d,%d,%d,%d alive_by_type=%d,%d,%d,%d,%d\n",
+               lvl_, Stars() > 0 ? "win" : "lose", Pct() * 100.f, Stars(), keepDead_ ? 1 : 0, 280.f - timeLeft_,
+               [&] { int n = 0; for (int i = 0; i < kUT; ++i) n += sent[i]; return n; }(), alive,
+               [&] { int n = 0; for (int i = 0; i < kUT; ++i) n += sent[i] - aliveT[i]; return n; }(),
+               defsAlive, (int)defs_.size(),
+               sent[0], sent[1], sent[2], sent[3], sent[4],
+               aliveT[0], aliveT[1], aliveT[2], aliveT[3], aliveT[4]);
+        fflush(stdout);
+        std::exit(0);
+    }
+
+    void PickSimSpots() {
+        simSpots_.clear();
+        int gx = -1, gy = -1;                                  // the gate that faces the open ground (lowest on screen)
+        for (const Bld& b : blds_)
+            if (b.c == 'G' && b.gy > gy) { gx = b.gx; gy = b.gy; }
+        if (gy < 0) { gx = N / 2; gy = N - 1; }
+        for (int r = 1; r <= 5 && (int)simSpots_.size() < 8; ++r)
+            for (int dx = -r; dx <= r && (int)simSpots_.size() < 8; ++dx)
+                for (int dy = -r; dy <= r && (int)simSpots_.size() < 8; ++dy) {
+                    if (std::max(std::abs(dx), std::abs(dy)) != r) continue;
+                    const int cx = gx + dx, cy = gy + dy;
+                    if (cx < 0 || cy < 0 || cx >= N || cy >= N) continue;
+                    if (inside_[cy][cx]) continue;
+                    const char c = At(cx, cy);
+                    if (c != '.' && c != '+') continue;
+                    simSpots_.push_back({ cx + 0.5f, cy + 0.5f });
+                }
+        if (simSpots_.empty()) simSpots_.push_back({ (float)gx + 0.5f, (float)gy + 2.5f });
     }
 
     void Render() override {
@@ -625,9 +697,25 @@ private:
         int owned = 0;
         for (int i = 0; i < kUT; ++i) if (!St(i).hero) owned += counts_[i];
         noTroops_ = owned <= 0;
+        sim_ = std::getenv("CS_SIM_LEVEL") != nullptr;
+        if (sim_) {                                         // dev harness: fixed army / troop level
+            int a[kUT] = {};
+            if (const char* e = std::getenv("CS_SIM_ARMY"))
+                if (std::sscanf(e, "%d %d %d %d %d %d %d", &a[0], &a[1], &a[2], &a[3], &a[4], &a[5], &a[6]) >= 5)
+                    for (int i = 0; i < kUT; ++i) { counts_[i] = a[i]; startCounts_[i] = a[i]; }
+            if (const char* e = std::getenv("CS_SIM_TROOPLVL")) {
+                const int v = std::atoi(e);
+                if (v >= 1) for (int t = kSword; t <= kCata; ++t) troopLvl_[t] = v;
+            }
+            owned = 0;
+            for (int i = 0; i < kUT; ++i) if (!St(i).hero) owned += counts_[i];
+            noTroops_ = owned <= 0;
+            PickSimSpots();
+        }
         heroId_[0] = heroId_[1] = -1; heroCd_[0] = heroCd_[1] = 0;
         sel_ = 0; started_ = false; over_ = false; endT_ = 0; idleT_ = 0; deployCd_ = 0; dragOK_ = false; focus_ = -1;
-        timeLeft_ = 4 * 60 + 40; keepDead_ = false;   // real game: ~4m 21s left about 20s into a fight pctDisp_ = 0; starT_[0] = starT_[1] = starT_[2] = -1.f;
+        timeLeft_ = 4 * 60 + 40; keepDead_ = false;   // real game: ~4m 21s left about 20s into a fight
+        pctDisp_ = 0.f; starT_[0] = starT_[1] = starT_[2] = -1.f;
         fast_ = false;
     }
 
@@ -2441,6 +2529,9 @@ private:
     float heroCd_[2] = { 0, 0 };
     bool started_ = false, over_ = false, dragOK_ = false, keepDead_ = false;
     float endT_ = 0, idleT_ = 0, deployCd_ = 0, pctDisp_ = 0;
+    bool sim_ = false;                                     // dev harness: headless auto-battle
+    std::vector<Vec2> simSpots_;
+    int simSpotI_ = 0, simTypeI_ = 0;
     float camX_ = 0.f, camY_ = 0.f;      // mouse-edge camera offset, in canvas pixels
     static constexpr float kCamMaxX = 130.f, kCamMaxY = 84.f;
     bool noTroops_ = false;             // the army is empty: prompt to train instead of a dead battle

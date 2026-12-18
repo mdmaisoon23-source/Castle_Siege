@@ -343,3 +343,31 @@ Home layout: the CAMPAIGN caption no longer collides with the ATTACK caption. Th
 moved up inside its button (y+20, size 30) and the caption sits at y+46, 12pt, so it stays inside
 the button's own hit box and leaves the attack caption clear. Verified with a fresh screenshot of
 the left button column on the castle screen.
+
+Campaign difficulty, measured. `CS_SIM_LEVEL=n` (with `CS_TEST_LEVEL=n`) now runs one campaign castle
+headlessly: every squad is dropped at the south gate in turn, the hero abilities fire when ready, and
+the fight prints one line - result, destruction %, stars, game-clock seconds, troops sent, troops
+alive, defenders left. `CS_SIM_ARMY` sets the army, `CS_SIM_TROOPLVL` pins the troop level, and
+`CS_SIM_STEPS` (in the application loop) runs the fight faster than real time. The run exits on its
+own when the result card comes up.
+
+Measured with a 51-unit army (20 infantry / 20 archer / 6 cavalry / 2 templar / 1 catapult / both
+heroes) at troop level 3:
+
+    level  1  2  3  4  5  6  7  8   9  10
+    clock  8  9 11 15 26 36 50 62  76  93   seconds of battle time
+    lost   0  0  0  0  0  0  0  2   0   7   troops
+    result 3 stars on every level, 100% destruction, the Keep down each time
+
+and with a starter-sized army (12 / 12 / 4 / 2, no heroes) at troop level 1: level 1 clears in 17s,
+level 3 in 26s, level 5 in 62s, no losses.
+
+So the curve is real but gentle: the castle gets bigger and the fight longer, yet nothing on the
+field actually threatens the army - a garrison man does 7 damage a hit and dies to the first
+cavalry swing. Raising the garrison's health and damage to make the late levels bite is the next
+balance pass; it needs a smarter deployment in the harness first (spread along the wall, target a
+gate), because dropping the whole army on one tile makes the level-10 courtyard wipe any army
+regardless of the numbers.
+
+Also fixed while in here: `InitBattle` had its `pctDisp_` and star-pop resets swallowed by a comment,
+so a second battle started with the previous fight's destruction % and star timers.
