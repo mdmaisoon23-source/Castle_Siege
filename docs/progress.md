@@ -449,3 +449,14 @@ in 67s against 78s without them, which is the gate going down early rather than 
 Art note: overpainting a crossbow and a ram onto the re-tinted Archer and Catapult cells looked worse
 than the tint (the original shapes stayed visible behind the new ones), so that attempt was reverted
 and the tinted cells ship. Written up in docs/art-plan.md with what a real pass needs.
+
+Re-measured the whole campaign with the two new units in the army (62 units: 20 infantry, 20 archers,
+8 crossbows, 6 cavalry, 3 rams, 2 templar, 1 catapult, both heroes, troop level 3):
+
+    level    1   2   3   4   5   6   7   8   9  10
+    clock    7  10  12  18  26  36  51  67  74  97   seconds
+    lost     0   0   0   0   0   1   3  18  10  26   troops
+
+Level 10 used to wipe a 51-unit army; the rams take the gate down and the crossbows work the towers,
+so it is now a 3-star clear that costs a quarter of the army. Levels 1-5 still cost nothing, which is
+the intended tutorial stretch, and the cost now starts climbing at 6 instead of 8.
