@@ -18,7 +18,7 @@ constexpr float kCanvasW = 1280.f, kCanvasH = 720.f;
 constexpr int kCampCapacity = 50; // ESTIMATE
 constexpr int kTroopN = kTroopCount;
 constexpr const char* kTroopAtlas = "ui/troops_packed.png";
-constexpr float kTroopAtlasW = 896.f;
+constexpr float kTroopAtlasW = 1152.f;   // nine 128px cells: the two Dec 19 units are on the end
 
 class ArmyScene final : public IScene {
 public:

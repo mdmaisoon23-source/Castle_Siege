@@ -241,7 +241,7 @@ private:
         // troops used
         for (int i = 0; i < 6; ++i) {
             float cx = x + 322 + i * 66.f, cy = y + 84;
-            if (troopsOk_) s_->render->DrawSprite(troops_, { cx - 30, cy - 30, 60, 60 }, { i * 128.f / 896.f, 0.f, 128.f / 896.f, 1.f }, RGB(1, 1, 1));
+            if (troopsOk_) s_->render->DrawSprite(troops_, { cx - 30, cy - 30, 60, 60 }, { i * 128.f / 1152.f, 0.f, 128.f / 1152.f, 1.f }, RGB(1, 1, 1));
             gfx::DrawTextOutlined(p, cx + 10, cy - 38, 18, "x" + std::to_string(e.troops[i]), RGB(1, 1, 1));
         }
         // loot

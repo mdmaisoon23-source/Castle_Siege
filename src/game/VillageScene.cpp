@@ -717,7 +717,7 @@ private:
         if (sim_) {                                         // dev harness: fixed army / troop level
             int a[kUT] = {};
             if (const char* e = std::getenv("CS_SIM_ARMY"))
-                if (std::sscanf(e, "%d %d %d %d %d %d %d", &a[0], &a[1], &a[2], &a[3], &a[4], &a[5], &a[6]) >= 5)
+                if (std::sscanf(e, "%d %d %d %d %d %d %d %d %d", &a[0], &a[1], &a[2], &a[3], &a[4], &a[5], &a[6], &a[7], &a[8]) >= 5)
                     for (int i = 0; i < kUT; ++i) { counts_[i] = a[i]; startCounts_[i] = a[i]; }
             if (const char* e = std::getenv("CS_SIM_TROOPLVL")) {
                 const int v = std::atoi(e);
@@ -2437,11 +2437,10 @@ private:
                 return true;
             }
         }
-        if (type >= kCross) return false;                        // no sheet cell for the Dec 19 units yet
         const char* rel = "ui/troops_packed.png";
         TextureHandle tex = s_->assets->LoadTexture(rel);
         if (s_->assets->TextureSize(rel).x <= 0) return false;
-        Rect uv{ type * 128.f / 896.f, 0.f, 128.f / 896.f, 1.f };
+        Rect uv{ type * 128.f / 1152.f, 0.f, 128.f / 1152.f, 1.f };   // nine cells since Dec 19
         s_->render->DrawSprite(tex, { cx - size / 2, cy - size / 2, size, size }, uv, tint);
         return true;
     }
