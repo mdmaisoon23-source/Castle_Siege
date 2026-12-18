@@ -49,3 +49,10 @@ primitives. It reads as two pictures stacked - the bow and the crewman stay visi
 shape - and looks worse than the tint, so it was reverted. What would actually work: a painted pass
 by hand, or a generator that draws the whole figure from scratch in the sheet's style (three-tone
 shading, painted rim light, a real silhouette), not an overlay on top of someone else's art.
+
+Second attempt (Dec 19): a generator that draws both cells from scratch with lit polygons, outlines
+and rim light. At 128px it reads as flat vector shapes - no painted texture, blank faces - and at the
+74px the battle bar uses it is a cartoon beside painted icons, so it was reverted too. What this says:
+primitive compositing in PIL is not going to reach the sheet's painted quality. The honest options are
+a painted pass by hand, a much richer generator (texture brushes, hand-drawn face), or licensed art.
+Until then the re-tinted Archer and Catapult cells ship.

@@ -464,3 +464,7 @@ the intended tutorial stretch, and the cost now starts climbing at 6 instead of 
 Battering Ram per-level table completed from the wiki (7,440 / 9,600 / 12,600 / - / 19,500 / 23,400
 health, 225 to 809 damage), with the two missing health cells taking the level below. Its level is the
 Barracks level until there is a Siege Workshop. Level 8 with the standard army now clears in 60s.
+
+Art: a from-scratch generator for the two cells was tried and rejected as well - at 128px it reads as
+flat vector shapes, and at the 74px the battle bar draws it is a cartoon next to the painted icons.
+Reverted again; the tinted cells stay, and docs/art-plan.md records what a real pass needs.
