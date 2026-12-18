@@ -79,6 +79,15 @@ void AssetManager::PumpMainThread() {
     // or subscribe to a "texture ready" event; phase 2 adds handles with indirection.
 }
 
+// ------------------------------------------------------------ settings / platform hook
+static void (*g_fullscreenHook)(bool) = nullptr;
+void SetFullscreenHook(void (*fn)(bool)) { g_fullscreenHook = fn; }
+bool RequestFullscreen(bool on) {
+    if (!g_fullscreenHook) return false;
+    g_fullscreenHook(on);
+    return true;
+}
+
 // ------------------------------------------------------------ Application
 bool Application::Init(void* wnd, uint32_t w, uint32_t h, const std::string& root) {
     pw_ = w; ph_ = h;
@@ -89,6 +98,8 @@ bool Application::Init(void* wnd, uint32_t w, uint32_t h, const std::string& roo
 
     audio_ = CS_CREATE_AUDIO();
     if (!audio_->Init(root + "/audio")) std::fprintf(stderr, "Audio disabled\n");
+    LoadSettings();
+    ApplySettings(audio_.get());
 
     assets_.Init(render_.get(), &jobs_, root);
 

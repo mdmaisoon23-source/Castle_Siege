@@ -25,6 +25,10 @@ public:
         }
 
         playRect_ = { 540, 610, 200, 70 };
+        gearRect_ = { kCanvasW - 96, 24, 72, 72 };
+        gearHot_ = in.mouseX >= gearRect_.x && in.mouseX <= gearRect_.x + gearRect_.w &&
+                   in.mouseY >= gearRect_.y && in.mouseY <= gearRect_.y + gearRect_.h;
+        if (gearHot_ && in.mouseReleased) { s_->changeScene(CreateSettingsScene()); return; }
         playHot_ = in.mouseX >= playRect_.x && in.mouseX <= playRect_.x + playRect_.w &&
                    in.mouseY >= playRect_.y && in.mouseY <= playRect_.y + playRect_.h;
         if (playHot_ && in.mouseReleased) OnPlayPressed();
@@ -63,6 +67,21 @@ public:
             p.Fill(d.x, d.y + d.h - 5, d.w, 5, gfx::Mul(base, 0.6f));                         // bottom edge
             gfx::DrawTextCentered(p, d.x + d.w / 2, d.y + d.h / 2 - 15.f, 42, "PLAY", gfx::RGB(1, 1, 1));
         }
+
+        // ---- settings gear, top right: music / sound volume and the window mode
+        {
+            const Rect g = gearRect_;
+            p.Fill(g.x - 3, g.y - 3, g.w + 6, g.h + 6, gfx::RGB(0.06f, 0.08f, 0.06f, 0.55f));
+            p.Fill(g.x, g.y, g.w, g.h, gearHot_ ? gfx::RGB(0.30f, 0.36f, 0.30f, 0.92f) : gfx::RGB(0.18f, 0.22f, 0.18f, 0.82f));
+            const float cx = g.x + g.w / 2, cy = g.y + g.h / 2;
+            const Color steel = gfx::RGB(0.86f, 0.88f, 0.9f);
+            for (int i = 0; i < 8; ++i) {                       // teeth
+                const float a = (float)i * gfx::kPi / 4.f;
+                p.RotRect(cx + std::cos(a) * 22.f, cy + std::sin(a) * 22.f, 9.f, 9.f, a, steel);
+            }
+            p.Disc(cx, cy, 19.f, steel);
+            p.Disc(cx, cy, 8.f, gfx::RGB(0.18f, 0.22f, 0.18f));
+        }
     }
 
 private:
@@ -73,8 +92,8 @@ private:
     static constexpr const char* kBg = "title/bg_battlefield.png";
 
     Services* s_ = nullptr;
-    Rect playRect_{};
-    bool playHot_ = false, musicStarted_ = false;
+    Rect playRect_{}, gearRect_{};
+    bool playHot_ = false, gearHot_ = false, musicStarted_ = false;
     float t_ = 0, mx_ = 0, my_ = 0;
 };
 

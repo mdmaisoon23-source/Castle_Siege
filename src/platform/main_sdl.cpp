@@ -56,6 +56,13 @@ int main(int, char**) {
     if (!ctx) { std::fprintf(stderr, "GL context: %s\n", SDL_GetError()); return 1; }
     SDL_GL_SetSwapInterval(1);
 
+    // The settings screen asks for window mode through this hook; F11 does the same anywhere.
+    static SDL_Window* g_win = nullptr;
+    g_win = win;
+    cs::SetFullscreenHook(+[](bool on) {
+        if (g_win) SDL_SetWindowFullscreen(g_win, on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+    });
+
     int dw, dh; SDL_GL_GetDrawableSize(win, &dw, &dh);
     cs::Application app;
     if (!app.Init(win, dw, dh, "assets")) { std::fprintf(stderr, "Engine init failed\n"); return 1; }
@@ -88,6 +95,13 @@ int main(int, char**) {
                 break;
             case SDL_MOUSEBUTTONUP:
                 if (e.button.button == SDL_BUTTON_LEFT) { toPixels(e.button.x, e.button.y, px, py); app.OnMouse(px, py, false); }
+                break;
+            case SDL_KEYDOWN:
+                if (e.key.keysym.sym == SDLK_F11) {                 // fullscreen anywhere, saved like the toggle
+                    cs::Settings().fullscreen = !cs::Settings().fullscreen;
+                    cs::ApplySettings(nullptr);   // volume unchanged here; the window mode is what moved
+                    cs::SaveSettings();
+                }
                 break;
             }
         }

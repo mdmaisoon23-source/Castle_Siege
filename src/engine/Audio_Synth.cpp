@@ -64,6 +64,12 @@ public:
     void LoadBankAsync(const std::string&) override {}
     bool IsBankLoaded(const std::string&) override { return true; }
 
+    void SetVolume(float music, float sfx) override {
+        std::lock_guard<std::mutex> lk(m_);
+        musicVol_ = std::clamp(music, 0.f, 1.f);
+        sfxVol_ = std::clamp(sfx, 0.f, 1.f);
+    }
+
     void PlayEvent(const std::string& path) override {
         if (offline_) { recs_.push_back({ Now(), path }); return; }
         if (dev_ == 0) return;
@@ -181,7 +187,7 @@ private:
                     if (v.kind == 2) s = s * 0.65 + std::sin(v.phase * 3.0) * 0.35;
                     else if (v.harm) s = s * 0.7 + std::sin(v.phase * 2.0) * 0.3;
                 }
-                mixf_[(size_t)i] += (float)(s * env * v.amp);
+                mixf_[(size_t)i] += (float)(s * env * v.amp) * sfxVol_;
                 v.phase += 2.0 * kPi * f * dt;
                 if (v.phase > 2.0 * kPi) v.phase -= 2.0 * kPi;
                 v.t += dt;
@@ -197,7 +203,7 @@ private:
                 if (musicT_ >= tempo_) { musicT_ -= tempo_; musicIdx_ = (musicIdx_ + 1) % 8; }
                 const double f = musicBase_ * std::pow(2.0, line[musicIdx_] / 12.0);
                 const double env = std::min(1.0, std::min(musicT_, tempo_ - musicT_) / 0.05);
-                mixf_[(size_t)i] += (float)(musicAmp_ * env * (std::sin(musicPhase_) + 0.5 * std::sin(musicPhase_ * 2.0)));
+                mixf_[(size_t)i] += (float)(musicAmp_ * env * (std::sin(musicPhase_) + 0.5 * std::sin(musicPhase_ * 2.0))) * musicVol_;
                 musicPhase_ += 2.0 * kPi * f * dt;
                 if (musicPhase_ > 2.0 * kPi) musicPhase_ -= 2.0 * kPi;
                 const double bass = musicBase_ * 0.5;
@@ -264,6 +270,7 @@ private:
     SDL_AudioDeviceID dev_ = 0;
     double rate_ = 44100;
     std::mutex m_;
+    float musicVol_ = 0.7f, sfxVol_ = 0.9f;
     Voice voices_[kMaxVoices];
     std::vector<float> mixf_;
     bool musicOn_ = false;

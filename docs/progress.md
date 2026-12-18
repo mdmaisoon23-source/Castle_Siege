@@ -319,3 +319,19 @@ He played the Windows build on his laptop and sent photos. What each one actuall
    `CS_VILLAGER_LINEUP=1` parks one of each in a row for inspection.
 6. **Attacking with no troops did nothing.** An empty army now opens a prompt over the battlefield
    ("NO TROOPS IN YOUR ARMY") with TRAIN TROOPS (Army page) and BACK TO CASTLE.
+
+## Settings: music and sound volume, window mode (Dec 19)
+
+There was no way to turn the music down and no fullscreen, which is the first thing anyone
+playing a desktop build wants. Added `src/game/SettingsScene.cpp`, reachable from the gear on the
+title screen:
+
+- Music and Sound sliders (0-100% in 10% steps) applied live to the audio mixer: the synth backend
+  now scales its event voices by the sound level and its music line by the music level.
+- Window mode toggle, FULLSCREEN / WINDOWED, plus F11 anywhere in the game.
+- Everything is written to `save/settings.txt` as it changes and re-applied at startup, so the
+  volumes and the window mode survive a restart. A fresh install has no `save/` directory, so the
+  writer creates it first.
+- Verified here: the screen renders, the sliders move and the values persist across a restart
+  (50% music / 80% sound / fullscreen read back from the file), and F11 toggles without crashing.
+  The audible difference itself needs a machine with speakers.

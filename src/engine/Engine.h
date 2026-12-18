@@ -89,6 +89,8 @@ public:
     // Background music from assets/audio/music/*.mp3: plays the names in order; the whole list repeats if loop.
     virtual void PlayMusic(const std::vector<std::string>& playlist, bool loop) { (void)playlist; (void)loop; }
     virtual void StopMusic() {}
+    // 0..1 each; the synth scales its event voices by sfx and its music line by music.
+    virtual void SetVolume(float music, float sfx) { (void)music; (void)sfx; }
     virtual void Update() = 0;
     virtual void Shutdown() = 0;
 };
@@ -152,6 +154,22 @@ std::unique_ptr<IScene> CreateUpgradeScene();   // upgrade placed buildings (Hom
 std::unique_ptr<IScene> CreateHeroSelectScene(); // "Select your heroes for battle!" (Home -> Attack)
 std::unique_ptr<IScene> CreateBattleLogScene();  // Defense / Attack record
 std::unique_ptr<IScene> CreateVillageScene();   // the attack / battle screen
+std::unique_ptr<IScene> CreateSettingsScene();  // music / sound volume, window mode
+
+// ---------------------------------------------------------------- settings
+// Music and sound volume plus the window mode, kept in save/settings.txt so they survive a restart.
+struct GameSettings {
+    float music = 0.7f, sfx = 0.9f;
+    bool fullscreen = false;
+};
+GameSettings& Settings();
+void LoadSettings();                 // read save/settings.txt (missing keys keep their default)
+void SaveSettings();
+void ApplySettings(IAudio* audio);   // push the volumes to the audio backend and the window mode to the platform
+
+// The platform layer registers this so a scene can toggle the window; false when it has no hook.
+void SetFullscreenHook(void (*fn)(bool));
+bool RequestFullscreen(bool on);
 
 // Small shared game state (survives scene changes).
 struct BattleRecord {                           // one of YOUR attacks, saved to battlelog.txt
