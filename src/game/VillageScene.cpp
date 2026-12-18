@@ -98,23 +98,28 @@ public:
     }
 
     void PickSimSpots() {
+        // Spread the army the way a player does: one landing point per column along the open ground
+        // in front of the castle, so the squads attack across a front instead of stacking on one tile.
         simSpots_.clear();
-        int gx = -1, gy = -1;                                  // the gate that faces the open ground (lowest on screen)
-        for (const Bld& b : blds_)
-            if (b.c == 'G' && b.gy > gy) { gx = b.gx; gy = b.gy; }
-        if (gy < 0) { gx = N / 2; gy = N - 1; }
-        for (int r = 1; r <= 5 && (int)simSpots_.size() < 8; ++r)
-            for (int dx = -r; dx <= r && (int)simSpots_.size() < 8; ++dx)
-                for (int dy = -r; dy <= r && (int)simSpots_.size() < 8; ++dy) {
-                    if (std::max(std::abs(dx), std::abs(dy)) != r) continue;
-                    const int cx = gx + dx, cy = gy + dy;
-                    if (cx < 0 || cy < 0 || cx >= N || cy >= N) continue;
-                    if (inside_[cy][cx]) continue;
-                    const char c = At(cx, cy);
-                    if (c != '.' && c != '+') continue;
-                    simSpots_.push_back({ cx + 0.5f, cy + 0.5f });
-                }
-        if (simSpots_.empty()) simSpots_.push_back({ (float)gx + 0.5f, (float)gy + 2.5f });
+        int minx = N, maxx = -1, maxy = -1;
+        for (const Bld& b : blds_) {
+            minx = std::min(minx, b.gx); maxx = std::max(maxx, b.gx); maxy = std::max(maxy, b.gy);
+        }
+        if (maxx < 0) { simSpots_.push_back({ N * 0.5f, N - 1.5f }); return; }
+        std::vector<Vec2> col;
+        for (int x = minx; x <= maxx; ++x)
+            for (int d = 1; d <= 4; ++d) {
+                const int y = maxy + d;
+                if (y >= N) break;
+                if (inside_[y][x]) continue;
+                const char c = At(x, y);
+                if (c != '.' && c != '+') continue;
+                col.push_back({ x + 0.5f, y + 0.5f });
+                break;
+            }
+        if (col.empty()) { simSpots_.push_back({ N * 0.5f, N - 1.5f }); return; }
+        const int want = std::min<int>(10, (int)col.size());
+        for (int i = 0; i < want; ++i) simSpots_.push_back(col[(size_t)((long)i * col.size() / want)]);
     }
 
     void Render() override {
@@ -624,9 +629,13 @@ private:
             if ((sp.x < 290 && sp.y < 330) || (sp.x > 990 && sp.y < 330)) continue;
             trees_.push_back({ gx, gy, (float)i });
         }
-        // defenders
+        // Defenders. Measured with the CS_SIM harness (docs/progress.md): at the old 80 hp / 7 damage
+        // a garrison man died to the first cavalry swing and never landed a blow, so levels 1-9 cost
+        // the attacker nothing. A garrison man now stands up to a few hits and the towers get a
+        // per-level damage multiplier, so a late castle actually costs an army.
+        defPow_ = lvl_ ? 1.f + 0.07f * (float)(lvl_ - 1) : 1.f;      // level 10 towers hit ~1.6x
         const int nDef = lvl_ ? 6 + lvl_ * 2 : 10;
-        const float defHp = lvl_ ? 80.f * (1.f + 0.07f * (float)(lvl_ - 1)) : 80.f;
+        const float defHp = lvl_ ? 220.f + 90.f * (float)(lvl_ - 1) : 200.f;
         for (int i = 0; i < nDef && !walk_.empty(); ++i) {
             Def d; Vec2 r = walk_[(size_t)(Rnd() * walk_.size()) % walk_.size()];
             d.x = d.wx = r.x; d.y = d.wy = r.y; d.phase = Rnd() * 6; d.hp = d.maxHp = defHp;
@@ -1182,7 +1191,7 @@ private:
                 Unit& u = units_[ti];
                 d.flip = ((u.x - u.y) - (d.x - d.y)) < 0;
                 if (best > 0.7f) { d.x += (u.x - d.x) / best * 1.5f * dt; d.y += (u.y - d.y) / best * 1.5f * dt; d.phase += dt * 11.f; }
-                else if (d.cd <= 0) { d.cd = 0.9f; HurtU(ti, 7.f); }
+                else if (d.cd <= 0) { d.cd = 0.9f; HurtU(ti, 7.f * defPow_); }
             } else if (d.routing) {
                 float dd = Dist(d.x, d.y, d.rx, d.ry);
                 if (dd > 0.12f) { d.x += (d.rx - d.x) / dd * 1.45f * dt; d.y += (d.ry - d.y) / dd * 1.45f * dt; d.phase += dt * 9.f; d.flip = ((d.rx - d.ry) - (d.x - d.y)) < 0; }
@@ -1221,14 +1230,14 @@ private:
             b.aim = std::atan2((u.y - cy) - (u.x - cx) * 0.f, (u.x - cx) - (u.y - cy));
             if (b.cd > 0) continue;
             float z = Z(b.top) - 4.f;
-            if (b.def == 2) { b.cd = 2.4f; Fire(true, 1, cx, cy, Z(20), u.x, u.y, 40, 0.9f, -1, -1, 6.f, 40.f); }
-            else if (b.def == 3) { b.cd = 1.6f; Fire(true, 0, cx, cy, z, u.x, u.y, 18, 0, -1, ti, 9.f, 22.f); }
-            else if (b.def == 4) { b.cd = 0.40f; Fire(true, 3, cx, cy, z, u.x, u.y, 6, 0.45f, -1, ti, 12.f, 5.f); }
-            else if (b.def == 5) { b.cd = 2.0f; Fire(true, 0, cx, cy, z, u.x, u.y, 26, 0, -1, ti, 16.f, 12.f); }
-            else if (b.def == 6) { b.cd = 3.4f; Fire(true, 2, cx, cy, Z(26), u.x, u.y, 34, 1.6f, -1, -1, 5.5f, 80.f); }
-            else if (b.def == 7) { b.cd = 0.85f; Fire(true, 0, cx, cy, z, u.x, u.y, 13, 0, -1, ti, 24.f, 18.f); }
-            else if (b.def == 8) { b.cd = 5.0f; Fire(true, 2, cx, cy, Z(30), u.x, u.y, 55, 1.8f, -1, -1, 4.5f, 110.f); }
-            else { b.cd = 1.1f; Fire(true, 0, cx, cy, z, u.x, u.y, 11, 0, -1, ti, 9.f, 18.f); }
+            if (b.def == 2) { b.cd = 2.4f; Fire(true, 1, cx, cy, Z(20), u.x, u.y, 40 * defPow_, 0.9f, -1, -1, 6.f, 40.f); }
+            else if (b.def == 3) { b.cd = 1.6f; Fire(true, 0, cx, cy, z, u.x, u.y, 18 * defPow_, 0, -1, ti, 9.f, 22.f); }
+            else if (b.def == 4) { b.cd = 0.40f; Fire(true, 3, cx, cy, z, u.x, u.y, 6 * defPow_, 0.45f, -1, ti, 12.f, 5.f); }
+            else if (b.def == 5) { b.cd = 2.0f; Fire(true, 0, cx, cy, z, u.x, u.y, 26 * defPow_, 0, -1, ti, 16.f, 12.f); }
+            else if (b.def == 6) { b.cd = 3.4f; Fire(true, 2, cx, cy, Z(26), u.x, u.y, 34 * defPow_, 1.6f, -1, -1, 5.5f, 80.f); }
+            else if (b.def == 7) { b.cd = 0.85f; Fire(true, 0, cx, cy, z, u.x, u.y, 13 * defPow_, 0, -1, ti, 24.f, 18.f); }
+            else if (b.def == 8) { b.cd = 5.0f; Fire(true, 2, cx, cy, Z(30), u.x, u.y, 55 * defPow_, 1.8f, -1, -1, 4.5f, 110.f); }
+            else { b.cd = 1.1f; Fire(true, 0, cx, cy, z, u.x, u.y, 11 * defPow_, 0, -1, ti, 9.f, 18.f); }
         }
     }
 
@@ -2529,6 +2538,7 @@ private:
     float heroCd_[2] = { 0, 0 };
     bool started_ = false, over_ = false, dragOK_ = false, keepDead_ = false;
     float endT_ = 0, idleT_ = 0, deployCd_ = 0, pctDisp_ = 0;
+    float defPow_ = 1.f;                                   // per-level garrison / tower strength
     bool sim_ = false;                                     // dev harness: headless auto-battle
     std::vector<Vec2> simSpots_;
     int simSpotI_ = 0, simTypeI_ = 0;

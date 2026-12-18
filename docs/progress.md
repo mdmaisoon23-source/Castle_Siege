@@ -371,3 +371,23 @@ regardless of the numbers.
 
 Also fixed while in here: `InitBattle` had its `pctDisp_` and star-pop resets swallowed by a comment,
 so a second battle started with the previous fight's destruction % and star timers.
+
+Campaign balance pass, measured with the harness (51-unit army: 20 infantry / 20 archer / 6 cavalry /
+2 templar / 1 catapult / both heroes, troop level 3):
+
+    level    1   2   3   4   5   6   7   8    9   10
+    clock    8  11  14  17  29  43  55  78  111    -    seconds of battle time
+    lost     0   0   0   0   0   0   0  10   23    all  (level 10 at troop level 3)
+    stars    3   3   3   3   3   3   3   3    3     0
+
+Level 10 with a bigger, better army (74 units at troop level 6) clears in 57s losing 8, so the last
+level is a real wall that army investment answers. A starter army (12 / 12 / 4 / 2, no heroes, troop
+level 1) clears level 1 in 17s, level 3 in 31s and level 5 in 71s losing one man.
+
+What changed: the garrison and the towers now get a per-level strength multiplier, and a garrison man
+has real health (220 + 90 per level instead of a flat 80) so he survives long enough to land hits.
+Before this, a man died to the first cavalry swing and levels 1-9 cost the attacker nothing at all.
+Level 1 is untouched (the multiplier is 1 at level 1), so a new player's first fight plays as before.
+
+The harness also spreads the army now: one landing point per column along the open ground in front
+of the castle, instead of the whole army on one tile, which is what a player actually does.
