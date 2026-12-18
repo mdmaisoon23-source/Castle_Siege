@@ -2,8 +2,9 @@
 
 namespace cs {
 
-enum class Troop { Infantry, Archer, Cavalry, Templar, Catapult, King, Sultan };
-constexpr int kTroopCount = 7;
+// Order matches the save's army line: new units are appended so old saves keep their meaning.
+enum class Troop { Infantry, Archer, Cavalry, Templar, Catapult, King, Sultan, Crossbowman, BatteringRam };
+constexpr int kTroopCount = 9;
 
 struct TroopDef {
     const char* name;
@@ -22,6 +23,8 @@ constexpr TroopDef kTroops[kTroopCount] = {
     { "Catapult", 70, 0, 0, 180, 3 }, // wiki: Onager
     { "King", 150, 100, 80, 60, 8 }, // ESTIMATE (no real counterpart)
     { "Sultan", 200, 120, 100, 90, 10 }, // ESTIMATE (no real counterpart)
+    { "Crossbowman", 20, 0, 0, 40, 1 },  // wiki: 20 Food, 40s, army camp space 1
+    { "Battering Ram", 50, 0, 0, 100, 2 }, // wiki: 50 Food, 100s, army camp space 2
 };
 
 inline const TroopDef& TroopStats(Troop t) {

@@ -186,7 +186,8 @@ private:
     struct Prp { float gx, gy, h; };
     struct Tre { float gx, gy, seed; };
 
-    enum UT { kSword, kArcher, kKnight, kGiant, kCata, kKing, kMage, kUT };
+    // Order is also the save order, so new types are appended: old saves keep their meaning.
+    enum UT { kSword, kArcher, kKnight, kGiant, kCata, kKing, kMage, kCross, kRam, kUT };
     struct UStat { const char* name; float hp, dmg, range, speed, cd; int count; bool hero, prefDef; };
     static const UStat& St(int t) {
         // HP/per-hit damage from docs/spec/troops.md level 1 (King/Sultan stay ESTIMATE heroes).
@@ -199,6 +200,10 @@ private:
             { "Catapult",2400, 280, 6.0f, 0.8f, 3.04f,  3, false, false },
             { "King",    1100,  46, 1.0f, 1.8f, 0.70f,  1, true,  false },
             { "Sultan",    650,  60, 4.2f, 1.6f, 1.10f,  1, true,  false },
+            // Wiki (read Dec 19): 140 hp / 7 damage / range 2.5 / squad 8 / prefers towers.
+            { "Crossbow", 140,   7, 2.5f, 1.7f, 1.00f, 20, false, true  },
+            // Wiki: 7,440 hp / 225 damage / squad 1 / prefers gates / slow.
+            { "Battering Ram", 7440, 225, 0.9f, 0.55f, 1.00f, 3, false, true },
         };
         return s[t];
     }
@@ -694,6 +699,8 @@ private:
             troopLvl_[kKnight] = bld[2];
             troopLvl_[kGiant] = bld[0];                     // no Cultural Barracks in the clone: Barracks stands in
             troopLvl_[kCata] = bld[0];                      // no Siege Workshop either
+            troopLvl_[kCross] = bld[1];                     // Archery Range
+            troopLvl_[kRam] = bld[0];                       // no Siege Workshop yet: the Barracks stands in
             troopLvl_[kKing] = troopLvl_[kMage] = 1;        // heroes level through the Hall of Heroes
             if (std::getenv("CS_DEBUG_BATTLE"))
                 for (int t = 0; t < kUT; ++t)
@@ -729,7 +736,13 @@ private:
     }
 
     // ============================================================ UI input
-    Rect SlotRect(int i) const { return { 260.f + i * 110.f, 616.f, 100.f, 98.f }; }
+    Rect SlotRect(int slot) const { return { 160.f + slot * 108.f, 616.f, 96.f, 98.f }; }
+    // The bar shows the troops in this order; the numbers are the save order, so the two units added
+    // on Dec 19 sit beside their kin instead of behind the heroes.
+    static int BarOrder(int slot) {
+        static const int v[kUT] = { kSword, kArcher, kCross, kKnight, kRam, kGiant, kCata, kKing, kMage };
+        return v[slot];
+    }
 
     bool OverUi(float x, float y) const {
         if (y >= 606.f) return true;
@@ -819,7 +832,7 @@ private:
         if (in.mousePressed) {
             dragOK_ = false;
             int hit = -1;
-            for (int i = 0; i < kUT; ++i) if (Hit(SlotRect(i), in)) hit = i;
+            for (int slot = 0; slot < kUT; ++slot) if (Hit(SlotRect(slot), in)) hit = BarOrder(slot);
             if (hit >= 0) OnSlot(hit);
             else if (!OverUi(in.mouseX, in.mouseY)) dragOK_ = true;
         }
@@ -857,6 +870,8 @@ private:
         case kSword:  return 9;
         case kArcher: return 8;
         case kKnight: return 6;
+        case kCross:  return 8;
+        case kRam:    return 1;
         default:      return 1;
         }
     }
@@ -1013,11 +1028,18 @@ private:
         }
         return 0.f;
     }
+    // Wiki per-level tables for the two units the generated TroopStats.h does not cover yet.
+    static float CrossbowHp(int lv)  { static const float v[8] = { 140, 150, 195, 255, 333, 400, 480, 552 }; return v[std::clamp(lv, 1, 8) - 1]; }
+    static float CrossbowAtk(int lv) { static const float v[8] = { 7, 9, 12, 15, 19, 22, 26, 30 }; return v[std::clamp(lv, 1, 8) - 1]; }
     float UnitHp(int t) const {
+        if (t == kCross) return CrossbowHp(troopLvl_[t]);
+        if (t == kRam) return St(t).hp;                     // wiki gives one row so far: 7,440 at level 1
         if (t >= kSword && t <= kCata) { const float v = SpecOr(t - kSword, troopLvl_[t], 0); if (v > 0.f) return v; }
         return St(t).hp;
     }
     float UnitDmg(int t) const {
+        if (t == kCross) return CrossbowAtk(troopLvl_[t]);
+        if (t == kRam) return St(t).dmg;                    // 225 at level 1
         if (t >= kSword && t <= kCata) { const float v = SpecOr(t - kSword, troopLvl_[t], 1); if (v > 0.f) return v; }
         return St(t).dmg;
     }
@@ -2046,8 +2068,8 @@ private:
     }
 
     // ============================================================ units
-    static float BaseScale(int t) { static const float v[kUT] = { 1.25f, 1.25f, 1.1f, 2.1f, 1.2f, 1.7f, 1.5f }; return v[t]; }
-    static float IconMul(int t)   { static const float v[kUT] = { 2.0f, 2.0f, 1.45f, 1.2f, 1.6f, 1.45f, 1.35f }; return v[t]; }
+    static float BaseScale(int t) { static const float v[kUT] = { 1.25f, 1.25f, 1.1f, 2.1f, 1.2f, 1.7f, 1.5f, 1.25f, 1.9f }; return v[t]; }
+    static float IconMul(int t)   { static const float v[kUT] = { 2.0f, 2.0f, 1.45f, 1.2f, 1.6f, 1.45f, 1.35f, 2.0f, 1.6f }; return v[t]; }
 
     // x,y = ground position on screen. k = extra scale (icons use >1).
     void DrawUnitSprite(gfx::Painter& p, float x, float y, int type, float k, float phase, bool flip, float rage, float atk, float alpha = 1.f) {
@@ -2415,6 +2437,7 @@ private:
                 return true;
             }
         }
+        if (type >= kCross) return false;                        // no sheet cell for the Dec 19 units yet
         const char* rel = "ui/troops_packed.png";
         TextureHandle tex = s_->assets->LoadTexture(rel);
         if (s_->assets->TextureSize(rel).x <= 0) return false;
@@ -2425,11 +2448,12 @@ private:
 
     // ---- bottom deploy bar: 5 troop slots + 2 hero slots, counts update live
     void DrawTroopBar(gfx::Painter& p) {
-        p.Fill(240, 606, 800, 114, RGB(0.04f, 0.04f, 0.07f, 0.55f));
-        p.Fill(240, 606, 800, 2, RGB(1, 1, 1, 0.25f));
-        for (int i = 0; i < kUT; ++i) {
+        p.Fill(130, 606, 1030, 114, RGB(0.04f, 0.04f, 0.07f, 0.55f));
+        p.Fill(130, 606, 1030, 2, RGB(1, 1, 1, 0.25f));
+        for (int slot = 0; slot < kUT; ++slot) {
+            const int i = BarOrder(slot);
             const UStat& st = St(i);
-            Rect r = SlotRect(i);
+            Rect r = SlotRect(slot);
             bool sel = (i == sel_) && counts_[i] > 0;
             bool hero = st.hero;
             bool deployed = hero && counts_[i] == 0 && startCounts_[i] > 0;   // a hero you never owned is not "fallen"

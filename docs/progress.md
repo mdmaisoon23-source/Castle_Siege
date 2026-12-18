@@ -421,3 +421,15 @@ towers) and the Battering Ram (1 a squad, prefers gates, slow). Logged in docs/g
 Battle deploy bar: a hero you do not own used to read FALLEN (the slot assumed "count 0" meant
 deployed). It now reads NONE and stays dimmed, and the squad badges show the wiki sizes (9 infantry,
 8 archers, 6 cavalry). Verified on screen at campaign level 3.
+
+Two units the real game has, added (Dec 19): **Crossbowman** and **Battering Ram**, from the wiki's
+numbers in docs/spec/troops.md. They are real troops now - trained at the Army Camp (20 Food / 40s and
+50 Food / 100s), carried in the save (the army line went from 7 numbers to 9, and a seven-number line
+from an older save still loads), deployed from a nine-slot battle bar, and they fight with the wiki's
+health and attack (crossbow 140 hp / 7 damage at level 1 and up its eight-level table, ram 7,440 /
+225). The bar order puts them beside their kin: Infantry, Archer, Crossbow, Cavalry, Battering Ram,
+Templar, Catapult, then the heroes.
+
+Verified on screen: the Army Camp lists all nine with their costs, and the battle bar shows nine slots
+with the right counts. Still missing: portrait art for the two new slots (they draw as empty panels),
+and the ram's gate-first targeting - it currently picks the nearest building like everything else.

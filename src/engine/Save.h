@@ -5,7 +5,7 @@
 namespace cs {
 
 // Number of troop types persisted for the army screen.
-constexpr int kSaveTroopTypes = 7;
+constexpr int kSaveTroopTypes = 9;   // 7 until Dec 19; older saves carry 7 numbers and load with zeros
 // Number of constructible building types (see game/BuildingData.h).
 constexpr int kSaveBuildTypes = 10;
 

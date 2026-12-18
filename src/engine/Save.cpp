@@ -1,3 +1,4 @@
+#include <vector>
 #include "Save.h"
 
 #include <algorithm>
@@ -148,15 +149,13 @@ bool LoadGame(SaveData& out, const std::string& path) {
             if (ss >> dmg) sb.damaged = (dmg != 0) ? 1 : 0;   // absent in older saves -> undamaged
             buildings.push_back(sb);
         } else if (key == "army") {
-            std::string tok[kSaveTroopTypes];
-            bool ok = true;
-            for (int i = 0; i < kSaveTroopTypes; ++i) {
-                if (!(ss >> tok[i])) { ok = false; break; }
-            }
-            std::string extra;
-            if (ok && (ss >> extra)) ok = false;  // exactly seven tokens expected
+            std::vector<std::string> tok;                       // seven numbers before Dec 19, nine after
+            std::string one;
+            while (ss >> one) tok.push_back(one);
+            if (tok.size() < 7 || tok.size() > static_cast<size_t>(kSaveTroopTypes)) continue;
             long long vals[kSaveTroopTypes] = {};
-            for (int i = 0; i < kSaveTroopTypes && ok; ++i) {
+            bool ok = true;
+            for (size_t i = 0; i < tok.size() && ok; ++i) {
                 if (!ParseInt(tok[i], vals[i])) ok = false;
             }
             if (!ok) continue;  // malformed army line: ignore, keep defaults

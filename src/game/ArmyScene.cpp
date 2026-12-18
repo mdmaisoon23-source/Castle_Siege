@@ -89,8 +89,8 @@ public:
     void OnExit() override { Persist(); }
 
 private:
-    static Rect RowRect(int i) { return Rect{ 32.f, 166.f + i * 68.f, 824.f, 62.f }; }
-    static Rect TrainRect(int i) { return Rect{ 736.f, 166.f + i * 68.f + 11.f, 110.f, 40.f }; }
+    static Rect RowRect(int i) { return Rect{ 32.f, 162.f + i * 56.f, 824.f, 54.f }; }   // nine rows now
+    static Rect TrainRect(int i) { return Rect{ 736.f, 162.f + i * 56.f + 7.f, 110.f, 40.f }; }
 
     bool Hit(const Rect& r) const {
         return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h;
@@ -229,13 +229,13 @@ private:
             Rect row = RowRect(i);
             if (i & 1) p.Fill(row.x, row.y, row.w, row.h, RGB(0.06f, 0.07f, 0.09f, 0.30f));
             else p.Fill(row.x, row.y, row.w, row.h, RGB(0.04f, 0.05f, 0.07f, 0.18f));
-            DrawPortrait(p, i, row.x + 36, row.y + 31, 56);
+            DrawPortrait(p, i, row.x + 32, row.y + 27, 48);
             const TroopDef& d = kTroops[i];
-            gfx::DrawTextOutlined(p, row.x + 74, row.y + 8, 24, d.name, RGB(1, 1, 1));
-            gfx::DrawTextOutlined(p, row.x + 74, row.y + 35, 18, "x " + std::to_string(army_[i]), RGB(0.85f, 0.9f, 1.f));
-            gfx::DrawTextOutlined(p, row.x + 268, row.y + 20, 20, CostStr(d), RGB(1.f, 0.92f, 0.62f));
-            gfx::DrawTextOutlined(p, row.x + 492, row.y + 20, 20, std::to_string(d.trainSeconds) + "s", RGB(0.9f, 0.95f, 1.f));
-            gfx::DrawTextOutlined(p, row.x + 570, row.y + 20, 20, "+" + std::to_string(d.housing) + " space", RGB(0.8f, 0.9f, 0.8f));
+            gfx::DrawTextOutlined(p, row.x + 66, row.y + 6, 22, d.name, RGB(1, 1, 1));
+            gfx::DrawTextOutlined(p, row.x + 66, row.y + 29, 17, "x " + std::to_string(army_[i]), RGB(0.85f, 0.9f, 1.f));
+            gfx::DrawTextOutlined(p, row.x + 268, row.y + 16, 19, CostStr(d), RGB(1.f, 0.92f, 0.62f));
+            gfx::DrawTextOutlined(p, row.x + 492, row.y + 16, 19, std::to_string(d.trainSeconds) + "s", RGB(0.9f, 0.95f, 1.f));
+            gfx::DrawTextOutlined(p, row.x + 570, row.y + 16, 19, "+" + std::to_string(d.housing) + " space", RGB(0.8f, 0.9f, 0.8f));
             TrainButton(p, TrainRect(i), CanTrain(i), trainHot_[i]);
         }
     }
