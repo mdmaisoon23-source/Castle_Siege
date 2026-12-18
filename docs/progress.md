@@ -338,3 +338,8 @@ title screen:
 
 Follow-up: the same gear sits beside the back arrow on the castle screen, and the settings back
 arrow returns to whichever screen opened it (title or castle), so volume is reachable mid-game.
+
+Home layout: the CAMPAIGN caption no longer collides with the ATTACK caption. The campaign icon
+moved up inside its button (y+20, size 30) and the caption sits at y+46, 12pt, so it stays inside
+the button's own hit box and leaves the attack caption clear. Verified with a fresh screenshot of
+the left button column on the castle screen.

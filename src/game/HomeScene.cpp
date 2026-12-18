@@ -811,8 +811,8 @@ private:
         DrawIconSp(HONOR, researchR_.x + researchR_.w / 2, researchR_.y + 32, 44);
         gfx::DrawTextCentered(p, researchR_.x + researchR_.w / 2, researchR_.y + 60, 16, "RESEARCH", RGB(1, 1, 1));
         StoneButton(p, campaignR_, campaignHot_);
-        DrawIconSp(CAMP, campaignR_.x + campaignR_.w / 2, campaignR_.y + 24, 34);
-        gfx::DrawTextCentered(p, campaignR_.x + campaignR_.w / 2, campaignR_.y + 44, 13, "CAMPAIGN", RGB(1, 1, 1));
+        DrawIconSp(CAMP, campaignR_.x + campaignR_.w / 2, campaignR_.y + 20, 30);   // icon up, caption clear of it
+        gfx::DrawTextCentered(p, campaignR_.x + campaignR_.w / 2, campaignR_.y + 46, 12, "CAMPAIGN", RGB(1, 1, 1));
         if (moveMode_) gfx::DrawTextCentered(p, 600, 96, 22, "MOVE MODE - drag to rearrange", RGB(1.f, 0.95f, 0.55f));
         StoneButton(p, builderR_, builderHot_);
         DrawIconSp(BUILDER, builderR_.x + builderR_.w / 2, builderR_.y + builderR_.h / 2, 58);
