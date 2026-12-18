@@ -21,6 +21,7 @@ constexpr const char* kFile = "save/settings.txt";
 
 GameSettings g_set;
 bool g_loaded = false;
+int g_returnTo = 0;      // 0 = title, 1 = castle
 
 float Clamp01(float v) { return std::clamp(v, 0.f, 1.f); }
 
@@ -42,7 +43,11 @@ public:
         sfxDown_ = Hit(SfxDownRect());     sfxUp_ = Hit(SfxUpRect());
         window_ = Hit(WindowRect());       backHot_ = Hit(backR_);
         if (!in.mouseReleased) return;
-        if (backHot_) { SaveSettings(); s_->changeScene(CreateTitleScene()); return; }
+        if (backHot_) {
+            SaveSettings();
+            s_->changeScene(g_returnTo == 1 ? CreateHomeScene() : CreateTitleScene());
+            return;
+        }
         if (musicDown_ || musicUp_) {
             Settings().music = Clamp01(g.music + (musicUp_ ? 0.1f : -0.1f));
             s_->audio->PlayEvent("ui/click");
@@ -139,6 +144,7 @@ Rect SettingsScene::backR_{ 24, 18, 70, 70 };
 } // namespace
 
 GameSettings& Settings() { return g_set; }
+void SetSettingsReturn(int which) { g_returnTo = which; }
 
 void LoadSettings() {
     if (g_loaded) return;

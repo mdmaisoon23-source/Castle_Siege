@@ -28,7 +28,7 @@ public:
         gearRect_ = { kCanvasW - 96, 24, 72, 72 };
         gearHot_ = in.mouseX >= gearRect_.x && in.mouseX <= gearRect_.x + gearRect_.w &&
                    in.mouseY >= gearRect_.y && in.mouseY <= gearRect_.y + gearRect_.h;
-        if (gearHot_ && in.mouseReleased) { s_->changeScene(CreateSettingsScene()); return; }
+        if (gearHot_ && in.mouseReleased) { SetSettingsReturn(0); s_->changeScene(CreateSettingsScene()); return; }
         playHot_ = in.mouseX >= playRect_.x && in.mouseX <= playRect_.x + playRect_.w &&
                    in.mouseY >= playRect_.y && in.mouseY <= playRect_.y + playRect_.h;
         if (playHot_ && in.mouseReleased) OnPlayPressed();

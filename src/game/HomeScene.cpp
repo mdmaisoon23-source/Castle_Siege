@@ -164,8 +164,10 @@ public:
         moveR_ = { 24, 310, 78, 78 };
         shopR_ = { 1160, 420, 86, 86 };
         researchR_ = { 1160, 296, 86, 86 };
-        campaignR_ = { 24, 496, 78, 68 };        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_); shopHot_ = Hit(shopR_); researchHot_ = Hit(researchR_); campaignHot_ = Hit(campaignR_);
+        campaignR_ = { 24, 496, 78, 68 };
+        settingsR_ = { 106, 96, 56, 56 };        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_); shopHot_ = Hit(shopR_); researchHot_ = Hit(researchR_); campaignHot_ = Hit(campaignR_);
         attackHot_ = Hit(attackR_); builderHot_ = Hit(builderR_); upgradeBtnHot_ = Hit(upgradeBtnR_); armyHot_ = Hit(armyR_); backHot_ = Hit(backR_);
+        settingsHot_ = Hit(settingsR_);
         upgradeHot_ = sel_ >= 0 && !moveMode_ && Hit(upgradeR_);
         hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
         if (!moveMode_) UpdateCamera(dt);
@@ -183,6 +185,7 @@ public:
             if (moveMode_) return;
             if (attackHot_) s_->changeScene(CreateHeroSelectScene());
             else if (backHot_) s_->changeScene(CreateTitleScene());
+            else if (settingsHot_) { SetSettingsReturn(1); s_->changeScene(CreateSettingsScene()); return; }
             else if (builderHot_) { s_->changeScene(CreateBuildScene()); return; }
             else if (upgradeBtnHot_) { s_->changeScene(CreateUpgradeScene()); return; }
             else if (armyHot_) { s_->changeScene(CreateArmyScene()); return; }
@@ -695,7 +698,7 @@ private:
     // ------------------------------------------------------------------ HUD
     bool Hit(const Rect& r) const { return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h; }
     bool OverUi() const {
-        return Hit(attackR_) || Hit(builderR_) || Hit(upgradeBtnR_) || Hit(armyR_) || Hit(backR_) || Hit(logR_) || Hit(moveR_) || Hit(shopR_) || Hit(researchR_) || Hit(campaignR_) || (sel_ >= 0 && Hit({ 420, 606, 460, 100 })) || my_ < 82 || (mx_ > 960 && my_ < 190);
+        return Hit(attackR_) || Hit(builderR_) || Hit(upgradeBtnR_) || Hit(armyR_) || Hit(backR_) || Hit(settingsR_) || Hit(logR_) || Hit(moveR_) || Hit(shopR_) || Hit(researchR_) || Hit(campaignR_) || (sel_ >= 0 && Hit({ 420, 606, 460, 100 })) || my_ < 82 || (mx_ > 960 && my_ < 190);
     }
     void Toast(const std::string& s) { toast_ = s; toastT_ = 2.2f; }
 
@@ -775,6 +778,18 @@ private:
         float bx = backR_.x + backR_.w / 2, by = backR_.y + backR_.h / 2;
         p.Tri({ bx - 24, by }, { bx + 2, by - 22 }, { bx + 2, by + 22 }, RGB(0.15f, 0.55f, 0.15f));
         p.Quad({ bx, by - 9 }, { bx + 22, by - 9 }, { bx + 22, by + 9 }, { bx, by + 9 }, RGB(0.2f, 0.72f, 0.2f));
+        // settings gear, beside the way out, so volume is reachable without quitting to the title
+        {
+            StoneButton(p, settingsR_, settingsHot_);
+            const float cx = settingsR_.x + settingsR_.w / 2, cy = settingsR_.y + settingsR_.h / 2;
+            const Color steel = RGB(0.86f, 0.88f, 0.9f);
+            for (int i = 0; i < 8; ++i) {
+                const float a = (float)i * gfx::kPi / 4.f;
+                p.RotRect(cx + std::cos(a) * 15.f, cy + std::sin(a) * 15.f, 7.f, 7.f, a, steel);
+            }
+            p.Disc(cx, cy, 13.f, steel);
+            p.Disc(cx, cy, 5.5f, RGB(0.18f, 0.22f, 0.18f));
+        }
         StoneButton(p, armyR_, armyHot_);
         DrawIconSp(ARMY, armyR_.x + armyR_.w / 2, armyR_.y + armyR_.h / 2, 56);
         // battle log (scroll icon) and move-mode (four arrows) buttons
@@ -1273,8 +1288,8 @@ private:
     float researchRemaining_ = 0.f, researchTotal_ = 0.f;
     Rect logR_{}, moveR_{}, shopR_{}, researchR_{}, campaignR_{};    bool logHot_ = false, moveHot_ = false, shopHot_ = false, researchHot_ = false, campaignHot_ = false, moveMode_ = false, dragOk_ = false;
     int drag_ = -1, dragSwap_ = -1, dragTx_ = 0, dragTy_ = 0, dragStartGx_ = 0, dragStartGy_ = 0;
-    Rect attackR_{}, builderR_{}, upgradeBtnR_{}, armyR_{}, backR_{}, upgradeR_{};
-    bool attackHot_ = false, builderHot_ = false, upgradeBtnHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false;
+    Rect attackR_{}, builderR_{}, upgradeBtnR_{}, armyR_{}, backR_{}, upgradeR_{}, settingsR_{};
+    bool attackHot_ = false, builderHot_ = false, upgradeBtnHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false, settingsHot_ = false;
     std::vector<Vill> villagers_;
     int damagedCount_ = 0;
     bool raidOpen_ = false;

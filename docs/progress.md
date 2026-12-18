@@ -335,3 +335,6 @@ title screen:
 - Verified here: the screen renders, the sliders move and the values persist across a restart
   (50% music / 80% sound / fullscreen read back from the file), and F11 toggles without crashing.
   The audible difference itself needs a machine with speakers.
+
+Follow-up: the same gear sits beside the back arrow on the castle screen, and the settings back
+arrow returns to whichever screen opened it (title or castle), so volume is reachable mid-game.
