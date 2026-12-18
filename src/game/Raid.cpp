@@ -55,6 +55,10 @@ RaidResult SimulateRaid(const SaveData& save, unsigned seed) {
         const int lv = (t == 1) ? bldLevel[1] : bldLevel[0];
         def += (float)std::max(0, save.army[t]) * TroopPower(kTroopKind[t], lv);
     }
+    // The two units added on Dec 19 have no defence slot of their own yet (the defence battle still
+    // fields seven types): they stand in the archer and catapult slots so they still defend the castle.
+    def += (float)std::max(0, save.army[7]) * TroopPower(kArcher, bldLevel[1]);
+    def += (float)std::max(0, save.army[8]) * TroopPower(kOnager, bldLevel[0]);
     def += (float)towers * (30.f + 9.f * (float)towerLv);
     def += 25.f * (float)keepLv;
     if (def <= 1.f) return r;                     // an empty castle is not raided, it is ignored
@@ -84,6 +88,8 @@ RaidResult SimulateRaid(const SaveData& save, unsigned seed) {
     // whatever the battle produced - destruction, stars and the men you lost are all measured.
     int garrison[7];
     for (int i = 0; i < 7; ++i) garrison[i] = std::max(0, save.army[i]);
+    garrison[1] += std::max(0, save.army[7]);     // crossbowmen stand with the archers
+    garrison[4] += std::max(0, save.army[8]);     // the ram stands with the siege engines
     const int garrisonLevel = std::clamp((bldLevel[0] + bldLevel[1] + bldLevel[2]) / 3, 1, 10);
     DefenceBattle battle;
     battle.Init(castle, r.army, garrison, raiderLevel, garrisonLevel, seed);

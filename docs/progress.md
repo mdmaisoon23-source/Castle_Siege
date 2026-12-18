@@ -468,3 +468,8 @@ Barracks level until there is a Siege Workshop. Level 8 with the standard army n
 Art: a from-scratch generator for the two cells was tried and rejected as well - at 128px it reads as
 flat vector shapes, and at the 74px the battle bar draws it is a cartoon next to the painted icons.
 Reverted again; the tinted cells stay, and docs/art-plan.md records what a real pass needs.
+
+Defence stand-in for the new units: the defence battle still fields seven troop types, so when the
+castle is raided the crossbowmen are added to the archer slot and the ram to the siege slot (both in
+the strength estimate that sizes the raid and in the garrison the replay fights with). They defend;
+they just do not appear under their own names in a defence report yet.
