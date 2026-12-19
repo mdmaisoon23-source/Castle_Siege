@@ -918,3 +918,7 @@ effect, its level, its gold cost, its time and a footer saying research runs whi
 ## 2026-12-19 12:31 IST - Move mode banner no longer sits on the NEXT tracker
 - Move mode works: MOVE turns to DONE (green), dragging a piece shows the footprint, a bad drop says "Can't place it there", and the layout is kept on leaving the mode.
 - The "MOVE MODE - drag to rearrange" banner was drawn at y=96, straight through the NEXT strip's text. It now has its own dark strip just below the tracker (/downloads/mv3.png).
+
+## 2026-12-19 12:37 IST - arm64 APK rebuilt from HEAD and republished
+- The APK on the release was from 4eb55e0 (09:49) and did not carry today's work. Rebuilt arm64 from b52397a with scripts/build_android_apk.sh (clean build-android first, since the CMake cache pins the ABI), verified apksigner, verified the APK holds only lib/arm64-v8a, then replaced the release asset under the same filename so the download link is unchanged.
+- sha256 8a45b67b77a80346b42e99566a1e1bf77fb0e81943fa48e6cecc4c1398a68e6a, 13,040,291 bytes; the downloaded file from the release matches it byte for byte.

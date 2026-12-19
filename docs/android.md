@@ -120,3 +120,13 @@ keeps the previous ABI and the link then fails with "incompatible with elf_x86_6
 - No Android-specific UI (no immersive-mode handling beyond the fullscreen theme, no safe-area
   insets for notched phones).
 - App icon is the default; the label is "Castle Siege".
+
+### Rebuilt from b52397a (19 Dec 2026, 12:37 IST)
+
+Rebuilt the arm64 APK from commit `b52397a` and replaced the asset on the `windows-latest`
+release under the same filename, so the download link is unchanged:
+`https://github.com/mdmaisoon23-source/Castle_Siege/releases/download/windows-latest/CastleSiege-android-arm64-emulator-verified-only.apk`
+(13,040,291 bytes, sha256 `8a45b67b...98a68e6a`; `apksigner verify` passes, and the APK carries
+only `lib/arm64-v8a/`). It includes the day's work: consumable troops in campaign battles, the
+peace-treaty `-1` sentinel fix, the Shop Cost/You get labels, and the Defence Log no longer
+inventing raids on a fresh save. Still not run on a real phone.
