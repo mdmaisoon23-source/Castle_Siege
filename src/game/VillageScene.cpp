@@ -756,6 +756,15 @@ private:
             counts_[i] = save.exists ? std::max(0, save.army[i]) : St(i).count;
             startCounts_[i] = counts_[i];
         }
+        // A hero you trained is a hero you own. Training only writes heroLvl, so the battle bar used to read
+        // NONE for a hero the player had spent pennants on and the ability could never fire. Derived from
+        // heroLvl here, which also repairs saves made before this fix.
+        for (int h = 0; h < 2; ++h) {
+            if (heroLvl_[h] > 0 && counts_[kKing + h] == 0) {
+                counts_[kKing + h] = 1;
+                startCounts_[kKing + h] = 1;
+            }
+        }
         int owned = 0;
         for (int i = 0; i < kUT; ++i) if (!St(i).hero) owned += counts_[i];
         noTroops_ = owned <= 0;
@@ -782,7 +791,14 @@ private:
         pctDisp_ = 0.f; starT_[0] = starT_[1] = starT_[2] = -1.f;
         fast_ = false;
         if (const char* rq = std::getenv("CS_TEST_RESULT")) {   // dev: show the result panel at once
-            if (std::string(rq) == "win") { for (Bld& b : blds_) b.hp = 0.f; keepDead_ = true; }   // ...or as a 3-star win
+            if (std::string(rq) == "win") {
+                for (Bld& b : blds_) b.hp = 0.f; keepDead_ = true;     // ...or as a 3-star win
+                // A real 100% win banks the castle's whole take; the HUD only refreshes these while the
+                // fight is live, so fill them here or the shot shows a VICTORY with "No loot taken".
+                const int full[3] = { 21017, 54805, 25440 };
+                for (int i = 0; i < 3; ++i) lootShown_[i] = full[i];
+                goldShown_ = 150;
+            }
             over_ = true; endT_ = 4.f;
         }
     }
@@ -2709,14 +2725,45 @@ private:
         gfx::DrawTextCentered(p, px + pw / 2, py + 184, 28, "Destruction: " + std::to_string((int)std::round(Pct() * 100.f)) + "%", RGB(1, 1, 1));
         float ry = py + 245;
         const Icon ics[3] = { kApple, kWood, kStone };
-        for (int i = 0; i < 3; ++i) {
-            float cx = px + 90 + i * 170;
-            DrawIcon(p, cx, ry + 8, ics[i]);
-            gfx::DrawTextOutlined(p, cx + 30, ry - 4, 24, "+" + gfx::FmtInt(lootShown_[i]), RGB(1, 1, 1));
+        int nz = 0;
+        for (int i = 0; i < 3; ++i) if (lootShown_[i] > 0) ++nz;
+        const bool anyGold = goldShown_ > 0;
+        if (nz == 0 && !anyGold) {
+            // A fight that took nothing used to print three "+0" chips and "+0 gold", which reads like a bug.
+            // Same rule as the raid card: leave out what did not happen and say it in one line.
+            gfx::DrawTextCentered(p, px + pw / 2, ry - 4, 24, "No loot taken", RGB(0.82f, 0.84f, 0.90f));
+        } else {
+            // Chips laid out from their measured widths, centred: the old fixed slots put the third chip at
+            // px+430 in a 520-wide panel, so a five-figure haul ran past the right edge.
+            // DrawIcon draws centred on its x (about 19px each side), so the label starts 24 out from the
+            // icon's centre and the gap is measured between labels.
+            const float kIcon = 30.f;   // icon centre to label, and label end to the next icon, both ~11px
+            float size = 24.f, gap = 30.f, total = 0.f;
+            int shown = 0;
+            auto measure = [&](float sz) {
+                float t = 0.f;
+                for (int i = 0; i < 3; ++i)
+                    if (lootShown_[i] > 0) t += kIcon + p.TextWidth("+" + gfx::FmtInt(lootShown_[i]), sz);
+                t += gap * (shown > 0 ? shown - 1 : 0);
+                return t;
+            };
+            for (int i = 0; i < 3; ++i) if (lootShown_[i] > 0) ++shown;
+            total = measure(size);
+            if (total > pw - 48.f) { size = 20.f; gap = 20.f; total = measure(size); }
+            float cx2 = px + pw / 2 - total / 2;
+            for (int i = 0; i < 3; ++i) {
+                if (lootShown_[i] <= 0) continue;      // only the resources that actually came home
+                const std::string txt = "+" + gfx::FmtInt(lootShown_[i]);
+                DrawIcon(p, cx2, ry + 8, ics[i]);
+                gfx::DrawTextOutlined(p, cx2 + kIcon, ry - 4, size, txt, RGB(1, 1, 1));
+                cx2 += kIcon + p.TextWidth(txt, size) + gap;
+            }
+            // gold earned this fight (banked with the other loot), only when there is any
+            if (anyGold) {
+                p.Diamond(px + pw / 2 - 74, py + 312, 22, 22, RGB(1.f, 0.82f, 0.25f));
+                gfx::DrawTextOutlined(p, px + pw / 2 - 56, py + 298, 24, "+" + gfx::FmtInt(goldShown_) + " gold", RGB(1.f, 0.9f, 0.5f));
+            }
         }
-        // gold earned this fight (banked with the other loot)
-        p.Diamond(px + pw / 2 - 74, py + 312, 22, 22, RGB(1.f, 0.82f, 0.25f));
-        gfx::DrawTextOutlined(p, px + pw / 2 - 56, py + 298, 24, "+" + gfx::FmtInt(goldShown_) + " gold", RGB(1.f, 0.9f, 0.5f));
         // ---- losses: what this fight cost you. Heroes are never lost, so they are not listed.
         {
             std::string line; int extra = 0;

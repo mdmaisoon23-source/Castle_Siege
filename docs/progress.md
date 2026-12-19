@@ -1464,3 +1464,21 @@ Replaced the APK on the `windows-latest` release with a build from `b58588e` (13
 progress bar, and the bigger loading-screen sword ring. This build has not been installed anywhere; the last
 emulator launch proof is at commit 3fc9484, and every changed path here is draw code exercised on the desktop
 renderer at 1280x720 and 1600x720.
+
+## Result panel: no "+0" loot, and a five-figure haul fits
+The victory/defeat panel printed three resource chips and a gold line even when the fight took nothing, so a
+0% defeat read "+0 +0 +0 +0 gold". It now prints only the resources that came home, one line "No loot taken"
+when nothing did, and the gold line only when there is gold. The chips were also on fixed slots
+(px+90, +260, +430 in a 520-wide panel), so "+54,805" ran past the panel's right edge; they are now laid out
+from their measured widths and centred, at 24px with a 20px fallback if the row would overflow. Verified at
+1600x720 (w105_win_1600x720.png, crop z_lootrow_win2.png) and 1280x720 (w105_win_1280x720.png), and the
+nothing-taken case at 1600x720 (w101_1_1600x720.png). The CS_TEST_RESULT=win hook now fills the loot the way
+a real 100% win does, because the HUD only refreshes those numbers while the fight is live.
+
+## A trained hero could never be deployed
+Hall of Heroes training writes only `herolvl`; nothing ever set the King's or Sultan's army count, and the
+battle bar decides "HERO" vs "NONE" from that count. So a player could spend 3 pennants, watch the hero reach
+level 1, and still find the slot reading NONE with the ability unreachable. The battle now derives ownership
+from `herolvl`: a trained hero is a hero you own, one unit, which also repairs saves made before this fix.
+Verified at 1600x720 and 1280x720 with `herolvl 2 1` in the save: both slots read HERO with lit portraits
+(w108_battle_hero_1600x720.png, crop z_heroslots.png) where they read NONE before.
