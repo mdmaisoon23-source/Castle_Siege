@@ -196,7 +196,7 @@ private:
             { "Infantry", 380,  10, 0.9f, 1.7f, 1.00f, 24, false, true  },   // wiki: preferred target is towers and siege
             { "Archer",   200,  30, 3.4f, 1.6f, 2.00f, 16, false, true  },   // wiki: preferred target is towers and siege
             { "Cavalry", 1200, 150, 0.9f, 2.8f, 1.00f,  8, false, false },
-            { "Templar", 1750,  83, 0.9f, 1.0f, 1.00f,  4, false, true  },
+            { "Templar", 1750,  83, 0.9f, 1.0f, 1.00f,  4, false, false },   // wiki: preferred target "any"
             { "Catapult",2400, 280, 6.0f, 0.8f, 3.04f,  3, false, false },
             { "King",    1100,  46, 1.0f, 1.8f, 0.70f,  1, true,  false },
             { "Sultan",    650,  60, 4.2f, 1.6f, 1.10f,  1, true,  false },
@@ -865,11 +865,12 @@ private:
     // the others are still ESTIMATEs picked so a full army lands in a similar number of taps.
     static int SquadSize(int t) {
         // Wiki, read Dec 19 through the cloud browser (plain fetches get 403): Infantry 9, Archer 8,
-        // Cavalry 6, Battering Ram 1. Templar, Catapult and the heroes stay ESTIMATEs at 1.
+        // Cavalry 6, Knight Templar 6, Battering Ram 1, Onager 1. The two heroes stay ESTIMATEs at 1.
         switch (t) {
         case kSword:  return 9;
         case kArcher: return 8;
         case kKnight: return 6;
+        case kGiant:  return 6;      // wiki (Knight Templar): 6 a squad, prefers any target
         case kCross:  return 8;
         case kRam:    return 1;
         default:      return 1;

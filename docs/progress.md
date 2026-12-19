@@ -477,3 +477,7 @@ they just do not appear under their own names in a defence report yet.
 Battle Log: the log keeps six troop slots, so an attack with the new units counts the crossbowmen with
 the archers and the ram with the siege engines (a level 1 attack with 12 archers and 6 crossbows logs
 18 archers). Verified in battlelog.txt.
+
+Two more ESTIMATEs settled from the wiki: the Knight Templar is **6 a squad** (was 1) with preferred
+target "any", and the Onager is 1 a squad (already was). Re-measured: level 5 clears in 23s and level 9
+in 66s with the standard army, same stars and losses as before.
