@@ -1426,3 +1426,6 @@ w62_research_1600x720.png, crops z_resfoot_1280.png, z_resfoot_1600.png.
 - Verified: card at 1280x720 and 1600x720, both the raided and the held variant, with the full HUD laid out
   behind it. Shots: w86_raid_fixed_1280x720.png, w87_raidheld_fixed_1600x720.png, w88_raidheld_1600x720.png.
 - Dev hooks added this round: CS_TEST_RAID=1 (raided card), CS_TEST_RAID=held (held card). Screenshots only.
+- Published batch: asset 907418687, sha e877b2b0 (13,443,170 bytes), built from 581335c, release cert
+  99e63b9c verified, download-back sha256 matches. The Windows zip on the same release is rebuilt by GitHub
+  Actions on every push (run for 581335c succeeded), so the Windows download carries the same fixes.
