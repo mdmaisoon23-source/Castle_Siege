@@ -73,6 +73,7 @@ public:
         else { MaybeRaid(); RepairTestHook(); FinishTestHook(); }
         if (const char* z = std::getenv("CS_ZOOM")) zoom_ = std::clamp((float)std::atof(z), 0.85f, 1.75f);
         if (const char* pn = std::getenv("CS_PAN")) { float x = 0, y = 0; if (std::sscanf(pn, "%f,%f", &x, &y) == 2) { camX_ = x; camY_ = y; ClampCamera(); } }
+        if (const char* sl = std::getenv("CS_TEST_SELECT")) { int i = std::atoi(sl); if (i >= 0 && i < (int)cells_.size()) sel_ = i; }   // dev: open a building panel
         SettleObjectives();
         RefreshNextObjective();
         std::string civ = CivName(Game().hero);

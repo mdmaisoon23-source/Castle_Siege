@@ -1393,3 +1393,9 @@ same way. Shots: w61_campaign_1280x720.png, w61_campaign_1600x720.png, crops z_c
 "Each level adds +5% to the listed effect..." was drawn 14px below the list box, on a strip that floated on the
 grass. The panel now carries 34px under the last row and the line sits inside it. Shots: w62_research_1280x720.png,
 w62_research_1600x720.png, crops z_resfoot_1280.png, z_resfoot_1600.png.
+
+## 2026-12-20 00:00 IST - wide-screen sweep continued: hero count, log badge, two dev hooks
+- Hero select: "Heroes Selected: n/1" moved from y=82 (half behind the scroll roll, its descenders crossed the roll's bottom edge) to y=57 inside the roll band. Clear of the title above and the civ labels below at 1280x720 and 1600x720.
+- Battle log: the opponent marker was a flat green square with a white disc, which reads as a missing image. Now a framed tile (dark border, green vertical gradient, top light line, shadowed white disc). Legible at both sizes.
+- Dev hooks added: CS_TEST_SELECT=n opens the home building panel for a given cell index; CS_TEST_RESULT=1 forces the battle result panel. Screenshots only, no gameplay effect.
+- Verified this run: home building panel (Wall L8, upgrade row) centred at 1280x720 and 1600x720; objectives screen at 1280 (all 30 rows, gold counter, "15 / 30 complete"); hero select at both sizes; log row at both sizes.

@@ -781,6 +781,7 @@ private:
         timeLeft_ = 4 * 60 + 40; keepDead_ = false;   // real game: ~4m 21s left about 20s into a fight
         pctDisp_ = 0.f; starT_[0] = starT_[1] = starT_[2] = -1.f;
         fast_ = false;
+        if (std::getenv("CS_TEST_RESULT")) { over_ = true; endT_ = 4.f; }   // dev: show the result panel at once
     }
 
     // ============================================================ UI input

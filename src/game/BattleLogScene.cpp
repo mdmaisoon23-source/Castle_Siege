@@ -224,7 +224,12 @@ private:
             gfx::DrawTextOutlined(p, x + 84, y + 154, 32, (e.delta > 0 ? "+" : "") + std::to_string(e.delta), RGB(1, 1, 1));
         }
         // opponent (green platform badge + name) and trophies
-        p.Fill(x + 290, y + 12, 30, 30, RGB(0.10f, 0.55f, 0.18f)); p.Disc(x + 305, y + 27, 9, RGB(1, 1, 1, 0.9f));
+        // opponent badge: a framed emblem tile rather than a flat green square, which read as a missing image
+        p.Fill(x + 288, y + 10, 34, 34, RGB(0.06f, 0.24f, 0.10f));
+        p.VGrad(x + 290, y + 12, 30, 30, RGB(0.26f, 0.72f, 0.32f), RGB(0.10f, 0.42f, 0.16f));
+        p.Fill(x + 290, y + 12, 30, 3, RGB(1, 1, 1, 0.22f));
+        p.Disc(x + 305, y + 28, 9, RGB(0.05f, 0.26f, 0.10f, 0.55f));
+        p.Disc(x + 305, y + 27, 8, RGB(1, 1, 1, 0.92f));
         gfx::DrawTextOutlined(p, x + 328, y + 14, 22, e.who, RGB(1, 1, 1));
         if (showTrophies) {
             std::string tr = gfx::FmtInt(e.trophies);

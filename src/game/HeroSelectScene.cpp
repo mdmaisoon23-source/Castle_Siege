@@ -91,7 +91,7 @@ public:
         gfx::DrawTextCentered(p, 640, 22, 30, "Select your heroes for battle!", RGB(1, 1, 1));
         const Color ink = RGB(0.30f, 0.20f, 0.10f);
         { const std::string sel = std::string("Heroes Selected: ") + (Game().hero >= 0 ? "1/1" : "0/1");
-          gfx::DrawTextCentered(p, 640, 82, 20, sel, ink); }
+          gfx::DrawTextCentered(p, 640, 57, 18, sel, ink); }   // inside the scroll roll band, clear of the civ labels
 
         static const Color banner[kCols] = { RGB(0.20f, 0.24f, 0.36f), RGB(0.70f, 0.14f, 0.20f), RGB(0.45f, 0.20f, 0.60f),
                                              RGB(0.14f, 0.40f, 0.82f), RGB(0.14f, 0.50f, 0.22f), RGB(0.90f, 0.50f, 0.12f) };
