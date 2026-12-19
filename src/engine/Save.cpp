@@ -222,6 +222,11 @@ bool LoadOne(SaveData& out, const std::string& path) {
             std::string tok;
             if ((ss >> tok) && ParseInt(tok, v))
                 out.raidsHeld = static_cast<int>(std::clamp<long long>(v, 0, 1000000000));
+        } else if (key == "peace") {
+            float v = 0.f;
+            std::string tok;
+            if ((ss >> tok) && ParseFloat(tok, v))
+                out.peace = std::clamp(v, 0.f, 7.f * 86400.f);
         } else if (key == "pennants") {
             long long v = 0;
             std::string tok;
@@ -382,6 +387,7 @@ bool SaveGame(const SaveData& data, const std::string& path) {
         out << "objectives " << data.objectives << "\n";
         out << "looted " << data.looted[0] << ' ' << data.looted[1] << ' ' << data.looted[2] << "\n";
         out << "raidswon " << data.raidsHeld << "\n";
+        out << "peace " << data.peace << "\n";
         out << "raids " << data.raids.size() << "\n";
         for (const SavedRaid& r : data.raids) {
             out << "raid " << r.when << ' ' << r.percent << ' ' << r.stars << ' ' << r.held

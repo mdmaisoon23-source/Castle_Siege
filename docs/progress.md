@@ -832,3 +832,20 @@ same row, so a wrecked building reads the same way.
 
 Checked on screen at 1280x720 on a wiped save: NEXT visible and clickable on a fresh castle, and the
 Keep panel reads "Keep / Level 1 / Cost 100 100 50" with nothing overlapping.
+## Dec 19 - the peace treaty is real now
+
+The Home HUD has always counted down a "Peace Treaty", and it meant nothing: `MaybeRaid()` looked only
+at the gap since the last recorded raid, so a castle with no raid history - a brand-new player - was
+attacked on their first visit to Home. The audit run caught it: IronFist_Lars hit a fresh castle for
+69% destruction and 13k food on entry, before the player had trained a single troop, while the HUD
+over the wreckage still showed 14h 38m of peace.
+
+The countdown is now the rule. Peace is stored in the save (`peace <seconds>`, a new line, so older
+saves just read -1) and `MaybeRaid()` returns while it is running. A new castle starts under the same
+14h 38m 25s the HUD shows, an existing save picks that up once and then counts down from there, and
+once it reaches zero raids resume on the usual three-hour gap.
+
+Verified three ways: a wiped save directory now opens on a clean castle with 500 gold, peace counting
+down and no raider; the same save with `peace 0` edited in still gets raided, so the mechanic itself
+is untouched; and the working save loads and settles its objectives exactly as before (gold 319 to
+368, no new raid on top).

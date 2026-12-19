@@ -342,9 +342,10 @@ private:
         }
         LoadLayout();
         res_[0] = 42630; res_[1] = 46257; res_[2] = 16778;
-        peace_ = 14 * 3600 + 38 * 60 + 25;
+        peace_ = kPeaceStart;
         cs::SaveData save;
         bool loaded = cs::LoadGame(save) && save.exists;
+        if (loaded && save.peace >= 0.f) peace_ = save.peace;   // a save that has one keeps its own countdown
         if (save.recovered) {
             // A rollback to an older copy is worth a longer look than an ordinary toast.
             Toast("Save was damaged - restored from the last backup");
@@ -442,6 +443,10 @@ private:
 
     static constexpr int kMaxLevel = 10;
     static constexpr long long kRaidGapSecs = 3 * 3600;   // a castle is raided at most once every three hours
+    // The peace treaty the HUD has always counted down. A new castle starts under it, and while it
+    // runs nothing raids you - the countdown used to be decoration and a fresh player was hit on
+    // their first visit to Home, before they had any troops to defend with.
+    static constexpr float kPeaceStart = 14 * 3600.f + 38 * 60.f + 25.f;
     static void RepairCost(const Cell& c, int cost[3]) {
         const int lv = std::max(1, c.level);
         cost[0] = 30 * lv; cost[1] = 20 * lv; cost[2] = 10 * lv;
@@ -653,6 +658,7 @@ private:
         save.gold = gold_;
         save.hasGold = true;
         save.pennants = pennants_;
+        save.peace = peace_;
         for (int i = 0; i < kResearchN; ++i) save.research[i] = researchLv_[i];
         save.research_active = researchActive_;
         save.research_remaining = researchRemaining_;
@@ -928,6 +934,7 @@ private:
         static bool done = false;                      // once per run of the game
         if (done) return;
         done = true;
+        if (peace_ > 0.f) return;                      // the peace treaty is real: no raider while it runs
         cs::SaveData save;
         if (!cs::LoadGame(save) || !save.exists) return;
         const long long now = (long long)std::time(nullptr);

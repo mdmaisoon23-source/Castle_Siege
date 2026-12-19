@@ -65,6 +65,7 @@ struct SaveData {
     int objectives = 0;               // bitmask of paid Objectives (game/Objectives.h)
     int looted[3] = {};               // lifetime loot banked: food, wood, stone (objectives)
     int raidsHeld = 0;                // lifetime raids this castle has held off (objectives)
+    float peace = -1.f;               // seconds of peace treaty left; < 0 = not recorded (a fresh castle)
     std::vector<SavedTraining> training;  // sequential training queue; [0] is training
     std::vector<SavedRaid> raids;     // recent raids on this castle, newest first
 };
