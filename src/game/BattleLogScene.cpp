@@ -86,7 +86,11 @@ public:
                     cs::RollRaidOpponent(cs::RaiderName(e.raiderIdx), (unsigned)(e.when ^ (e.when >> 32)));
                     s_->changeScene(CreateHeroSelectScene());
                 }
-                else { Game().hero = e.hero; s_->changeScene(CreateVillageScene()); }   // replay: same hero, new battle
+                else {   // "Fight again": a new battle with the same hero, so it goes through hero select
+                         // like every other battle instead of dropping straight into a live fight.
+                    Game().hero = e.hero;
+                    s_->changeScene(CreateHeroSelectScene());
+                }
             }
         }
     }
@@ -261,11 +265,13 @@ private:
         // headers included). It used to be a purple slab here, so the fourth chip read as a mystery currency.
         p.Diamond(x + 582, y + 176, 26, 26, RGB(1.f, 0.82f, 0.25f));
         Bar(p, x + 610, y + 162, 200, e.fill[3], RGB(1.f, 0.85f, 0.32f), RGB(0.80f, 0.58f, 0.10f), gfx::FmtInt(e.loot[3]));
-        // revenge / replay button
+        // revenge / fight-again button
         Rect a = ActRect(row); bool hot = (actHot_ == row);
         float k = hot ? 1.07f : 1.f, bw = a.w * k, bh = a.h * k, bx = a.x - (bw - a.w) / 2, by = a.y - (bh - a.h) / 2;
         p.Bevel(bx, by, bw, bh, hot ? RGB(0.80f, 0.82f, 0.87f) : RGB(0.68f, 0.70f, 0.76f));
-        gfx::DrawTextCentered(p, bx + bw / 2, by + bh / 2 - 12, 22, e.defense ? "Revenge" : "Replay", RGB(1, 0.9f, 0.4f));
+        // "Replay" promised a re-run and delivered a fresh fight against a new opponent; it is "Fight again".
+        gfx::DrawTextCentered(p, bx + bw / 2, by + bh / 2 - (e.defense ? 12.f : 10.f), e.defense ? 22.f : 17.f,
+                              e.defense ? "Revenge" : "Fight again", RGB(1, 0.9f, 0.4f));
         if (e.defense && e.raidIdx >= 0) {                 // watch this raid back
             Rect w = WatchRect(row); bool wh = (watchHot_ == row);
             float wk = wh ? 1.05f : 1.f;

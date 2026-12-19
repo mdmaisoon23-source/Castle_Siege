@@ -1498,3 +1498,11 @@ Replaced the APK on the `windows-latest` release with a build from `066acca` (13
 same certificate. In it: the deployable-hero fix, the result panel's loot rows, and the Army Camp hero rows.
 Still not installed anywhere; the changed paths are draw code plus the hero-ownership derivation, all exercised
 on the desktop renderer at 1280x720 and 1600x720.
+
+## Attack Log: "Replay" was not a replay
+The Attack Log's button said Replay, but tapping it dropped the player straight into a live battle against a
+freshly rolled opponent - not a re-run of the fight in the row. It now says "Fight again" (17px, it fits the
+108px plate) and goes to hero select like every other battle, so nothing starts from one tap on a log row. The
+defence row is untouched: "Revenge" still rolls the raider, "Watch" still replays the real fight. Verified at
+1600x720 and 1280x720 (w116_logattack_1600x720.png, crop z_fightagain.png; the defence tab re-checked in
+w117_logdef_1600x720.png, crop z_revenge.png).

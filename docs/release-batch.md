@@ -91,7 +91,8 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- (nothing yet)
+- Attack Log: the row button says "Fight again" and goes to hero select. It said "Replay" but started a new
+  battle against a new opponent from a single tap.
 - Battle result: the panel no longer prints "+0" for every resource and for gold on a fight that took nothing;
   it says "No loot taken", and a five-figure haul now fits inside the panel instead of running off its edge.
 - Battle: a hero trained at the Hall of Heroes can actually be deployed. The slot used to read NONE forever
