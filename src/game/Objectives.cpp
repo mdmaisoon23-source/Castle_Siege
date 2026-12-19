@@ -17,6 +17,10 @@ enum Kind {
     kStableLevel,    // highest Stable, which is also the cavalry troop level
     kResearchTotal,  // University levels bought in total
     kCampaignWins,   // campaign levels cleared
+    kLootFood,       // lifetime food looted
+    kLootWood,       // lifetime wood looted
+    kLootStone,      // lifetime stone looted
+    kRaidsHeld,      // lifetime raids the castle has held off
 };
 
 struct Row { Kind kind; int need; };
@@ -29,6 +33,10 @@ const Row kRows[kObjectiveCount] = {
     { kStableLevel, 2 }, { kStableLevel, 3 }, { kStableLevel, 6 },    // Bring in the Cavalry
     { kResearchTotal, 3 }, { kResearchTotal, 10 }, { kResearchTotal, 25 },  // Scholar
     { kCampaignWins, 3 }, { kCampaignWins, 6 }, { kCampaignWins, 10 },      // Master Campaigner
+    { kLootFood, 30000 }, { kLootFood, 100000 }, { kLootFood, 500000 },     // Plunderer
+    { kLootWood, 30000 }, { kLootWood, 100000 }, { kLootWood, 500000 },     // Ransacker
+    { kLootStone, 10000 }, { kLootStone, 60000 }, { kLootStone, 100000 },   // Marauder
+    { kRaidsHeld, 1 }, { kRaidsHeld, 10 }, { kRaidsHeld, 50 },              // Castle Defender
 };
 
 const ObjectiveDef kDefs[kObjectiveCount] = {
@@ -55,6 +63,22 @@ const ObjectiveDef kDefs[kObjectiveCount] = {
     { "Master Campaigner", "Win 3 campaign battles", 4 },
     { "Master Campaigner", "Win 6 campaign battles", 8 },
     { "Master Campaigner", "Win all 10 campaign battles", 12 },
+
+    { "Plunderer", "Loot 30,000 food", 3 },
+    { "Plunderer", "Loot 100,000 food", 6 },
+    { "Plunderer", "Loot 500,000 food", 10 },
+
+    { "Ransacker", "Loot 30,000 wood", 3 },
+    { "Ransacker", "Loot 100,000 wood", 6 },
+    { "Ransacker", "Loot 500,000 wood", 10 },
+
+    { "Marauder", "Loot 10,000 stone", 4 },
+    { "Marauder", "Loot 60,000 stone", 8 },
+    { "Marauder", "Loot 100,000 stone", 16 },
+
+    { "Castle Defender", "Hold off your first raid", 2 },
+    { "Castle Defender", "Hold off 10 raids", 16 },
+    { "Castle Defender", "Hold off 50 raids", 30 },
 };
 
 int BestLevel(const std::vector<DefBldIn>& castle, char c) {
@@ -79,6 +103,10 @@ int Have(const SaveData& d, Kind k, std::vector<DefBldIn>& castle) {
         for (int i = 0; i < 10; ++i) if (d.campaign[i] > 0) ++n;
         return n;
     }
+    case kLootFood:  return d.looted[0];
+    case kLootWood:  return d.looted[1];
+    case kLootStone: return d.looted[2];
+    case kRaidsHeld: return d.raidsHeld;
     }
     return 0;
 }

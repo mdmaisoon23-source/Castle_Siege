@@ -1041,6 +1041,8 @@ private:
         for (int i = 0; i < 3; ++i)
             home.resources[i] = std::clamp(home.resources[i] + (float)r.loot[i], 0.f, kHomeMax[i]);
         home.gold = std::clamp(home.gold + r.loot[3], 0, 1000000);   // gold loot, same one-shot banking
+        for (int i = 0; i < 3; ++i)                                  // lifetime totals, for the objectives
+            home.looted[i] = std::min(1000000000, home.looted[i] + std::max(0, r.loot[i]));
         if (Game().campaignLevel >= 0) {                             // campaign: record stars, pay pennants on a first clear
             const int lvl = Game().campaignLevel;
             if (lvl >= 0 && lvl < 10) {

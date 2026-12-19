@@ -762,3 +762,40 @@ the resource bars, and the payout exact - gold 319 -> 368, which is the sum of t
 (12 + 6 + 27 + 4), with the toast "9 objectives complete  +49 gold". Stripping the `objectives` line
 and relaunching pays the same 49 again and writes the same mask (36600), so the persistence path is
 exercised in both directions.
+
+## Dec 19 - Objectives, part two: the loot and defence categories
+
+The first six categories only counted things the village already tracked. The wiki's remaining
+single-player ones need lifetime totals, so the save gained two counters, both written as their own
+lines and both absent from older saves (which read them as zero, the way the nine-number army line
+works):
+
+- `looted <food> <wood> <stone>` - every resource banked from a battle, added where the loot is
+  actually banked (VillageScene's end-of-battle path, the one-shot write that also pays gold).
+- `raidswon N` - incremented in `ApplyRaid` when the castle holds (percent under 50).
+
+That completes the list at 30 objectives in ten categories. New:
+
+| category | tiers | gold |
+|---|---|---|
+| Plunderer | loot 30,000 / 100,000 / 500,000 food | 3 / 6 / 10 |
+| Ransacker | loot 30,000 / 100,000 / 500,000 wood | 3 / 6 / 10 |
+| Marauder | loot 10,000 / 60,000 / 100,000 stone | 4 / 8 / 16 |
+| Castle Defender | hold off 1 / 10 / 50 raids | 2 / 16 / 30 |
+
+Two deliberate deviations from the wiki, both because the clone is single-player. Castle Defender's
+wiki tiers are 10 / 100 / 1,000 holds, which assume constant multiplayer raiding; this clone caps
+raids at one per three hours, so those thresholds would be unreachable (1,000 holds is five months of
+leaving the game open) and 1 / 10 / 50 is the same shape at a reachable scale. Marauder's third tier
+reward is a literal "?" on the wiki; 16 gold continues the page's own progression.
+
+The screen now carries all ten categories as two columns of five blocks, each a heading and three
+rows, so the whole list still fits one screen with no scrolling and no paging.
+
+Verified end to end, not just built: fought campaign level 1 through the UI (three squads deployed,
+three stars) and the save came back with `looted 21017 54805 25440`; on the next Home entry that paid
+"2 objectives complete  +7 gold" (Ransacker tier 1 and Marauder tier 1) and set exactly those two bits
+in the mask. Then aged the newest raid past the three-hour gate with a weak raider (`CS_RAID_POWER=0.05`),
+the defence held at 0%, `raidswon` went to 1 and Castle Defender's first tier paid on the next entry.
+Screen checked at 1280x720: no overlap in the compact rows, and the loot rows show real progress
+(21017 / 30000, 54805 / 100000, 25440 / 60000), 12 of 30 complete.

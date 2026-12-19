@@ -63,6 +63,8 @@ struct SaveData {
     int pennants = 0;                 // second currency, earned on first campaign clears
     int heroLvl[2] = {};              // Hall of Heroes levels for the King (0) and the Sultan (1), 0..5
     int objectives = 0;               // bitmask of paid Objectives (game/Objectives.h)
+    int looted[3] = {};               // lifetime loot banked: food, wood, stone (objectives)
+    int raidsHeld = 0;                // lifetime raids this castle has held off (objectives)
     std::vector<SavedTraining> training;  // sequential training queue; [0] is training
     std::vector<SavedRaid> raids;     // recent raids on this castle, newest first
 };

@@ -7,9 +7,9 @@ namespace cs {
 // Each category has three tiers and pays gold the first time it is met. The clone has no
 // multiplayer, so the categories that only count multiplayer battles are left out; the rest keep the
 // wiki's wording and gold values where the clone has the same thing to build, research or win.
-constexpr int kObjectiveCount = 18;
-constexpr int kObjectiveCats = 6;
-constexpr int kObjectiveAllMask = (1 << kObjectiveCount) - 1;
+constexpr int kObjectiveCount = 30;
+constexpr int kObjectiveCats = 10;
+constexpr int kObjectiveAllMask = (1 << kObjectiveCount) - 1;   // 30 bits, fits in an int
 
 struct ObjectiveDef {
     const char* category;   // heading, e.g. "Age Up!"

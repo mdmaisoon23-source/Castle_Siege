@@ -12,11 +12,11 @@ using gfx::RGB;
 
 constexpr float kCanvasW = 1280.f, kCanvasH = 720.f;
 
-// Two columns of three categories, each a heading and three tiers - eighteen objectives, which is
-// the whole list, so there is nothing to scroll.
+// Ten categories, three tiers each, in two columns of five blocks: the whole list fits one screen,
+// so there is nothing to scroll and no paging to explain.
 constexpr float kColX[2] = { 44.f, 664.f };
-constexpr float kBlockY[3] = { 132.f, 304.f, 476.f };
-constexpr float kRowH = 44.f, kBlockH = 150.f, kColW = 588.f;
+constexpr float kBlockTop = 116.f, kBlockPitch = 106.f, kColW = 588.f;
+constexpr float kHeadH = 24.f, kRowH = 26.f;
 
 class ObjectivesScene final : public IScene {
 public:
@@ -54,7 +54,8 @@ public:
 private:
     static Rect RowRect(int i) {
         const int cat = i / 3, tier = i % 3;
-        return Rect{ kColX[cat / 3] + 8, kBlockY[cat % 3] + 34.f + tier * kRowH, kColW - 16, kRowH - 4 };
+        return Rect{ kColX[cat / 5] + 8, kBlockTop + (cat % 5) * kBlockPitch + kHeadH + tier * kRowH,
+                     kColW - 16, kRowH - 2 };
     }
 
     bool Hit(const Rect& r) const {
@@ -94,10 +95,11 @@ private:
 
     void DrawRow(gfx::Painter& p, int i) {
         const int cat = i / 3, tier = i % 3;
+        const float top = kBlockTop + (cat % 5) * kBlockPitch;
         if (tier == 0) {                                     // category heading
             const char* name = ObjectiveAt(i).category;
-            gfx::DrawTextOutlined(p, kColX[cat / 3] + 10, kBlockY[cat % 3] + 2, 24, name, RGB(1.f, 0.9f, 0.55f));
-            p.Fill(kColX[cat / 3] + 10, kBlockY[cat % 3] + 30, kColW - 20, 2, RGB(0.85f, 0.78f, 0.6f, 0.6f));
+            gfx::DrawTextOutlined(p, kColX[cat / 5] + 10, top, 20, name, RGB(1.f, 0.9f, 0.55f));
+            p.Fill(kColX[cat / 5] + 10, top + 22, kColW - 20, 2, RGB(0.85f, 0.78f, 0.6f, 0.6f));
         }
         const Rect r = RowRect(i);
         const bool done = have_[i] >= need_[i] && need_[i] > 0;
@@ -105,25 +107,25 @@ private:
         else p.Fill(r.x, r.y, r.w, r.h, RGB(0.06f, 0.07f, 0.09f, 0.30f));
 
         // tick box
-        const float tx = r.x + 12, ty = r.y + 12;
-        p.Fill(tx, ty, 20, 20, done ? RGB(0.22f, 0.62f, 0.24f) : RGB(0.10f, 0.12f, 0.15f, 0.75f));
-        p.Fill(tx + 2, ty + 2, 16, 16, done ? RGB(0.30f, 0.78f, 0.32f) : RGB(0.20f, 0.23f, 0.27f));
+        const float tx = r.x + 10, ty = r.y + 5;
+        p.Fill(tx, ty, 16, 16, done ? RGB(0.22f, 0.62f, 0.24f) : RGB(0.10f, 0.12f, 0.15f, 0.75f));
+        p.Fill(tx + 2, ty + 2, 12, 12, done ? RGB(0.30f, 0.78f, 0.32f) : RGB(0.20f, 0.23f, 0.27f));
         if (done) {
-            p.Line({ tx + 5, ty + 11 }, { tx + 9, ty + 15 }, 3.f, RGB(1, 1, 1));
-            p.Line({ tx + 9, ty + 15 }, { tx + 16, ty + 6 }, 3.f, RGB(1, 1, 1));
+            p.Line({ tx + 4, ty + 9 }, { tx + 7, ty + 12 }, 2.5f, RGB(1, 1, 1));
+            p.Line({ tx + 7, ty + 12 }, { tx + 13, ty + 4 }, 2.5f, RGB(1, 1, 1));
         }
 
         const ObjectiveDef& d = ObjectiveAt(i);
-        gfx::DrawTextOutlined(p, r.x + 44, r.y + 11, 19, d.text,
+        gfx::DrawTextOutlined(p, r.x + 38, r.y + 4, 16, d.text,
                               done ? RGB(0.72f, 1.f, 0.72f) : RGB(1, 1, 1));
 
         // progress right-aligned against the reward column, so a long objective name never runs
         // into the numbers
         const std::string prog = std::to_string(std::min(have_[i], need_[i])) + " / " + std::to_string(need_[i]);
-        gfx::DrawText(p, r.x + r.w - 70 - p.TextWidth(prog, 17), r.y + 13, 17, prog,
+        gfx::DrawText(p, r.x + r.w - 70 - p.TextWidth(prog, 15), r.y + 5, 15, prog,
                       done ? RGB(0.72f, 1.f, 0.72f) : RGB(0.92f, 0.95f, 1.f, 0.8f));
-        p.Diamond(r.x + r.w - 56, r.y + 21, 18, 18, RGB(1.f, 0.82f, 0.25f));
-        gfx::DrawTextOutlined(p, r.x + r.w - 42, r.y + 10, 20, gfx::FmtInt(d.gold),
+        p.Diamond(r.x + r.w - 56, r.y + 13, 16, 16, RGB(1.f, 0.82f, 0.25f));
+        gfx::DrawTextOutlined(p, r.x + r.w - 42, r.y + 2, 17, gfx::FmtInt(d.gold),
                               done ? RGB(0.72f, 1.f, 0.72f) : RGB(1.f, 0.92f, 0.62f));
     }
 

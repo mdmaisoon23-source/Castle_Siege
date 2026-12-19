@@ -140,6 +140,7 @@ bool ApplyRaid(const RaidResult& r, const std::string& path) {
     rec.seed = r.seed;
     for (int i = 0; i < 9; ++i) rec.garrison[i] = r.garrison[i];
     save.raids.insert(save.raids.begin(), rec);
+    if (r.held) save.raidsHeld = std::min(1000000000, save.raidsHeld + 1);
     if ((int)save.raids.size() > kMaxRaids) save.raids.resize(kMaxRaids);
 
     return SaveGame(save, path);

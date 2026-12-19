@@ -208,7 +208,20 @@ bool LoadOne(SaveData& out, const std::string& path) {
             long long v = 0;
             std::string tok;
             if ((ss >> tok) && ParseInt(tok, v))
-                out.objectives = static_cast<int>(std::clamp<long long>(v, 0, 262143));   // 18 bits
+                out.objectives = static_cast<int>(std::clamp<long long>(v, 0, 1073741823));   // 30 bits
+        } else if (key == "looted") {
+            long long v;
+            std::string tok;
+            int i = 0;
+            while (i < 3 && (ss >> tok)) {
+                if (!ParseInt(tok, v)) break;
+                out.looted[i++] = static_cast<int>(std::clamp<long long>(v, 0, 1000000000));
+            }
+        } else if (key == "raidswon") {
+            long long v = 0;
+            std::string tok;
+            if ((ss >> tok) && ParseInt(tok, v))
+                out.raidsHeld = static_cast<int>(std::clamp<long long>(v, 0, 1000000000));
         } else if (key == "pennants") {
             long long v = 0;
             std::string tok;
@@ -367,6 +380,8 @@ bool SaveGame(const SaveData& data, const std::string& path) {
         out << "pennants " << data.pennants << "\n";
         out << "herolvl " << data.heroLvl[0] << ' ' << data.heroLvl[1] << "\n";
         out << "objectives " << data.objectives << "\n";
+        out << "looted " << data.looted[0] << ' ' << data.looted[1] << ' ' << data.looted[2] << "\n";
+        out << "raidswon " << data.raidsHeld << "\n";
         out << "raids " << data.raids.size() << "\n";
         for (const SavedRaid& r : data.raids) {
             out << "raid " << r.when << ' ' << r.percent << ' ' << r.stars << ' ' << r.held
