@@ -1377,3 +1377,8 @@ panel now (y=644, 26px band), above the bottom bevel. Shots: w58_shop_1280x720.p
 ## Dec 19, 23:26 - The Army Camp says how much room a unit takes
 The housing column printed a leading plus ("+1", "+2"), which read as a bonus rather than a cost. It reads
 "1 space" / "2 spaces" now. Shot: w56_army_1600.png, crop z_armyspace1600b.png.
+
+## Dec 19, 23:29 - The Settings minus buttons carry a real minus
+The volume buttons drew "-" and "+" as 30px text, but the hyphen glyph is short and sits low, so the minus read
+as a small dash floating under the plus. The minus is a drawn bar now (18x4, centred in the button) and the two
+buttons match. Shots: w60_settings_1280.png and w60_settings_1600.png, crops z_setminus1280.png, z_setminus.png.

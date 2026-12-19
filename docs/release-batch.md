@@ -49,6 +49,7 @@ Publish when the batch is worth installing, not after each fix.
 - The Shop header shows the pennant purse as a chip under the gold purse, same plate and shade.
 - The Shop's "You have" stock strip sits inside the panel instead of hanging 30px below it.
 - The Army Camp housing column reads "1 space" / "2 spaces" instead of "+1" / "+2".
+- The Settings volume minus is a drawn bar, so it matches the plus button.
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new
 "In the published APK now" heading with the new sha, move the pending lines under it, and empty the

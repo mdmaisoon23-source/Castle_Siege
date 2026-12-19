@@ -163,7 +163,8 @@ private:
         gfx::DrawTextOutlined(p, 360, y + 14, 26, label, RGB(1, 1, 1));
         StoneButton(p, minus, mHot);
         StoneButton(p, plus, pHot);
-        gfx::DrawTextCentered(p, minus.x + minus.w / 2, minus.y + 12, 30, "-", RGB(1, 1, 1));
+        // the hyphen glyph sits small and low next to a 30px plus, so the minus is a bar
+        p.Fill(minus.x + minus.w / 2 - 9, minus.y + minus.h / 2 - 2, 18, 4, RGB(1, 1, 1));
         gfx::DrawTextCentered(p, plus.x + plus.w / 2, plus.y + 12, 30, "+", RGB(1, 1, 1));
         // ten blocks, filled to the current volume
         const float bx = 574, bw = 200, step = bw / 10.f;
