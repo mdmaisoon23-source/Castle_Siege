@@ -302,7 +302,7 @@ private:
             bool ok = CanAfford(i), hot = Hit(btn);
             p.Bevel(btn.x, btn.y, btn.w, btn.h, !ok ? RGB(0.40f, 0.40f, 0.42f) : hot ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.20f, 0.62f, 0.22f));
             std::string lbl = maxed ? "MAX" : (gated ? "AGE " + std::to_string(BuildingAgeRequired(b.type, b.level + 1)) : "UPGRADE");
-            gfx::DrawTextCentered(p, btn.x + btn.w / 2, btn.y + 6, 20, lbl, ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
+            gfx::DrawTextCentered(p, btn.x + btn.w / 2, btn.y + 9, 16, lbl, ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));   // 20px ran onto both bevels
         }
         DrawScroll(p);
     }

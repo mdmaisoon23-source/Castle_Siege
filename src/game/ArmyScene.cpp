@@ -278,7 +278,7 @@ private:
             gfx::DrawTextOutlined(p, row.x + 66, row.y + 29, 17, "x " + std::to_string(army_[i]), RGB(0.85f, 0.9f, 1.f));
             gfx::DrawTextOutlined(p, row.x + 268, row.y + 16, 19, CostStr(d), RGB(1.f, 0.92f, 0.62f));
             gfx::DrawTextOutlined(p, row.x + 492, row.y + 16, 19, std::to_string(d.trainSeconds) + "s", RGB(0.9f, 0.95f, 1.f));
-            gfx::DrawTextOutlined(p, row.x + 570, row.y + 16, 19, "+" + std::to_string(d.housing) + " space", RGB(0.8f, 0.9f, 0.8f));
+            gfx::DrawTextOutlined(p, row.x + 570, row.y + 16, 19, std::to_string(d.housing) + (d.housing == 1 ? " space" : " spaces"), RGB(0.8f, 0.9f, 0.8f));
             TrainButton(p, TrainRect(i), CanTrain(i), trainHot_[i]);
         }
     }

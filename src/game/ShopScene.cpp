@@ -140,14 +140,16 @@ private:
         gfx::DrawTextCentered(p, 640, 22, 36, "SHOP", RGB(1, 1, 1));
 
         // gold purse
-        p.Fill(1010, 18, 246, 52, RGB(0.05f, 0.07f, 0.10f, 0.55f));
+        p.Fill(1010, 18, 246, 52, RGB(0.05f, 0.07f, 0.10f, 0.72f));
         p.Diamond(1040, 44, 30, 30, RGB(1.f, 0.82f, 0.25f));
         gfx::DrawText(p, 1064, 23, 15, "Gold", RGB(1, 1, 1));
         gfx::DrawText(p, 1064, 40, 22, gfx::FmtInt(gold_), RGB(1.f, 0.92f, 0.6f));
-        p.Fill(1010, 78, 246, 44, RGB(0.05f, 0.07f, 0.10f, 0.55f));
-        Pennant(p, 1034, 92, 24);
+        // same two-line shape as the gold purse above it: the count used to sit on the label's line, far
+        // to the right, so the chip read as "Pennants ... 12" instead of a purse
+        p.Fill(1010, 78, 246, 52, RGB(0.05f, 0.07f, 0.10f, 0.72f));   // same shade as the gold chip, which sits on the darker header band
+        Pennant(p, 1036, 104, 26);
         gfx::DrawText(p, 1064, 84, 15, "Pennants", RGB(1, 1, 1));
-        gfx::DrawText(p, 1160, 88, 20, gfx::FmtInt(pennants_), RGB(0.7f, 0.92f, 1.f));
+        gfx::DrawText(p, 1064, 100, 22, gfx::FmtInt(pennants_), RGB(0.7f, 0.92f, 1.f));
     }
 
     // The pennant is one light-blue flag wherever it is shown - the shop header, the hero price, the
@@ -212,11 +214,12 @@ private:
         }
 
         // your stock, so the trade is easy to judge
-        p.Fill(24, 690, 840, 22, RGB(0.05f, 0.07f, 0.10f, 0.35f));
-        gfx::DrawText(p, 34, 692, 16, "You have", RGB(1, 1, 1));
+        // inside the panel: at y=690 this strip hung 30px below the panel's bottom edge
+        p.Fill(28, 644, 832, 26, RGB(0.05f, 0.07f, 0.10f, 0.35f));
+        gfx::DrawText(p, 38, 648, 16, "You have", RGB(1, 1, 1));
         static const char* nm[3] = { "Food", "Wood", "Stone" };
         for (int i = 0; i < 3; ++i)
-            gfx::DrawText(p, 140 + i * 220, 692, 16,
+            gfx::DrawText(p, 144 + i * 220, 648, 16,
                           std::string(nm[i]) + " " + gfx::FmtInt((int)res_[i]), cc[i]);
     }
 

@@ -1357,3 +1357,23 @@ w54_home_1600x720.png.
 ## Dec 19, 23:02 - "Heroes Selected" is centred
 The hero page drew the label at a fixed x=500 and the count at x=700, so at 1280 the line sat 75px right of the
 scroll's centre. It is one centred string now. Shot: crop z_herosel1280.png from w52_hero_1280x720.png.
+
+## Dec 19, 23:26 - The UPGRADE button's label fits its plate
+"UPGRADE" was drawn at 20px on a 92x30 plate and ran over both bevels. It is 16px on the same plate now, sitting
+at `btn.y + 9`, and clears the bevel on both sides. Shots: crop z_upgbtn2.png from w56_upgrade_1600.png.
+
+## Dec 19, 23:26 - The Shop's pennant purse matches its gold purse
+The Hall of Heroes' pennant balance was a bare icon and number floating above the TRAIN buttons, in a different
+shape from the gold purse in the same header. It is now a chip stacked under the gold one - same 246x52 plate,
+same 0.72 alpha, icon then label then count - so the two balances read as a pair. The gold chip's alpha was raised
+from 0.55 to 0.72 so both chips are the same shade of dark. Shots: w57_shop_1280.png and w58_shop_1600x720.png,
+crop z_shopchips3.png.
+
+## Dec 19, 23:26 - The Shop's stock strip sits inside the panel
+The "You have Food / Wood / Stone" strip was drawn at y=690 on a 22px band, but the list panel's bottom edge is
+682 - so the strip hung 30px below the panel and read as a detached bar floating on the grass. It is inside the
+panel now (y=644, 26px band), above the bottom bevel. Shots: w58_shop_1280x720.png, crop z_shopfoot_1280.png.
+
+## Dec 19, 23:26 - The Army Camp says how much room a unit takes
+The housing column printed a leading plus ("+1", "+2"), which read as a bonus rather than a cost. It reads
+"1 space" / "2 spaces" now. Shot: w56_army_1600.png, crop z_armyspace1600b.png.
