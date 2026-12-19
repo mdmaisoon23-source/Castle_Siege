@@ -729,7 +729,9 @@ private:
     void RefreshNextObjective() {
         cs::SaveData d;
         nextObj_ = -1;
-        if (!cs::LoadGame(d) || !d.exists) return;
+        // A brand-new player has no save file yet, and they are the one who needs the line most:
+        // fall back to an empty save, which reads as the starting castle (everything at level 1).
+        if (!cs::LoadGame(d)) d = cs::SaveData{};
         for (int i = 0; i < cs::kObjectiveCount; ++i) {
             if (d.objectives & (1 << i)) continue;
             int have = 0, need = 0;
@@ -1381,12 +1383,27 @@ private:
         }
     }
 
+    // Costs as icon + number, so a long one cannot run under the Upgrade button the way the old
+    // "Cost: 100 food, 100 wood, 50 stone" line did.
+    void DrawCostLine(gfx::Painter& p, const char* label, const int cost[3]) {
+        static const Sp ic[3] = { FOOD, WOOD, STONE };
+        float x = 444.f;
+        gfx::DrawText(p, x, 682, 15, label, RGB(1.f, 0.95f, 0.8f));
+        x += p.TextWidth(label, 15) + 10;
+        for (int i = 0; i < 3; ++i) {
+            const std::string v = gfx::FmtInt(cost[i]);
+            DrawIconSp(ic[i], x + 9, 691, 18);
+            gfx::DrawText(p, x + 20, 682, 15, v, RGB(1.f, 0.95f, 0.8f));
+            x += 24 + p.TextWidth(v, 15) + 10;
+        }
+    }
+
     void DrawInfo(gfx::Painter& p) {
         if (sel_ < 0 || sel_ >= (int)cells_.size()) return;
         const Cell& c = cells_[sel_];
         p.Bevel(420, 614, 440, 92, RGB(0.55f, 0.50f, 0.42f));
         gfx::DrawTextOutlined(p, 444, 626, 28, NameOf(c.c), RGB(1, 1, 1));
-        gfx::DrawTextOutlined(p, 444, 664, 22, "Level " + std::to_string(c.level), RGB(1.f, 0.9f, 0.5f));
+        gfx::DrawTextOutlined(p, 444, 654, 20, "Level " + std::to_string(c.level), RGB(1.f, 0.9f, 0.5f));
         float k = upgradeHot_ ? 1.06f : 1.f;
         Rect r{ upgradeR_.x - upgradeR_.w * (k - 1) / 2, upgradeR_.y - upgradeR_.h * (k - 1) / 2, upgradeR_.w * k, upgradeR_.h * k };
         p.Fill(r.x - 3, r.y - 3, r.w + 6, r.h + 6, RGB(0.08f, 0.1f, 0.08f));
@@ -1396,15 +1413,14 @@ private:
         if (c.damaged) {
             gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 10, 24, "Repair", RGB(1, 1, 1));
             int rc[3]; RepairCost(c, rc);
-            gfx::DrawText(p, 560, 668, 16, "Wrecked by the raid - cost: " + std::to_string(rc[0]) + " food, " +
-                          std::to_string(rc[1]) + " wood, " + std::to_string(rc[2]) + " stone", RGB(1.f, 0.85f, 0.6f));
+            DrawCostLine(p, "Repair", rc);
             return;
         }
         gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 10, 24, ageGated ? ("Age " + std::to_string(BuildingAgeRequired(c.type, c.level + 1))) : "Upgrade", RGB(1, 1, 1));
         if (c.level < kMaxLevel) {
             int cost[3]; BuildingUpgradeCost(c.type, c.level, cost);
-            gfx::DrawText(p, 560, 668, 16, "Cost: " + std::to_string(cost[0]) + " food, " + std::to_string(cost[1]) + " wood, " + std::to_string(cost[2]) + " stone", RGB(1.f, 0.95f, 0.8f));
-        } else gfx::DrawText(p, 560, 668, 16, "Max level", RGB(1.f, 0.95f, 0.8f));
+            DrawCostLine(p, "Cost", cost);
+        } else gfx::DrawText(p, 444, 682, 16, "Max level", RGB(1.f, 0.95f, 0.8f));
     }
 
     Rect nextR_{};

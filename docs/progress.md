@@ -813,3 +813,22 @@ but not yet paid are skipped, so the line never shows something the player has a
 Checked on screen at 1280x720: the line reads cleanly over the castle with no text collision (the
 first attempt had the label touching the objective name and the progress running into it - the pill
 was widened and the label given room), and clicking it lands on Objectives.
+## Dec 19 - first-run audit: a new player's first five minutes
+
+Walked the opening path as someone who has never run the game: launch, title, PLAY, Home, pick a
+building, upgrade it, build something, train troops, first campaign battle, back to Home. Two things
+broke that path and are fixed here.
+
+The NEXT line on Home was blank for a brand-new player. It read the save file and gave up when there
+was no save yet - but a fresh install has no save, which is exactly the player who most needs to be
+told what to do first. It now falls back to an empty save (the starting castle) and shows the first
+objective, "Advance the Keep to level 2". Confirmed on a wiped save directory.
+
+The upgrade cost in the building panel was written out long - "Cost: 100 food, 100 wood, 50 stone" -
+starting at x=560, which ran under the Upgrade button at x=744. It is now laid out as icons and
+numbers from the measured label width, so the row is only as wide as it needs to be, and it sits on
+its own baseline clear of the level text above and the button to the right. The repair line uses the
+same row, so a wrecked building reads the same way.
+
+Checked on screen at 1280x720 on a wiped save: NEXT visible and clickable on a fresh castle, and the
+Keep panel reads "Keep / Level 1 / Cost 100 100 50" with nothing overlapping.
