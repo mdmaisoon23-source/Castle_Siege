@@ -60,7 +60,7 @@ public:
     void Update(float dt, const InputState& in) override {
         t_ += dt; toastT_ = std::max(0.f, toastT_ - dt);
         mx_ = in.mouseX; my_ = in.mouseY;
-        tabHot_[0] = Hit(TabRect(0)); tabHot_[1] = Hit(TabRect(1)); tabHot_[2] = Hit(TabRect(2));
+        tabHot_[0] = Hit(TabRect(0)); tabHot_[1] = Hit(TabRect(1));
         closeHot_ = Hit(CloseRect());
         // drag to scroll the list
         if (in.mousePressed && my_ > 170) { dragging_ = true; dragY_ = my_; dragMoved_ = 0; }
@@ -80,7 +80,7 @@ public:
             bool wasDrag = dragging_ && dragMoved_ > 8.f;
             dragging_ = false;
             if (closeHot_) { s_->changeScene(CreateHomeScene()); return; }
-            for (int i = 0; i < 3; ++i) if (tabHot_[i]) { if (i == 2) Toast("Nothing here yet"); else { tab_ = i; scroll_ = 0; } return; }
+            for (int i = 0; i < 2; ++i) if (tabHot_[i]) { tab_ = i; scroll_ = 0; return; }
             if (!wasDrag && watchHot_ >= 0) {              // watch that raid back, exactly as it happened
                 Game().replayRaid = rows[watchHot_].raidIdx;
                 s_->changeScene(CreateHomeScene());
@@ -115,15 +115,14 @@ public:
 
         // header strip + stone tabs (drawn on top so the list scrolls under them)
         p.Fill(150, 0, 980, 172, RGB(0.08f, 0.10f, 0.18f));
-        static const char* names[3] = { "Defense Log", "Attack Log", "" };
-        for (int i = 0; i < 3; ++i) {
+        static const char* names[2] = { "Defense Log", "Attack Log" };   // the blank third tab was a stub
+        for (int i = 0; i < 2; ++i) {
             Rect r = TabRect(i); bool sel = (i == tab_);
             float k = tabHot_[i] ? 1.04f : 1.f;
             float w = r.w * k, h = r.h * k, x = r.x - (w - r.w) / 2, y = r.y - (h - r.h) / 2;
             if (sel) p.Bevel(x - 7, y - 7, w + 14, h + 14, RGB(1.f, 0.72f, 0.12f));
             p.Bevel(x, y, w, h, RGB(0.70f, 0.71f, 0.75f));
-            if (names[i][0]) gfx::DrawTextCentered(p, x + w / 2, y + h / 2 - 14, 26, names[i], RGB(1, 1, 1));
-            else { p.Line({ x + 40, y + 20 }, { x + w - 70, y + h - 24 }, 2, RGB(0.5f, 0.5f, 0.55f, 0.6f)); }
+            gfx::DrawTextCentered(p, x + w / 2, y + h / 2 - 14, 26, names[i], RGB(1, 1, 1));
         }
         // close
         Rect c = CloseRect(); float ck = closeHot_ ? 1.08f : 1.f;
@@ -185,7 +184,7 @@ private:
     }
     float MaxScroll() const { return std::max(0.f, (float)Rows().size() * kRowH - (kCanvasH - 184.f) + 10.f); }
     Rect TabRect(int i) const {
-        static const float xs[3] = { 200.f, 470.f, 740.f };
+        static const float xs[2] = { 200.f, 470.f };
         return { xs[i], 40.f, 250.f, 100.f };
     }
     Rect CloseRect() const { return { 1012.f, 44.f, 84.f, 92.f }; }
@@ -267,7 +266,7 @@ private:
     float t_ = 0, mx_ = 0, my_ = 0, toastT_ = 0, scroll_ = 0, dragY_ = 0, dragMoved_ = 0;
     std::string toast_;
     int tab_ = 0, actHot_ = -1, watchHot_ = -1;
-    bool tabHot_[3] = {}, closeHot_ = false, dragging_ = false, atlasOk_ = false, troopsOk_ = false;
+    bool tabHot_[2] = {}, closeHot_ = false, dragging_ = false, atlasOk_ = false, troopsOk_ = false;
     TextureHandle atlas_ = 0, troops_ = 0;
 };
 

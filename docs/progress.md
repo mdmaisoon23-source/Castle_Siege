@@ -501,3 +501,6 @@ new units with their squad badges (Crossbow 8, Templar 6).
 Docs correction: gaps.md item 8 said defender patrol/sally behaviour was still to do. It is in the code
 (the garrison answers at 6.5 tiles once the walls are breached, and routed defenders fall back to the
 Keep), so the line now says so.
+
+Battle Log: the third tab was a blank stub that only toasted "Nothing here yet". Removed, so the log
+is the two tabs that have content (Defense Log, Attack Log). Verified on screen.
