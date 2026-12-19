@@ -3,7 +3,7 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha c7fe47d1, asset 906546879, built from e29b087)
+## In the published APK now (sha 31b08319, asset 906748596, built from ccadca1)
 - Locked-hero padlock reads as a padlock (dark disc, shackle, keyhole).
 - Title screen PLAY is a gold plate in a bronze bevel, with a slow breath.
 - Battle result panel reports troop losses ("Lost: Infantry x3, Archer x1" / "No troops lost" in green).
@@ -12,14 +12,14 @@ Publish when the batch is worth installing, not after each fix.
   screen the campaign tent, attack swords, builder hammer and currency crowns sat 160px left of them.
 - Battle: a tap that sends no squad now marks the spot and says why ("Can't send troops there",
   "No Infantry left to send").
-
-## Pending in the next batch
 - Build and Upgrade lists draw only the resources a building costs; a zero column (900 / 0 / 0) is gone.
 - Objectives progress numbers use thousands commas like the rest of the game (84,142 / 100,000).
 - Title screen: the art covers the whole screen on a wide phone; before, a bare strip showed down the right side.
 - Army Camp: an over-capacity army shows a red bar with an OVER tag, so "107/50" explains itself.
 - Phones wider than 16:9: Shop, Research, Army, Build, Goals and the rest no longer leave a black strip
   down the right side; the ground now fills the screen.
+
+## Pending in the next batch
 
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new
