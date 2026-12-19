@@ -1441,3 +1441,12 @@ w62_research_1600x720.png, crops z_resfoot_1280.png, z_resfoot_1600.png.
   (w92_research_running_1600x720.png, w93_research_running_1600x720.png).
 - Dev hook added: CS_TEST_DAMAGE=1 wrecks one building and opens its panel, so the repair state can be
   photographed without waiting for a raid. Screenshots only; the save is restored after the shot.
+
+## 2026-12-20 01:32 IST - gold is a yellow diamond in the battle log too
+- Defense Log rows drew the fourth loot chip (gold) as a purple slab, while gold is a yellow diamond in the
+  shop, the University header, the home HUD and every cost line. It read as a mystery currency. Now a yellow
+  diamond with a gold bar, the same as everywhere else. Verified at 1600x720 (w97_logdef_gold_1600x720.png,
+  crop z_logrow_gold.png).
+- Photographed with no defect found: the Defense Log at 1600x720 with a real raid row (held, 40%, three grey
+  stars, the raider's army, loot chips, Revenge and Watch buttons, w95_logdef_1600x720.png). Revenge is wired
+  to roll an opponent and open hero select.

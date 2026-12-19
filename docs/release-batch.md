@@ -75,5 +75,7 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
+- Battle log: the fourth loot chip (gold) is a yellow diamond with a gold bar. It was a purple slab while
+  gold is a yellow diamond on every other screen.
 - University: the line being studied carries a progress bar along the bottom of its row, instead of only
   its button reading "Finish Ng".

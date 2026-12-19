@@ -257,8 +257,10 @@ private:
         Icon(kFood, x + 296, y + 134, 36);   Bar(p, x + 330, y + 120, 200, e.fill[0], RGB(0.92f, 0.22f, 0.20f), RGB(0.65f, 0.08f, 0.08f), gfx::FmtInt(e.loot[0]));
         Icon(kWood, x + 580, y + 134, 36);   Bar(p, x + 610, y + 120, 200, e.fill[1], RGB(1.f, 0.66f, 0.15f), RGB(0.85f, 0.42f, 0.04f), gfx::FmtInt(e.loot[1]));
         Icon(kStone, x + 296, y + 176, 36);  Bar(p, x + 330, y + 162, 200, e.fill[2], RGB(0.35f, 0.65f, 1.f), RGB(0.12f, 0.35f, 0.80f), gfx::FmtInt(e.loot[2]));
-        p.Quad({ x + 568, y + 164 }, { x + 592, y + 160 }, { x + 594, y + 190 }, { x + 570, y + 192 }, RGB(0.62f, 0.45f, 0.85f));
-        Bar(p, x + 610, y + 162, 200, e.fill[3], RGB(0.72f, 0.45f, 0.95f), RGB(0.42f, 0.22f, 0.68f), gfx::FmtInt(e.loot[3]));
+        // Gold, drawn the way gold is drawn everywhere else (a yellow diamond, shop and University
+        // headers included). It used to be a purple slab here, so the fourth chip read as a mystery currency.
+        p.Diamond(x + 582, y + 176, 26, 26, RGB(1.f, 0.82f, 0.25f));
+        Bar(p, x + 610, y + 162, 200, e.fill[3], RGB(1.f, 0.85f, 0.32f), RGB(0.80f, 0.58f, 0.10f), gfx::FmtInt(e.loot[3]));
         // revenge / replay button
         Rect a = ActRect(row); bool hot = (actHot_ == row);
         float k = hot ? 1.07f : 1.f, bw = a.w * k, bh = a.h * k, bx = a.x - (bw - a.w) / 2, by = a.y - (bh - a.h) / 2;
