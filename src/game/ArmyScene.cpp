@@ -214,13 +214,19 @@ private:
 
     void DrawCapacity(gfx::Painter& p) {
         p.Bevel(24, 96, 840, 48, RGB(0.52f, 0.48f, 0.42f));
-        int used = UsedHousing();
-        gfx::DrawTextOutlined(p, 40, 106, 24, "Army " + std::to_string(used) + "/" + std::to_string(kCampCapacity), RGB(1, 1, 1));
+        const int used = UsedHousing();
+        const bool over = used > kCampCapacity;      // a save can end up here; say so, it is why TRAIN is dead
+        gfx::DrawTextOutlined(p, 40, 106, 24, "Army " + std::to_string(used) + "/" + std::to_string(kCampCapacity),
+                              over ? RGB(1.f, 0.45f, 0.38f) : RGB(1, 1, 1));
         Rect b{ 220, 108, 624, 24 };
         p.Fill(b.x - 2, b.y - 2, b.w + 4, b.h + 4, RGB(0.08f, 0.09f, 0.11f));
         p.Fill(b.x, b.y, b.w, b.h, RGB(0.22f, 0.24f, 0.28f));
         float f = std::clamp(used / (float)kCampCapacity, 0.f, 1.f);
-        if (f > 0) p.VGrad(b.x, b.y, b.w * f, b.h, RGB(0.40f, 0.82f, 0.32f), RGB(0.16f, 0.55f, 0.18f));
+        if (f > 0) {
+            if (over) p.VGrad(b.x, b.y, b.w * f, b.h, RGB(0.90f, 0.36f, 0.30f), RGB(0.62f, 0.16f, 0.14f));
+            else p.VGrad(b.x, b.y, b.w * f, b.h, RGB(0.40f, 0.82f, 0.32f), RGB(0.16f, 0.55f, 0.18f));
+        }
+        if (over) gfx::DrawTextOutlined(p, b.x + b.w - 48, b.y + 3, 16, "OVER", RGB(1.f, 0.92f, 0.88f));
     }
 
     void DrawList(gfx::Painter& p) {

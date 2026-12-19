@@ -1246,3 +1246,8 @@ showed through with a hard seam against the art. It now covers the real canvas (
 image fills the screen at any aspect.
 
 16:9 is unchanged - re-shot at both sizes to be sure (w26_title_1280x720.png, w26_title_1600x720.png).
+
+## Dec 19, 21:53 - Army Camp says when the army is over capacity
+Training past the cap left the bar looking like any other full bar, so nothing explained why the count read
+"Army 107/50". The bar now fills red past 100% and carries a small OVER tag at its right end, inside the bevel.
+Checked at both sizes (w27_army.png at 1600x720, w27_army_16x9.png at 1280x720); the normal state is unchanged.
