@@ -849,8 +849,9 @@ private:
         fastHot_  = Hit(fastRect_, in);
 
         if (over_ && endT_ > 1.0f) {
-            replayRect_ = { (kCanvasW - 520) / 2 + 40, (kCanvasH - 420) / 2 + 420 - 100, 200, 66 };
-            homeRect_   = { (kCanvasW - 520) / 2 + 520 - 240, (kCanvasH - 420) / 2 + 420 - 100, 200, 66 };
+            const float by = kResPY + kResPH - 100;
+            replayRect_ = { kResPX + 40, by, 200, 66 };
+            homeRect_   = { kResPX + kResPW - 240, by, 200, 66 };
             replayHot_ = Hit(replayRect_, in); homeHot_ = Hit(homeRect_, in);
             if (in.mouseReleased) {
                 if (replayHot_) { InitBattle(); return; }
@@ -2635,7 +2636,7 @@ private:
         float a = std::clamp((endT_ - 0.5f) / 0.5f, 0.f, 1.f);
         p.Fill(0, 0, kCanvasW, kCanvasH, RGB(0, 0, 0, 0.55f * a));
         if (a < 0.2f) return;
-        float pw = 520, ph = 420, px = (kCanvasW - pw) / 2, py = (kCanvasH - ph) / 2 - 4 + (1 - a) * 30;
+        float pw = kResPW, ph = kResPH, px = kResPX, py = kResPY + (1 - a) * 30;
         p.Bevel(px, py, pw, ph, RGB(0.32f, 0.36f, 0.52f));
         int stars = Stars();
         bool win = stars > 0;
@@ -2657,8 +2658,26 @@ private:
             gfx::DrawTextOutlined(p, cx + 30, ry - 4, 24, "+" + gfx::FmtInt(lootShown_[i]), RGB(1, 1, 1));
         }
         // gold earned this fight (banked with the other loot)
-        p.Diamond(px + pw / 2 - 74, 442, 22, 22, RGB(1.f, 0.82f, 0.25f));
-        gfx::DrawTextOutlined(p, px + pw / 2 - 56, 428, 24, "+" + gfx::FmtInt(goldShown_) + " gold", RGB(1.f, 0.9f, 0.5f));
+        p.Diamond(px + pw / 2 - 74, py + 312, 22, 22, RGB(1.f, 0.82f, 0.25f));
+        gfx::DrawTextOutlined(p, px + pw / 2 - 56, py + 298, 24, "+" + gfx::FmtInt(goldShown_) + " gold", RGB(1.f, 0.9f, 0.5f));
+        // ---- losses: what this fight cost you. Heroes are never lost, so they are not listed.
+        {
+            std::string line; int extra = 0;
+            for (int i = 0; i < kUT; ++i) {
+                if (i == kKing || i == kMage) continue;
+                const int lost = std::max(0, startCounts_[i] - counts_[i]);
+                if (lost <= 0) continue;
+                const std::string part = std::string(St(i).name) + " x" + std::to_string(lost);
+                const std::string cand = line.empty() ? part : line + ", " + part;
+                if (p.TextWidth(cand, 22) <= 420.f) line = cand; else ++extra;
+            }
+            if (line.empty()) {
+                gfx::DrawTextCentered(p, px + pw / 2, py + 344, 22, "No troops lost", RGB(0.62f, 0.90f, 0.62f));
+            } else {
+                if (extra) line += " +" + std::to_string(extra) + " more";
+                gfx::DrawTextCentered(p, px + pw / 2, py + 344, 22, "Lost: " + line, RGB(1.f, 0.74f, 0.62f));
+            }
+        }
         if (endT_ > 1.0f) {
             auto btn = [&](const Rect& r, bool hot, Color c, const char* txt) {
                 float k = hot ? 1.06f : 1.f;
@@ -2681,6 +2700,10 @@ private:
     float healEndT_ = 0.f;   // when Healing Aura fades (Sultan ability)
     float timeLeft_ = 5 * 60 + 37;
     bool fast_ = false, closeHot_ = false, fastHot_ = false, replayHot_ = false, homeHot_ = false;
+    // Result panel geometry, shared by the drawing and its two buttons so they cannot drift apart.
+    static constexpr float kResPW = 520.f, kResPH = 480.f;
+    static constexpr float kResPX = (kCanvasW - kResPW) * 0.5f;
+    static constexpr float kResPY = (kCanvasH - kResPH) * 0.5f - 4.f;
     Rect closeRect_{}, fastRect_{}, replayRect_{}, homeRect_{};
     std::vector<Item> items_;
 

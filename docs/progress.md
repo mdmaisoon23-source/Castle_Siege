@@ -1172,3 +1172,18 @@ It is now a gold plate inside a bronze bevel: ground shadow, gloss band, top gli
 The hit rect is untouched (`playRect_` 540,610,200,70); only the drawing got bigger than it, so every click that
 worked before still works. Verified with the camera (`CS_SHOT_SCENE=title`, frame 150): the plate is centred under
 the Castle Siege banner, the text is legible at 720p, and nothing else on the screen moved.
+
+## Dec 19, 20:35 - The result panel now says what the battle cost you
+The panel reported loot, gold and stars, but nothing about troops. Losses were already saved and already in the
+battle log, so a player could lose his whole squad and the screen in front of him would not mention it. It now
+carries a "Lost: Infantry x3, Archer x1" line (green "No troops lost" when the squad came back whole), built from
+the same start-vs-standing counts the save uses, and it drops to "+N more" rather than running off the panel.
+Heroes are never lost, so they are never listed.
+
+Two things fixed underneath it: the panel's gold line was pinned to absolute y (428/442) and only landed right
+because the panel never moved, and the two buttons were positioned from a second copy of the panel's geometry.
+Both now come from one set of constants (`kResPW/kResPH/kResPX/kResPY`), and the panel grew 420 -> 480 tall to
+hold the new line with room above the buttons.
+
+Verified with the camera on both branches: a 3-star win (No troops lost) and a 4-troop defeat at castle 9
+(`Lost: Infantry x3, Archer x1`). Shots: sc8_result.png, sc8_defeat.png.
