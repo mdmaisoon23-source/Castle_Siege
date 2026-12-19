@@ -129,6 +129,8 @@ back and re-hashed. Verified on the API 24 emulator with the x86_64 build of the
 PLAY opens the village, the home gear opens Settings, and EXPORT SAVE writes a timestamped .sav. On API 24
 that export lands in the app's external files folder (the API 29+ branch writes to Downloads); the screen
 says which path it used.
+The save row was then re-shot after its label change (emu_settings_save_label.png): SAVE | EXPORT SAVE |
+IMPORT SAVE sits on the volume-row grid with no overlap.
 
 ### Rebuilt from 6413a95 (20 Dec 2026, 03:05 IST)
 

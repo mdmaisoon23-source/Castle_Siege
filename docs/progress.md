@@ -1554,3 +1554,8 @@ Checked and NOT defects: the University greys every RESEARCH button it cannot af
 of 150+); the Army Camp greys TRAIN when the camp is full; the Campaign list only locks levels whose
 predecessor is unplayed and still offers a cleared level for a replay; the battle loss line already fits
 itself with "+N more".
+
+Checked on the API 24 emulator after the fix: the phone Settings row now reads SAVE | EXPORT SAVE | IMPORT SAVE,
+aligned with MUSIC and SOUND (emu_settings_save_label.png). The first attempt used "SAVE FILE", which at 26px
+ran into the EXPORT SAVE button (emu_settings.png shows the collision); "SAVE" is inside the same gap the
+WINDOW row uses.
