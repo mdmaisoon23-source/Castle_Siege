@@ -656,3 +656,17 @@ game logged `[save] main save unreadable, recovered from save/castle.sav.bak`, q
 2-line bad file, loaded the backup's village (gold 319, 22,743 food rather than a fresh start) and
 showed the notice. A missing file still means a new player, and a bad file with no usable backup
 still falls back to a new village - both unchanged.
+
+## Dec 19 - the village moves: torches at the gates, dust from the quarry and the mill
+
+Two cheap overlays, both drawn procedurally so no new art is needed. Every gate now carries a pair
+of torches with a flickering flame and a soft glow, drawn after the buildings so a neighbouring roof
+cannot hide them, and the quarry throws pale grit out of its pit while the mill puffs flour off its
+roof. Together with the chimney smoke and the birds that were already there, the castle is never
+completely still.
+
+Tried and rejected first: a windmill sail shadow sweeping the ground, to suggest the sails turning
+without drawing over the painted ones. It works on paper but not in this layout - the mills sit in
+the middle rows, so their shadow lands under the neighbouring roofs and never shows. The lesson is
+in docs/art-plan.md: on this castle, animation has to happen above the roofline or on top of the
+buildings, never on the ground.

@@ -66,3 +66,12 @@ shadow survives). Both keep the sheet's painted texture, shading and rim light b
 art, and both now read as a different unit at the 74px the battle bar uses and the 44px the Army Camp
 list uses - checked on screen in `bar_new.png` and `icons_army_zoom.png`. This is the placeholder that
 ships until a hand-painted pass or licensed art arrives; it is honest rather than beautiful.
+
+## Attempt: windmill sail shadow (Dec 19, rejected)
+
+Rather than draw rotating sails over the painted static ones (which doubles them), the mill cast a
+four-blade shadow that swept the ground. It is invisible in practice: the two mills sit in the middle
+rows of the castle, so the shadow falls under the roofs of the buildings drawn after it. Measured
+with a debug colour and a fixed angle - nothing on screen. Rule that came out of it: on this layout
+animation has to be above the roofline (smoke, dust, birds) or drawn on top of the buildings (gate
+torches), never on the ground between them.

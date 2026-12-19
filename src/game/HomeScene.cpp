@@ -224,8 +224,10 @@ public:
         std::stable_sort(items_.begin(), items_.end(), [](const Item& a, const Item& b) { return a.depth < b.depth; });
         for (auto& it : items_) it.fn();
         if (drag_ >= 0) { Cell& c = cells_[drag_]; c.gx = sgx; c.gy = sgy; c.depth = sdepth; }
+        DrawGateTorches(p);
         DrawVillagers(p);
         DrawSmoke(p);
+        DrawWorkDust(p);
         DrawBirds(p);
 
         if (!atlasOk_) gfx::DrawTextCentered(p, 640, 330, 26, "Loading art... (put atlas_packed.png in assets/home/)", RGB(1, 1, 1));
@@ -1104,6 +1106,24 @@ private:
         }
     }
 
+    // Torch flames on the gate posts: small, warm and flickering. Drawn after the buildings so a
+    // neighbouring roof cannot hide them (the windmill-shadow idea failed for exactly that reason).
+    void DrawGateTorches(gfx::Painter& p) {
+        for (const Cell& c : cells_) {
+            if (c.sp != GATE) continue;
+            Vec2 f = FootCentre(p, c);
+            const float w = c.n * kTW * c.mult;
+            for (int s = -1; s <= 1; s += 2) {
+                const float bx = f.x + (float)s * w * 0.28f;
+                const float by = f.y - w * 0.20f;
+                const float fl = 0.78f + 0.22f * std::sin(t_ * 9.f + (float)s * 2.1f + (float)c.gx * 1.7f);
+                p.Ellipse(bx, by - 16.f * fl, 9.f * fl, 9.f * fl, RGB(1.f, 0.52f, 0.16f, 0.16f), 10);  // glow
+                p.Ellipse(bx, by - 9.f * fl, 4.6f * fl, 11.f * fl, RGB(1.f, 0.55f, 0.14f, 0.9f), 10);   // flame
+                p.Ellipse(bx, by - 6.f * fl, 2.6f * fl, 6.5f * fl, RGB(1.f, 0.93f, 0.6f, 0.95f), 8);    // core
+            }
+        }
+    }
+
     // Chimney smoke from the Keep and the storehouse: stateless puffs, three per chimney.
     void DrawSmoke(gfx::Painter& p) {
         for (int i = 0; i < (int)cells_.size(); ++i) {
@@ -1122,6 +1142,30 @@ private:
                 const float r = 3.5f + 7.f * phase;
                 p.Disc(x, y, r, RGB(0.95f, 0.95f, 0.93f, a));
                 p.Disc(x + r * 0.3f, y + r * 0.3f, r * 0.75f, RGB(0.55f, 0.55f, 0.53f, a * 0.35f));
+            }
+        }
+    }
+
+    // Work dust: the quarry throws pale grit out of its pit and the mill puffs flour off the roof.
+    // Stateless like the chimney smoke, and drawn above the buildings so nothing hides it.
+    void DrawWorkDust(gfx::Painter& p) {
+        for (int i = 0; i < (int)cells_.size(); ++i) {
+            const Cell& c = cells_[i];
+            const bool quarry = (c.sp == QUARRY);
+            const bool mill = (c.sp == MILL);
+            if (!quarry && !mill) continue;
+            const Vec2 f = FootCentre(p, c);
+            const float base = quarry ? f.y - 6.f : f.y - 66.f * c.n * c.mult;
+            const int puffs = quarry ? 6 : 4;
+            for (int k = 0; k < puffs; ++k) {
+                const float phase = std::fmod(t_ * (quarry ? 0.22f : 0.18f) + (float)k / (float)puffs
+                                              + (float)((i * 5) % 7) * 0.07f, 1.f);
+                const float jx = (gfx::Hash01((unsigned)(i * 23 + k * 11)) - 0.5f) * (quarry ? 16.f : 10.f) * (0.3f + phase);
+                const float x = f.x + jx + (mill ? 26.f * phase : 10.f * phase);
+                const float y = base - (quarry ? 26.f : 34.f) * phase;
+                const float a = (quarry ? 0.26f : 0.20f) * (1.f - phase) * std::min(1.f, phase * 4.f);
+                const float r = 2.5f + (quarry ? 5.f : 4.f) * phase;
+                p.Disc(x, y, r, quarry ? RGB(0.80f, 0.76f, 0.66f, a) : RGB(0.98f, 0.96f, 0.90f, a));
             }
         }
     }
