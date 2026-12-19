@@ -1525,3 +1525,12 @@ status plates.
   costs (w132_sel1_1600x720.png, crop z_w132_sel1.png), and the damaged Archer Tower still shows green
   "Repair" with its three costs (w128_keep_1600x720.png).
 Checked at 1600x720 and 1280x720; the save was restored from /tmp/castle.sav.bakM after every shot.
+
+## Dec 20, 3:10am - published, and the APK was run
+Published 6413a95 as asset 907805988 (sha e476b525, 13,455,458 bytes, release-key cert 99e63b9c), downloaded
+back and re-hashed, and the Windows zip on the same release rebuilt from the same commit (8,795,358 bytes).
+This time the APK was actually booted, not just signed: the x86_64 build of 6413a95 installed on the API 24
+emulator, launched to the title screen, PLAY opened the village with its HUD intact, and tapping the Keep
+opened its panel with a live green "Upgrade" and its 100/100/50 cost line (emu_6413a95_a.png,
+emu_6413a95_home.png, emu_6413a95_panel.png). The arm64 APK that is published is the same source, but it
+still has not run on a real phone - no arm64 device here.
