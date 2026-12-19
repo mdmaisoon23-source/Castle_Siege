@@ -3,7 +3,14 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha c438fcb2, asset 906869717, built from 5d0dc88)
+## In the published APK now (sha 55f7a4ef, asset 906950067, built from a1fdb38)
+- Gold can finish a build or upgrade from the building panel ("Finish", one gold per two minutes left); before,
+  that button only said "Already under construction".
+- The same gold speed-up works on a University study: the running line's button reads "Finish 3g" instead of
+  refusing with "One research at a time".
+- And on the front of the Army Camp training queue: "Finish now N gold" under the progress bar.
+
+### Earlier batch (sha c438fcb2, asset 906869717, built from 5d0dc88)
 - Home: the build button is captioned BUILD like the rest of the rail, and RESEARCH no longer runs onto
   its button's bevel.
 - Campaign: a level that holds stars is always replayable, even if the save is missing the clear before it.
@@ -30,11 +37,6 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- Gold can finish a build or upgrade from the building panel ("Finish", one gold per two minutes left); before,
-  that button only said "Already under construction".
-- The same gold speed-up works on a University study: the running line's button reads "Finish 3g" instead of
-  refusing with "One research at a time".
-- And on the front of the Army Camp training queue: "Finish now N gold" under the progress bar.
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new
 "In the published APK now" heading with the new sha, move the pending lines under it, and empty the
