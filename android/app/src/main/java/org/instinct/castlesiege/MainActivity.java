@@ -27,6 +27,16 @@ public class MainActivity extends SDLActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        // SDLActivity re-applies its own system UI flags on resume, so ours has to come after it,
+        // and again once the surface exists - that is what actually sticks.
+        goEdgeToEdge();
+        final View decor = getWindow().getDecorView();
+        decor.postDelayed(new Runnable() { public void run() { goEdgeToEdge(); } }, 400);
+    }
+
+    @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) goEdgeToEdge();   // the bars come back after a swipe; put them away again
