@@ -51,6 +51,25 @@ def logo():
     return im.crop(bbox)
 
 
+def fit_in_circle(art, canvas, radius_fraction, cap=0.98):
+    """Largest scale at which every visible pixel of the art stays inside a circle of
+    radius_fraction * canvas, so no mask can cut any part of the mark. Nothing is cropped."""
+    w, h = art.size
+    a = art.split()[3].load()
+    cx, cy = w / 2.0, h / 2.0
+    far = 0.0
+    for y in range(h):
+        for x in range(w):
+            if a[x, y] > 40:
+                d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+                if d > far:
+                    far = d
+    if far <= 0:
+        return cap
+    k = (radius_fraction * canvas) / far      # art px -> canvas px
+    return min(cap, (w * k) / canvas)
+
+
 def fitted(art, canvas, width_fraction):
     """The whole art, scaled so its larger side is width_fraction of the canvas, centred, never cropped."""
     w, h = art.size
@@ -80,14 +99,18 @@ def foreground(size, width_fraction=0.70):
 
 def main():
     fill = bg_color()
+    art = logo()
+    round_fit = fit_in_circle(art, 100.0, 0.49)      # legacy round: launcher masks it to a circle
+    fg_fit = fit_in_circle(art, 108.0, 33.0 / 108.0)  # adaptive: the 66dp safe circle
+    print("round_fit %.3f fg_fit %.3f" % (round_fit, fg_fit))
     for name, k in DENS:
         d = os.path.join(RES, "mipmap-" + name)
         os.makedirs(d, exist_ok=True)
         legacy = int(round(48 * k))
         fg = int(round(108 * k))
-        square_icon(legacy, fill).save(os.path.join(d, "ic_launcher.png"))
-        square_icon(legacy, fill, 0.72, circle=True).save(os.path.join(d, "ic_launcher_round.png"))
-        foreground(fg).save(os.path.join(d, "ic_launcher_foreground.png"))
+        square_icon(legacy, fill, 0.90).save(os.path.join(d, "ic_launcher.png"))
+        square_icon(legacy, fill, round_fit, circle=True).save(os.path.join(d, "ic_launcher_round.png"))
+        foreground(fg, fg_fit).save(os.path.join(d, "ic_launcher_foreground.png"))
     v = os.path.join(RES, "values")
     os.makedirs(v, exist_ok=True)
     with open(os.path.join(v, "ic_launcher_background.xml"), "w") as f:
