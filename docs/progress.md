@@ -1024,3 +1024,16 @@ effect, its level, its gold cost, its time and a footer saying research runs whi
   does work is drawing the evidence on the canvas - a counter or marker in the HUD shows up in a
   screenshot. Reverted the temporary unconditional print afterwards; the tree is clean and the log
   is back behind `CS_DEBUG_CAV`.
+- 2026-12-19 18:24 The cavalry chase is proved on the emulator, and published. Since neither the
+  harness nor logcat can show it, the evidence was drawn on the canvas for one build: a temporary
+  HUD line `CAV CHASE n  GUARDS m` in DrawHud, plus a counter incremented in the chase path. With an
+  army of cavalry alone attacking The Citadel it read **CAV CHASE 314  GUARDS 45** seconds after the
+  first squad landed, so the rule fires in a real fight and the garrison is what it is chasing
+  (/downloads/p2.png, header cropped at /downloads/p2_h.png). The temporary HUD line and counter are
+  reverted; the tree is clean at 7bb3422 with nothing debug-only left in it.
+  Published the corrected rule: same asset name, sha256
+  1aa192de4590407bd56f15635c522fd8a25a66d3785ff0b1d1488d263ff1845d, 13,389,922 bytes, download-back
+  verified. Still unmeasured: what the chase costs on the campaign curve. Cavalry now trade
+  themselves against the garrison rather than grinding buildings, so levels 8-10 are probably
+  harder than the documented 10 and 28 men lost; that measurement is the next step and it should be
+  done on the emulator by comparing the save's `army` line before and after a fight.
