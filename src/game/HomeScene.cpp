@@ -547,10 +547,6 @@ private:
         float bob = sel ? std::sin(t_ * 6.f) * 2.f : 0.f;
         // soft ground shadow
         p.Ellipse(f.x + 6, f.y + 6, w * 0.45f, w * 0.2f, RGB(0.05f, 0.2f, 0.05f, 0.28f), 14);
-        if (moveMode_ && i != drag_) {     // faint footprint outline on every movable piece
-            Vec2 a = p.S((float)c.gx, (float)c.gy), b = p.S(c.gx + (float)c.n, (float)c.gy), d = p.S(c.gx + (float)c.n, c.gy + (float)c.n), e = p.S((float)c.gx, c.gy + (float)c.n);
-            p.Quad(a, b, d, e, RGB(1.f, 1.f, 1.f, hot ? 0.28f : 0.10f));
-        }
         if (i == drag_) {
             bob = 6.f;                 // the footprint tint is drawn over the sprite, below
         } else if (hot || sel) {   // footprint highlight
@@ -560,6 +556,15 @@ private:
         Color tint = (hot && !sel) ? RGB(1.12f, 1.12f, 1.12f) : RGB(1, 1, 1);
         if (i == drag_) tint = dragOk_ ? RGB(0.85f, 1.15f, 0.85f) : RGB(1.2f, 0.72f, 0.7f);   // valid / invalid at a glance
         DrawFoot(c.sp, f.x, f.y - bob, c.n * kTH * 0.5f, w, c.flip, tint, c.vs);
+        if (moveMode_ && i != drag_) {     // drawn over the sprite so every movable piece reads at a glance
+            Vec2 a = p.S((float)c.gx, (float)c.gy), bb = p.S(c.gx + (float)c.n, (float)c.gy);
+            Vec2 dd = p.S(c.gx + (float)c.n, c.gy + (float)c.n), ee = p.S((float)c.gx, c.gy + (float)c.n);
+            const float fill = hot ? 0.26f : 0.13f, edge = hot ? 0.95f : 0.62f;
+            p.Quad(a, bb, dd, ee, RGB(1.f, 0.97f, 0.82f, fill));
+            const float lw = hot ? 3.f : 2.f;
+            const Color lc = hot ? RGB(1.f, 0.98f, 0.72f, edge) : RGB(1.f, 0.96f, 0.80f, edge);
+            p.Line(a, bb, lw, lc); p.Line(bb, dd, lw, lc); p.Line(dd, ee, lw, lc); p.Line(ee, a, lw, lc);
+        }
         if (i == drag_) {          // the placement tile, over the sprite so it always reads
             Vec2 a = p.S((float)c.gx, (float)c.gy), b = p.S(c.gx + (float)c.n, (float)c.gy), d = p.S(c.gx + (float)c.n, c.gy + (float)c.n), e = p.S((float)c.gx, c.gy + (float)c.n);
             p.Quad(a, b, d, e, dragOk_ ? RGB(0.25f, 1.f, 0.3f, 0.30f) : RGB(1.f, 0.2f, 0.15f, 0.38f));
