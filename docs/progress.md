@@ -1059,13 +1059,26 @@ taking the castle, so level 9 is unwinnable for this army with or without the ch
 not what breaks it, and nothing here justifies a balance change.
 
 Why it is not a like-for-like comparison, and must not be quoted as one: the documented reference
-(level 8 costs 10 men, level 9 costs 23, level 10 wipes, from a **51-unit troop-level-3 army**)
-comes from `CS_SIM_LEVEL`, and this emulator army is 63 units at an unverified troop level. The
+comes from `CS_SIM_LEVEL` with a 51-unit troop-level-3 army (20 infantry / 20 archer / 6 cavalry /
+2 templar / 1 catapult / both heroes), where levels 1-9 all come out 3 stars and level 9 costs
+nothing at all (clock 76s, lost 0) while level 10 costs 7, and this emulator army is 63 units at an unverified troop level. The
 troop bar showed badges 9/8/6 on both runs, and rewriting the save's `built` line to `3 3 3 ...`
 did not change them, so troop level cannot be set from the save as hoped (the level the sim uses
 comes from the barracks/archery levels at load, but the save's `built` line is evidently not the
 one that feeds it on an existing village).
 
-Next step is the honest one: run `CS_SIM_LEVEL` for levels 8-10 with the same 51-unit troop-level-3
-army the earlier numbers used, on a box with the emulator killed, and compare losses with the
-pre-chase figures. No tuning until that comparison exists.
+Re-running the reference in this environment is not possible as things stand, so the chase's cost on
+the curve stays **unmeasured** rather than measured-and-fine. The harness needs a real GL context:
+`SDL_VIDEODRIVER=dummy` stops at "OpenGL support is either not configured in SDL or not available in
+current SDL video driver (dummy)", and the earlier `xvfb-run` attempt produced no `[sim]` line at all
+(Dec 19, earlier entry). The Android build cannot report the sim's line either, because the app's
+stdout/stderr do not reach logcat - only SDL's own lines appear. So there are three routes and all
+three are shut here: emulator (troop level cannot be pinned), dummy driver (no GL), xvfb (no sim line).
+
+What is left that is honest: the rule is proved to work (chase rule, `[cav]` log, and the emulator
+run A above where 18 cavalry cleared all 40 guards), the curve cost is unmeasured, and no balance
+change follows. If it ever needs pricing, the cheapest route is a machine with working GL so
+`CS_SIM_LEVEL=9 CS_SIM_TROOPLVL=3` with the 51-unit army above can be compared against lost=0.
+
+Correction to `docs/gaps.md`: that file said level 8 costs 10 men and level 9 costs 23, which does
+not match the measured table (level 8 costs 2, level 9 costs 0, level 10 costs 7). Fixed there.
