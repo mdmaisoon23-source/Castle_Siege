@@ -145,10 +145,19 @@ private:
         gfx::DrawText(p, 1064, 23, 15, "Gold", RGB(1, 1, 1));
         gfx::DrawText(p, 1064, 40, 22, gfx::FmtInt(gold_), RGB(1.f, 0.92f, 0.6f));
         p.Fill(1010, 78, 246, 44, RGB(0.05f, 0.07f, 0.10f, 0.55f));
-        p.Tri({ 1026, 100 }, { 1034, 82 }, { 1042, 100 }, RGB(0.55f, 0.85f, 1.f));
-        p.Fill(1031, 100, 6, 14, RGB(0.40f, 0.30f, 0.20f));
+        Pennant(p, 1034, 92, 24);
         gfx::DrawText(p, 1064, 84, 15, "Pennants", RGB(1, 1, 1));
         gfx::DrawText(p, 1160, 88, 20, gfx::FmtInt(pennants_), RGB(0.7f, 0.92f, 1.f));
+    }
+
+    // The pennant is one light-blue flag wherever it is shown - the shop header, the hero price, the
+    // campaign header. It used to be a blue diamond for a hero's price and a red triangle on the
+    // campaign screen, so the same currency looked like three different things.
+    static void Pennant(gfx::Painter& p, float cx, float cy, float h) {
+        const float w = h * 0.78f;
+        p.Tri({ cx - w * 0.5f, cy + h * 0.28f }, { cx + w * 0.5f, cy + h * 0.28f }, { cx, cy - h * 0.5f },
+              RGB(0.55f, 0.85f, 1.f));
+        p.Fill(cx - h * 0.055f, cy + h * 0.26f, h * 0.11f, h * 0.52f, RGB(0.40f, 0.30f, 0.20f));
     }
 
     void DrawCost(gfx::Painter& p, float x, float y, int value, Color col) {
@@ -191,7 +200,10 @@ private:
             const int lvl = heroLvl_[i];
             gfx::DrawTextOutlined(p, row.x + 24, row.y + 12, 22, kHeroName[i], RGB(1, 1, 1));
             gfx::DrawText(p, row.x + 170, row.y + 17, 17, "Level " + std::to_string(lvl) + " / " + std::to_string(kHeroMax), RGB(0.9f, 0.95f, 1.f));
-            if (lvl < kHeroMax) DrawCost(p, row.x + 300, row.y + 12, HeroCost(lvl), RGB(0.55f, 0.85f, 1.f));
+            if (lvl < kHeroMax) {
+                Pennant(p, row.x + 310, row.y + 20, 26);
+                gfx::DrawTextOutlined(p, row.x + 328, row.y + 12, 20, gfx::FmtInt(HeroCost(lvl)), RGB(1.f, 0.92f, 0.62f));
+            }
             else gfx::DrawText(p, row.x + 300, row.y + 17, 17, "MAX", RGB(0.7f, 1.f, 0.7f));
             Rect b = HeroBtnRect(i);
             const bool ok = lvl < kHeroMax && pennants_ >= HeroCost(lvl);

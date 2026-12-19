@@ -1284,3 +1284,10 @@ is what happens when two small fixes go in back to back) started two runs at onc
 the later run failed at "Publish to the windows-latest release" - so the release kept the older zip while the
 newer commit looked published. The run for 0e4898f failed exactly that way tonight. The workflow now has a
 concurrency group, so a second run waits instead of racing. A push that triggers a fresh run is what proves it.
+
+## Dec 19, 22:26 - Pennants look the same on every screen
+The same currency was drawn three ways: a light-blue flag in the shop header, a blue diamond next to a hero's
+price, and a red triangle in the campaign header with the count in pink. A player reading "3" beside King had no
+way to see it was the same thing as the 12 pennants at the top of the shop. One pennant glyph now (light-blue
+flag on a pole, the count in the same blue) in the shop header, the hero prices and the campaign header.
+Shots: w33_shop_1600.png, w33_campaign_1600.png, w33_shop_1280.png.

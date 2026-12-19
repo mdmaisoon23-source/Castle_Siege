@@ -107,9 +107,11 @@ private:
         gfx::DrawText(p, 980, 40, 22, gfx::FmtInt(gold_), RGB(1.f, 0.92f, 0.6f));
 
         p.Fill(1100, 18, 160, 52, RGB(0.05f, 0.07f, 0.10f, 0.55f));
-        p.Tri({ 1128, 56 }, { 1148, 56 }, { 1138, 28 }, RGB(0.85f, 0.25f, 0.3f));
+        // Same light-blue pennant as the shop, so the two screens' currency reads as one thing.
+        p.Tri({ 1128, 54 }, { 1148, 54 }, { 1138, 26 }, RGB(0.55f, 0.85f, 1.f));
+        p.Fill(1136, 54, 4, 14, RGB(0.40f, 0.30f, 0.20f));
         gfx::DrawText(p, 1158, 23, 15, "Pennants", RGB(1, 1, 1));
-        gfx::DrawText(p, 1158, 40, 22, gfx::FmtInt(pennants_), RGB(1.f, 0.7f, 0.7f));
+        gfx::DrawText(p, 1158, 40, 22, gfx::FmtInt(pennants_), RGB(0.7f, 0.92f, 1.f));   // the shop draws the same count in the same blue
     }
 
     void DrawList(gfx::Painter& p) {
