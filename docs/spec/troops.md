@@ -131,3 +131,31 @@ Army Camp Space 2, **Units per Squad 1**, Preferred Target **Gates**, Range none
 
 The wiki table has no health cell for levels 4 and 7; the game takes the level below for those. The clone has no Siege Workshop either - the Barracks stands in for the
 Catapult today, so a ram would need its own training building or the same stand-in.
+
+## What the wiki actually says about heroes (read Dec 19)
+
+Sources: `age-of-empires-castle-siege.fandom.com/wiki/Heroes`, `/wiki/Richard_the_Lionheart`,
+`/wiki/Saladin` (read through `?action=raw`).
+
+The real game's heroes are civilization-specific units, not the clone's King and Sultan:
+
+- Six civilizations, three heroes each (Britons: Richard the Lionheart, Henry V, Edward the Black
+  Prince; Saracens: Tariq ibn Ziyad, Maslama ibn Abd al-Malik, Saladin; and so on). They come from
+  the **Hall of Heroes** and are recruited and levelled with that civilization's **pennants** - never
+  trained for food, which is exactly the opposite of the clone's two trainable heroes.
+- The **second hero slot** unlocks at **Keep Age 6 through University level 4**.
+- Heroes **cannot be used in defense**.
+- After being deployed in a fight a hero must **recover**, and the recovery grows with level:
+  Richard the Lionheart 20m / 1h 30m / 4h 30m / 6h at levels 1-4; Saladin 6h at level 1.
+- The ability column is a **charge count per battle**, not a cooldown: x1 at level 1 up to x4 at
+  level 4. Richard's Inspire buffs damage and speed of nearby infantry; Saladin's Launch hits a
+  target at 6.5 tiles for heavy damage.
+- Sample level 1 stats: Richard 5,000 HP / 240 attack, melee, squad 7, prefers towers and siege;
+  Saladin 12,000 HP / 3,600 attack, trebuchet, range 6.5, prefers walls.
+
+What the clone does instead, deliberately: King and Sultan are ordinary trainable troops at
+ESTIMATE numbers (King 1,100 HP / 46 attack, Sultan 650 HP / 60 attack), the ability is a 45 second
+cooldown rather than a charge count, and there is no recovery timer and no Age 6 / University 4 gate
+on the second slot. Aligning any of those changes how strong a player is in battle, and the campaign
+curve was tuned with the current behaviour, so they are open design decisions rather than numbers to
+copy across.
