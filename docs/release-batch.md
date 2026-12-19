@@ -10,10 +10,8 @@ Publish when the batch is worth installing, not after each fix.
 - Pennants are drawn the same way everywhere (shop header, hero price, campaign header); before, the
   same currency was a blue diamond, a red triangle and a light-blue flag on three screens.
 - Battle: the deploy hint sits clear of the troop bar (it overlapped a selected card at 16:9).
-- Gold can finish a build or upgrade from the building panel ("Finish", one gold per two minutes left); before,
-  that button only said "Already under construction".
-- The same gold speed-up works on a University study: the running line's button reads "Finish 3g" instead of
-  refusing with "One research at a time".
+- Upgrade and University: the list sits in a centred column instead of hugging the left edge with a third of
+  the screen left empty; the University panel is no longer a mostly empty box.
 
 ### Earlier batch (sha 31b08319, asset 906748596, built from ccadca1)
 - Locked-hero padlock reads as a padlock (dark disc, shackle, keyhole).
@@ -32,6 +30,10 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
+- Gold can finish a build or upgrade from the building panel ("Finish", one gold per two minutes left); before,
+  that button only said "Already under construction".
+- The same gold speed-up works on a University study: the running line's button reads "Finish 3g" instead of
+  refusing with "One research at a time".
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new
 "In the published APK now" heading with the new sha, move the pending lines under it, and empty the
