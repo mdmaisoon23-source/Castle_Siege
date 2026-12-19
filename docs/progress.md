@@ -1404,3 +1404,4 @@ w62_research_1600x720.png, crops z_resfoot_1280.png, z_resfoot_1600.png.
 ## 2026-12-20 00:10 IST - log badge shows the hero portrait; army queue panel gets a footer
 - Battle log: the opponent marker is now the raider's own hero portrait in a small metal frame (drawn from ui/heroes_packed.png using the entry's hero index), replacing the flat green tile. A filled rectangle of any colour read as a missing texture; a face does not. Checked at 1:1 at 1280x720 and at 1600x720.
 - Army Camp: the training panel's "Army space used / capacity" bar is drawn as a footer in the busy state too (it was idle-only), so a running queue no longer leaves the lower half of the panel blank. The bar turns red when the army is over capacity, matching the OVER bar at the top of the screen.
+- Published batch: asset 907215416, sha 3f5e48cc (13,439,074 bytes), built from 7acdca4, release cert verified, download-back sha256 matches.
