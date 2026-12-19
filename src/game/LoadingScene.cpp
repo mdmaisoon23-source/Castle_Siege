@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <ctime>
 #include "../engine/Engine.h"
 #include "../engine/Gfx.h"
 
@@ -49,6 +50,23 @@ public:
         }
 
         gfx::DrawTextCentered(p, kCanvasW / 2, 512, 40, "Loading...", gfx::RGB(1, 1, 1));
+
+        // One control hint, rotated per launch. The screen is up for three seconds on every start, which is
+        // the only place a player who skipped the docs will read how the battle controls work.
+        {
+            static const char* kTips[] = {
+                "Tap a wall or building to send your next squad at it.",
+                "Tap a hero's slot when it says SKILL! to fire that hero's ability.",
+                "Move mode lets you drag any building to a free spot in the courtyard.",
+                "Gold from battles buys resource crates in the Shop.",
+                "A first clear of a campaign castle pays 3 pennants for the Hall of Heroes.",
+            };
+            const int n = (int)(sizeof(kTips) / sizeof(kTips[0]));
+            // Chosen once per launch (the clock, so it changes run to run), never per frame - a tip that
+            // re-rolled every frame would strobe.
+            static const char* const tip = kTips[(std::size_t)std::time(nullptr) % (std::size_t)n];
+            gfx::DrawTextCentered(p, kCanvasW / 2, 588, 22, tip, gfx::RGB(0.92f, 0.82f, 0.55f, 0.9f));
+        }
     }
 
 private:

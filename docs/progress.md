@@ -1187,3 +1187,15 @@ hold the new line with room above the buttons.
 
 Verified with the camera on both branches: a 3-star win (No troops lost) and a 4-troop defeat at castle 9
 (`Lost: Infantry x3, Archer x1`). Shots: sc8_result.png, sc8_defeat.png.
+
+## Dec 19, 20:52 - The loading screen teaches one control per launch
+The loading screen was black with spinning swords and "Loading..." - three seconds on every start doing nothing.
+It now carries one control hint under the text, picked from five by the clock so it changes run to run and holds
+still for the whole run (a per-frame re-roll strobed, which is how the first version was written and caught).
+
+The five are all true of this build: tap a wall or building to send the next squad; tap a hero slot when it says
+SKILL!; move mode drags buildings; gold from battles buys crates in the Shop; a first campaign clear pays 3
+pennants. Nothing else on the screen changed.
+
+`CS_SHOT_SCENE=loading` was added to the harness for this, so the loading screen can be photographed too.
+Verified with the camera: same tip at frames 12 and 24 of one run, a different tip on the next run.

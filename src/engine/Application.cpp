@@ -119,7 +119,7 @@ bool Application::Init(void* wnd, uint32_t w, uint32_t h, const std::string& roo
             { "campaign", CreateCampaignScene }, { "upgrade", CreateUpgradeScene },
             { "hero", CreateHeroSelectScene }, { "log", CreateBattleLogScene },
             { "settings", CreateSettingsScene }, { "goals", CreateObjectivesScene },
-            { "battle", CreateVillageScene },
+            { "battle", CreateVillageScene }, { "loading", CreateLoadingScene },
         };
         if (!std::strcmp(sc, "battle")) {
             // A battle castle is chosen by Game().campaignLevel, which LoadingScene normally sets from
