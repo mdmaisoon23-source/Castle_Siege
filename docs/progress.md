@@ -1584,3 +1584,8 @@ battle a tap on the field deploys the selected squad - Infantry went 9 -> 0 and 
 wall, then Cavalry went 12 -> 6 for its squad of six, the loot counters dropped and the hint changed to "Tap a
 wall or building to send your next squad at it" (emu_j_battle.png -> emu_l_deploy2.png). Troop slots take the
 tap that selects them. So the whole touch path in battle works; nothing to fix here.
+
+Also checked on the emulator: pressing HOME and reopening the app comes back to the home village fully drawn,
+not to the title screen and not to a black frame (emu_m_before_home.png -> emu_o_resumed.png). Flipping the
+phone 180 degrees could not be tested here - this headless emulator keeps its display at 1280x720 for every
+user_rotation value and for `adb emu rotate`, so the surface never actually re-orients. Still open.
