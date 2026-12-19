@@ -208,14 +208,22 @@ private:
         p.Disc(ix, iy, infoHover_ == i ? 14.f : 12.f, RGB(0.10f, 0.10f, 0.14f));
         p.Disc(ix, iy, 10.f, RGB(0.86f, 0.86f, 0.9f));
         gfx::DrawText(p, ix - 2, iy - 7, 14, "i", RGB(0.1f, 0.1f, 0.15f));
-        if (!unlocked) {       // padlock
-            float lx = cx, ly = cy + 6;
-            p.Fill(lx - 11, ly - 2, 22, 17, RGB(0.20f, 0.18f, 0.16f));
-            p.Fill(lx - 9, ly, 18, 13, RGB(0.85f, 0.70f, 0.28f));
-            for (int a = 0; a < 12; ++a) {
-                float a0 = gfx::kPi * (1.f + a / 12.f), a1 = gfx::kPi * (1.f + (a + 1) / 12.f);
-                p.Line({ lx + 7 * std::cos(a0), ly - 2 + 8 * std::sin(a0) }, { lx + 7 * std::cos(a1), ly - 2 + 8 * std::sin(a1) }, 3.f, RGB(0.20f, 0.18f, 0.16f));
+        if (!unlocked) {       // padlock on a dark disc, so it reads at cell size over the portrait
+            const float lx = cx, ly = cy + 8;
+            p.Disc(lx, ly - 4, 23.f, RGB(0.05f, 0.05f, 0.07f, 0.5f));
+            for (int a = 0; a < 14; ++a) {          // shackle, dark outline then the metal
+                const float a0 = gfx::kPi * (1.f + a / 14.f), a1 = gfx::kPi * (1.f + (a + 1) / 14.f);
+                const Vec2 q0{ lx + 9 * std::cos(a0), ly - 7 + 10 * std::sin(a0) };
+                const Vec2 q1{ lx + 9 * std::cos(a1), ly - 7 + 10 * std::sin(a1) };
+                p.Line(q0, q1, 5.2f, RGB(0.10f, 0.09f, 0.08f));
+                p.Line(q0, q1, 2.6f, RGB(0.94f, 0.86f, 0.62f));
             }
+            p.Fill(lx - 13, ly - 7, 26, 21, RGB(0.10f, 0.09f, 0.08f));
+            p.Fill(lx - 11, ly - 5, 22, 17, RGB(0.93f, 0.76f, 0.28f));
+            p.Fill(lx - 11, ly - 5, 22, 5, RGB(1.f, 0.90f, 0.56f));
+            p.Fill(lx - 11, ly + 8, 22, 4, RGB(0.72f, 0.56f, 0.18f));
+            p.Disc(lx, ly + 2, 3.4f, RGB(0.20f, 0.14f, 0.05f));
+            p.Fill(lx - 1.3f, ly + 2, 2.6f, 6, RGB(0.20f, 0.14f, 0.05f));
         }
         if (sel) {             // check badge
             p.Disc(x + w - 6, y + 4, 15, RGB(0.08f, 0.3f, 0.08f));

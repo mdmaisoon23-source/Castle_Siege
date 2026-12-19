@@ -1135,3 +1135,23 @@ All six were re-taken with the fix (`sc2_army`, `sc2_shop`, `sc2_research`, `sc2
 `sc2_upgrade`, `sc_goals2`) and are clean - no clipped text, no overlapping labels, costs and rewards
 lined up, no missing numbers. Any future screenshot from this harness is trustworthy now; one taken
 without `FlushBatch` is not.
+
+## Dec 19, 20:00 - The locked-hero padlock reads as a padlock
+
+Sweeping the remaining screens with `CS_SHOT` (BUILD, HERO SELECT, BATTLE LOG, SETTINGS, and a level-9
+battle castle) turned up one thing worth changing. In HERO SELECT the locked cells drew their padlock
+as an 18x13 gold rectangle with a 3px dark arc above it, sitting on the portrait's face: at cell size
+it read as a plain gold square, which is what it looked like in the first screenshot of that screen.
+
+Redrawn as a badge: a soft dark disc for contrast, a shackle drawn twice (a 5px dark stroke with a
+2.6px metal stroke on top, so it keeps an outline at any size), a body with a top highlight and a
+bottom shade, and a keyhole. Checked at cell size and at 3x zoom in `sc4_hero.png` - it now reads as a
+lock at the 100px cell the screen uses, and it no longer looks like a missing icon.
+
+Everything else on those four screens was clean: BUILD's right-hand panel already skips zero costs and
+shows only what the selected building actually needs, the battle HUD and troop bar are aligned, the
+log and settings screens have no clipped or overlapping text.
+
+Still open from the art list, unchanged: painted Crossbowman and Battering Ram portraits (the hue
+recolour ships), a painted troop sheet, and building animation frames - all three need hand-painted or
+licensed art, which is why they are documented rather than attempted again.
