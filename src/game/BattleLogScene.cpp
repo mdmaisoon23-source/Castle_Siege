@@ -31,17 +31,9 @@ struct Entry {
     int troops[6] = {}; int loot[4] = {}; float fill[4] = {}; std::string ago;
 };
 
-// Defense records need other players attacking you (online), so these three are sample data for now.
-static std::vector<Entry> SampleDefense() {
-    auto mk = [](bool good, const char* t, const char* who, int tr, int pc, int st, int dl, std::initializer_list<int> tp, std::initializer_list<int> lo, std::initializer_list<float> fl, const char* ago) {
-        Entry e; e.defense = true; e.good = good; e.title = t; e.who = who; e.trophies = tr; e.percent = pc; e.stars = st; e.delta = dl; e.ago = ago;
-        int i = 0; for (int v : tp) e.troops[i++] = v; i = 0; for (int v : lo) e.loot[i++] = v; i = 0; for (float v : fl) e.fill[i++] = v; return e; };
-    return {
-        mk(false, "Your defense lost!", "DiFF7Skyns",     3405, 100, 3, -65, { 3, 2, 2, 2, 7, 4 }, { 50001, 50001, 19247, 207 }, { 1.f, 1.f, 1.f, 1.f }, "15m33s ago"),
-        mk(false, "Your defense lost!", "VagueCrib69147", 1623,  40, 1, -30, { 2, 2, 9, 5, 2, 3 }, { 29334, 29349, 8438, 117 }, { 0.6f, 0.45f, 0.35f, 0.5f }, "15h20m ago"),
-        mk(true,  "Your defense held!", "ShadowKnight_88", 2210, 22, 0, +14, { 4, 1, 3, 0, 5, 2 }, { 6200, 4100, 900, 12 }, { 0.12f, 0.08f, 0.05f, 0.04f }, "1d 3h ago"),
-    };
-}
+// No invented history: the Defense Log shows only raids that really happened to this castle.
+// (Earlier builds fell back to three sample rows here, which told a brand-new player that
+// strangers had already looted 50k food - wrong, and confusing on the first day.)
 
 static std::string Ago(long long when) {
     long long d = std::max(0LL, (long long)std::time(nullptr) - when);
@@ -110,8 +102,9 @@ public:
 
         // records
         std::vector<Entry> rows = Rows();
-        if (rows.empty()) gfx::DrawTextCentered(p, 640, 360, 28, tab_ == 1 ? "No attacks yet - go fight!" : "No battles yet", RGB(1, 1, 1));
+        if (rows.empty()) gfx::DrawTextCentered(p, 640, 360, 28, tab_ == 1 ? "No battles yet - go fight!" : "No raids yet - nobody has attacked your castle", RGB(1, 1, 1));
         for (int r = 0; r < (int)rows.size(); ++r) DrawEntry(p, rows[r], RowY(r), r);
+        if (MaxScroll() > 0.f) gfx::DrawTextCentered(p, 640, kCanvasH - 22, 19, "drag the list to scroll", RGB(1, 1, 1, 0.6f));
 
         // header strip + stone tabs (drawn on top so the list scrolls under them)
         p.Fill(150, 0, 980, 172, RGB(0.08f, 0.10f, 0.18f));
@@ -166,9 +159,7 @@ private:
 
     std::vector<Entry> Rows() const {
         if (tab_ == 0) {
-            std::vector<Entry> v = RaidRows();
-            if (!v.empty()) return v;
-            return SampleDefense();   // nothing has hit this castle yet: show the sample log
+            return RaidRows();        // only real raids - no invented history for a new player
         }
         std::vector<Entry> v;
         const auto& h = BattleHistory();

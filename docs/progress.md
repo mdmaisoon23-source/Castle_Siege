@@ -908,3 +908,9 @@ gold column and "You get" over the resources, settle it without touching the row
 Checked on screen at 1280x720: the labels sit above the panel, clear of the title and of every row.
 The University screen was checked in the same pass and needs nothing - each line already carries its
 effect, its level, its gold cost, its time and a footer saying research runs while you play.
+
+## 2026-12-19 12:30 IST - Battle Log audit: no invented raid history
+- Audited the Battle Log (both tabs) on a real save and on a wiped save.
+- Found: with no real raids the Defense Log fell back to three fabricated entries ("Your defense lost!", 50,001 food taken, 15m ago). A brand-new player was being told strangers had already looted the castle. Removed the sample set; the tab now shows "No raids yet - nobody has attacked your castle".
+- Added a "drag the list to scroll" hint when more rows exist than fit (the list was already drag-scrollable, but nothing said so and the third row was silently clipped).
+- Verified on screen: fresh save shows the empty state (/downloads/lgG.png); Attack Log empty state on the same save.
