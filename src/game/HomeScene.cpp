@@ -75,6 +75,13 @@ public:
         if (const char* pn = std::getenv("CS_PAN")) { float x = 0, y = 0; if (std::sscanf(pn, "%f,%f", &x, &y) == 2) { camX_ = x; camY_ = y; ClampCamera(); } }
         if (const char* sl = std::getenv("CS_TEST_SELECT")) { int i = std::atoi(sl); if (i >= 0 && i < (int)cells_.size()) sel_ = i; }   // dev: open a building panel
         if (std::getenv("CS_TEST_MOVE")) { moveMode_ = true; Toast("Move mode: drag buildings and walls. Tap a wall to turn it."); }   // dev: show the move overlay
+        if (std::getenv("CS_TEST_DAMAGE")) {   // dev: wreck one building so the repair panel can be photographed
+            for (int i = 0; i < (int)cells_.size(); ++i)
+                if (cells_[i].c != 'W' && cells_[i].c != 'G' && cells_[i].type >= 0) {
+                    cells_[i].damaged = true; sel_ = i; damagedCount_ = 1;
+                    break;
+                }
+        }
         if (const char* rd = std::getenv("CS_TEST_RAID")) {   // dev: show the raid report card without touching the save
             const bool held = std::string(rd) == "held";
             raid_ = cs::RaidResult{};

@@ -1429,3 +1429,15 @@ w62_research_1600x720.png, crops z_resfoot_1280.png, z_resfoot_1600.png.
 - Published batch: asset 907418687, sha e877b2b0 (13,443,170 bytes), built from 581335c, release cert
   99e63b9c verified, download-back sha256 matches. The Windows zip on the same release is rebuilt by GitHub
   Actions on every push (run for 581335c succeeded), so the Windows download carries the same fixes.
+
+## 2026-12-20 01:30 IST - the running study gets a progress bar; two states photographed for the first time
+- University: the line being studied now carries a thin progress bar along the bottom of its row. Before, the
+  only sign was its button reading "Finish Ng", so a player had to read every row to find the running study.
+  Same treatment as a building under construction and the Army Camp's training queue. Verified at 1600x720
+  with a study just started (w94_research_bar_1600x720.png).
+- Photographed for the first time, both clean: the wrecked-building info panel ("Guard House / Level 4 /
+  Repair 120 food 80 wood 40 stone", w90_damaged_1280x720.png and w90_damaged_1600x720.png), and the
+  University with gold to spend, which also confirms the enabled green buttons against the greyed ones
+  (w92_research_running_1600x720.png, w93_research_running_1600x720.png).
+- Dev hook added: CS_TEST_DAMAGE=1 wrecks one building and opens its panel, so the repair state can be
+  photographed without waiting for a raid. Screenshots only; the save is restored after the shot.

@@ -208,6 +208,13 @@ private:
             p.Bevel(b.x, b.y, b.w, b.h, !ok ? RGB(0.40f, 0.40f, 0.42f) : hot ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.20f, 0.62f, 0.22f));
             std::string lbl = maxed ? "MAX" : studying ? ("Finish " + std::to_string(FinishGold(i)) + "g") : "RESEARCH";
             gfx::DrawTextCentered(p, b.x + b.w / 2, b.y + 6, 18, lbl, ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
+            if (studying) {
+                // The running study used to be told apart only by its button reading "Finish Ng", so a
+                // player had to read every row to find it. Same progress bar as a build or a training queue.
+                const float frac = total_ > 0.f ? std::clamp(1.f - remaining_ / total_, 0.f, 1.f) : 0.f;
+                p.Fill(row.x + 2, row.y + row.h - 7, row.w - 4, 5, RGB(0.06f, 0.08f, 0.10f, 0.75f));
+                p.Fill(row.x + 2, row.y + row.h - 7, (row.w - 4) * frac, 5, RGB(0.45f, 0.85f, 0.40f));
+            }
         }
         const float footY = 150.f + listH - 30.f;
         p.Fill(224, footY, 832, 24, RGB(0.05f, 0.07f, 0.10f, 0.35f));
