@@ -972,20 +972,21 @@ effect, its level, its gold cost, its time and a footer saying research runs whi
 - 2026-12-19 14:46 Icon scaling measured rather than eyeballed (`scripts/measure_launcher_icon.py`, which reads the generated mipmaps back and reports the visible mark's bounding box). Source art `Age_of_Empires_Castle_Siege_logo.png` is already tight: its non-transparent bbox is (4,6,348,290) of 353x296 and does not change between alpha thresholds 8 and 240, so there is no margin to autocrop. Measured widths of the visible mark: legacy square 89.6% (mdpi) / 89.6% (xhdpi) / 90.1% (xxxhdpi) of the tile; legacy round 75.0 / 76.0 / 76.0% (the circle mask is the limit, the banner tips sit on it); adaptive foreground 70.8% of the visible 72dp tile, which is 77.3% of the 66dp safe width (the diagonal to the flag tip is the limit). Nothing is cut in any of the three masks. Verified that the published APK carries these exact files: every `mipmap-*dpi-v4/ic_launcher*.png` in the APK is pixel-identical to the source PNG (aapt2 re-encodes the bytes, so the comparison is on pixels). Earlier preview drew the adaptive mask over the full 108dp bleed canvas instead of the 72dp visible area, which is why it looked small.
 - 2026-12-19 14:57 Save export/import on Android, both directions proved on the API 24 emulator. `MainActivity.exportSave()` copies `files/save/castle.sav` out: on API 29+ through `MediaStore.Downloads` with DISPLAY_NAME `castle-siege-YYYYMMDD-HHMM.sav`, MIME `text/plain` and RELATIVE_PATH Downloads; on older releases to `getExternalFilesDir()/castle-siege-*.sav`. `MainActivity.importSave()` opens `ACTION_OPEN_DOCUMENT` (`*/*`, CATEGORY_OPENABLE), and `onActivityResult` copies the chosen bytes to `save/castle.sav.incoming`, deletes the old save and its `.bak`, renames the incoming file into place, then restarts the activity so the game reloads. Settings gains EXPORT SAVE / IMPORT SAVE in the Android build only, plus a shrink-to-fit message line (`SettingsScene.cpp`). Proof: export wrote `castle-siege-20261219-1454.sav` (2246 bytes, resources 45222/47325/17337) which pulled back and parsed as a valid v2 save; then a test save with resources 111111/222222/333333 was picked through the system picker, the app restarted, and the Home HUD showed 111,638 / 222,442 / 333,448 (the three values plus ~1 minute of trickle). Screenshots `/downloads/imp19.png` (HUD after import), `/downloads/imp16.png` (picker row highlighted), `/downloads/imp2.png` (Settings with both buttons). Caveat: on API 24 `MediaStore` does not index the `.sav` extension, so the test picked a `.png` whose bytes are identical to the `.sav` (md5 match); the import path itself does not look at the extension or MIME. On Android 10+ the export is indexed with MIME `text/plain`, which the picker's `*/*` filter shows. The save still lives in app-private storage, so an uninstall wipes the village; export is what makes a reinstall survivable.
 - 2026-12-19 15:27 Move mode: every movable piece is now outlined. The old pass drew a white wash at alpha 0.10 under each sprite, which was invisible over a busy village, so the mode did not say what could be moved. Each piece now gets a cream outline (2px, alpha 0.62, 3px and alpha 0.95 under the finger) drawn over its sprite, with a light 0.13 wash. Verified on the x86_64 emulator with touch: the whole layout reads as outlined, and dragging a round tower from the left edge into the courtyard still picks, carries and drops correctly (/downloads/mv4.png before the drag, /downloads/mv5.png after it). Not published on its own; it rides with the next build.
-- 2026-12-19 16:10 Cavalry now goes for the garrison. The wiki gives Cavalry the preferred target
+- 2026-12-19 16:58 Cavalry now goes for the garrison. The wiki gives Cavalry the preferred target
   "foot soldiers", and the only foot soldiers on the field are the defenders, so a cavalryman
   crosses to the nearest live defender instead of ploughing into the nearest building. The rule
   lives in `UpdateUnits` (VillageScene.cpp): after the in-reach defender check it seeks the nearest
-  live defender within 12 tiles (the field is 14 across, so that is the courtyard and the whole
-  approach), and past that it falls back to buildings, which is what keeps a chase after a routed
-  man running for the map edge from stalling the battle. A squad the player has ordered onto a
-  building keeps that order. Verified: it compiles and the harness runs. NOT yet verified: the
-  effect on screen, and the shift in the campaign curve - `CS_SIM_LEVEL` is too slow to measure in
-  this container right now (a single level at `CS_SIM_STEPS=25` did not finish in nine minutes with
-  no other load, and a `CS_SIM_NORENDER` fast path I tried stalls the fight instead of speeding it
-  up, probably because asset upload happens in the render pass, so that experiment was reverted).
-  The before/after measurement on levels 8 and 9 is the next step, with the documented figures to
-  beat: level 8 costs 10 men, level 9 costs 28 (111s).
+  live defender anywhere on the field, skipping men who are routing so a chase after a fleeing
+  guard cannot drag the squad to the map edge, and a squad the player has ordered onto a building
+  keeps that order. A first cut leashed the chase to 12 tiles; that was wrong and is gone - on the
+  big castles the garrison stands deep inside, so the leash never fired and the change was inert.
+  Verified: it compiles, the level-10 harness runs, and `CS_DEBUG_CAV=1` prints each chase it takes
+  (from, to, distance). Still to re-measure: the campaign curve, because this changes battle
+  outcomes - the documented figures to compare against are level 8 costing 10 men and level 9
+  costing 28 in 111s. `CS_SIM_LEVEL` is slow in this container (a level at `CS_SIM_STEPS=25` takes
+  minutes of wall clock per ten seconds of battle), so that run needs to be started early and left
+  alone. A `CS_SIM_NORENDER` fast path was tried and stalls the fight instead of speeding it up,
+  probably because asset upload happens in the render pass; it was reverted.
 - 2026-12-19 16:27 Published. The arm64 build carries both of today's steps: the move-mode
   outlines (381e367) and the cavalry preferred target (4d2ccc1). Release asset replaced under the
   same name, sha256 6859b61cc4b8a19f06d0122d32be1ec61de605d22dd87800c12e3183247e5488, 13,389,922

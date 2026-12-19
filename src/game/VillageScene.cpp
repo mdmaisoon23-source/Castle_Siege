@@ -205,10 +205,6 @@ private:
     // Order is also the save order, so new types are appended: old saves keep their meaning.
     enum UT { kSword, kArcher, kKnight, kGiant, kCata, kKing, kMage, kCross, kRam, kUT };
     static const int kCav = kKnight;            // the stat table's "Cavalry" sits at kKnight
-    // How far a cavalryman will leave its line to reach a defender. The field is 14 tiles across,
-    // so 12 covers the courtyard and the whole approach while still letting a chase over a routed
-    // man running for the map edge give up and get back to the buildings.
-    static constexpr float kCavSeek = 12.f;
     struct UStat { const char* name; float hp, dmg, range, speed, cd; int count; bool hero, prefDef; };
     static const UStat& St(int t) {
         // HP/per-hit damage from docs/spec/troops.md level 1 (King/Sultan stay ESTIMATE heroes).
@@ -1179,7 +1175,7 @@ private:
     int NearestDefender(float x, float y, float maxD) const {
         int best = -1; float bd = maxD;
         for (int i = 0; i < (int)defs_.size(); ++i) {
-            const Def& d = defs_[i]; if (!d.alive) continue;
+            const Def& d = defs_[i]; if (!d.alive || d.routing) continue;
             const float dd = Dist(x, y, d.x, d.y);
             if (dd < bd) { bd = dd; best = i; }
         }
@@ -1244,15 +1240,20 @@ private:
 
             // Cavalry's wiki preference is foot soldiers, and the garrison are the foot soldiers
             // here. So a cavalryman crosses the field to the nearest live defender instead of
-            // ploughing into the nearest building. Two limits keep it from stalling the battle: it
-            // only chases a man within kCavSeek tiles, and a squad the player has ordered somewhere
-            // keeps that order.
+            // ploughing into the nearest building, anywhere on the field - a 12-tile leash was
+            // tried first and never fired on the big castles, where the garrison stands deep inside.
+            // Men who are routing are skipped, so a chase after a fleeing guard cannot drag the
+            // squad to the map edge, and a squad the player has ordered somewhere keeps that order.
             if (u.type == kCav && !u.ordered) {
-                const int ci = NearestDefender(u.x, u.y, kCavSeek);
+                const int ci = NearestDefender(u.x, u.y, 1e9f);
                 if (ci >= 0) {
                     const float dx = defs_[ci].x - u.x, dy = defs_[ci].y - u.y;
                     const float dd = std::sqrt(dx * dx + dy * dy);
                     u.flip = ((defs_[ci].x - defs_[ci].y) - (u.x - u.y)) < 0;
+                    if (std::getenv("CS_DEBUG_CAV")) {           // dev harness: watch the chase
+                        static int n = 0;
+                        if (n < 40) { ++n; fprintf(stderr, "[cav] seek from %.1f,%.1f to man at %.1f,%.1f d=%.1f\n", u.x, u.y, defs_[ci].x, defs_[ci].y, dd); }
+                    }
                     if (dd > 0.0001f) {
                         u.x += dx / dd * spd * dt; u.y += dy / dd * spd * dt;
                         u.phase += dt * 9.f * spd / 1.7f;
