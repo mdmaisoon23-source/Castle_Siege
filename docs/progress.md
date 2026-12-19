@@ -849,3 +849,15 @@ Verified three ways: a wiped save directory now opens on a clean castle with 500
 down and no raider; the same save with `peace 0` edited in still gets raided, so the mechanic itself
 is untouched; and the working save loads and settles its objectives exactly as before (gold 319 to
 368, no new raid on top).
+## Dec 19 - the Army Camp says something when the queue is empty
+
+The training panel is a third of the screen and, with nothing queued, it held one grey word: "Idle". A
+new player's first look at the Army Camp is exactly that state, so the panel now uses the space: the
+idle line, "Tap TRAIN to queue troops", "They train one at a time", the army space as a number and a
+bar against the camp's 50, and a line saying the army is what fights in the campaign. Everything is
+inside the panel's own width (the first attempt at the closing line ran off both edges at 17px and was
+shortened).
+
+Checked on screen at 1280x720 with an empty queue and with a queue running: the idle block reads
+cleanly with margins on all four sides, and a queued fight still shows the portrait, name, timer, bar
+and NEXT list as before.

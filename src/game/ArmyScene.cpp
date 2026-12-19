@@ -245,7 +245,22 @@ private:
         gfx::DrawTextCentered(p, 1070, 170, 28, "TRAINING", RGB(1, 1, 1));
         p.Fill(908, 206, 324, 2, RGB(0.1f, 0.1f, 0.12f, 0.5f));
         if (training_.empty()) {
-            gfx::DrawTextCentered(p, 1070, 330, 30, "Idle", RGB(0.85f, 0.87f, 0.9f));
+            // An idle queue used to be one grey word in a half-screen box. It is the first thing a new
+            // player sees here, so it now explains the screen and shows the army space they have left.
+            gfx::DrawTextCentered(p, 1070, 232, 26, "Idle", RGB(0.85f, 0.87f, 0.9f));
+            gfx::DrawTextCentered(p, 1070, 274, 18, "Tap TRAIN to queue troops.", RGB(0.96f, 0.97f, 1.f));
+            gfx::DrawTextCentered(p, 1070, 302, 17, "They train one at a time.", RGB(0.78f, 0.82f, 0.86f));
+            p.Fill(908, 340, 324, 2, RGB(0.1f, 0.1f, 0.12f, 0.5f));
+            const int used = UsedHousing();
+            gfx::DrawTextOutlined(p, 908, 360, 17, "Army space", RGB(0.9f, 0.9f, 0.95f));
+            const std::string cap = std::to_string(used) + " / " + std::to_string(kCampCapacity);
+            gfx::DrawTextOutlined(p, 1196 - p.TextWidth(cap, 17), 360, 17, cap, RGB(1.f, 0.95f, 0.7f));
+            p.Fill(906, 386, 328, 24, RGB(0.08f, 0.09f, 0.11f));
+            p.Fill(908, 388, 324, 20, RGB(0.22f, 0.24f, 0.28f));
+            const float f = std::clamp(used / (float)kCampCapacity, 0.f, 1.f);
+            if (f > 0.f) p.VGrad(908, 388, 324 * f, 20, RGB(0.40f, 0.82f, 0.32f), RGB(0.16f, 0.55f, 0.18f));
+            gfx::DrawTextCentered(p, 1070, 452, 17, "Your army fights in the campaign.", RGB(0.78f, 0.82f, 0.86f));
+            gfx::DrawTextCentered(p, 1070, 476, 17, "Train up before a battle.", RGB(0.78f, 0.82f, 0.86f));
             return;
         }
         const SavedTraining& a = training_.front();
