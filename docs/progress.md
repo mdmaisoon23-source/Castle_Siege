@@ -1388,3 +1388,8 @@ buttons match. Shots: w60_settings_1280.png and w60_settings_1600.png, crops z_s
 the list panel ends at 650 - so the strip hung under the panel with the grass showing between the two. It is
 inside the panel now (y=619, 24px), just under the tenth row. Same defect as the Shop's stock strip, fixed the
 same way. Shots: w61_campaign_1280x720.png, w61_campaign_1600x720.png, crops z_campfoot_1280.png, z_campfoot_1600.png.
+
+## Dec 19, 23:32 - The University's footer line sits inside the panel
+"Each level adds +5% to the listed effect..." was drawn 14px below the list box, on a strip that floated on the
+grass. The panel now carries 34px under the last row and the line sits inside it. Shots: w62_research_1280x720.png,
+w62_research_1600x720.png, crops z_resfoot_1280.png, z_resfoot_1600.png.

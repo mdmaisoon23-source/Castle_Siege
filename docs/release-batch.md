@@ -52,6 +52,7 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
+- University: the "+5% per level" footer sits inside the list panel instead of floating below it.
 - Campaign: the "clear a level to unlock the next one" line sits inside the panel instead of hanging below it.
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new

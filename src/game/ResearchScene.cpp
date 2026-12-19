@@ -173,7 +173,8 @@ private:
     }
 
     void DrawList(gfx::Painter& p) {
-        const float listH = (RowRect(kResearchN - 1).y + RowRect(kResearchN - 1).h + 12.f) - 150.f;   // hug the rows
+        // +34 of panel under the last row so the footer line lives inside the box
+        const float listH = (RowRect(kResearchN - 1).y + RowRect(kResearchN - 1).h + 12.f) - 150.f + 34.f;
         p.Bevel(220, 150, 840, listH, RGB(0.52f, 0.48f, 0.42f));
         const Color goldCol = RGB(1.f, 0.82f, 0.25f);
         for (int i = 0; i < kResearchN; ++i) {
@@ -208,9 +209,9 @@ private:
             std::string lbl = maxed ? "MAX" : studying ? ("Finish " + std::to_string(FinishGold(i)) + "g") : "RESEARCH";
             gfx::DrawTextCentered(p, b.x + b.w / 2, b.y + 6, 18, lbl, ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
         }
-        const float footY = 150.f + listH + 14.f;
-        p.Fill(220, footY, 840, 22, RGB(0.05f, 0.07f, 0.10f, 0.35f));
-        gfx::DrawText(p, 230, footY + 2, 16, "Each level adds +5% to the listed effect. Research runs while you play.", RGB(1, 1, 1));
+        const float footY = 150.f + listH - 30.f;
+        p.Fill(224, footY, 832, 24, RGB(0.05f, 0.07f, 0.10f, 0.35f));
+        gfx::DrawText(p, 234, footY + 3, 16, "Each level adds +5% to the listed effect. Research runs while you play.", RGB(1, 1, 1));
     }
 
     Services* s_ = nullptr;
