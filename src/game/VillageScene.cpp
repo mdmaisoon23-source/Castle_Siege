@@ -878,6 +878,14 @@ private:
             if (dragOK_ && !OverUi(in.mouseX, in.mouseY)) {
                 // tap a wall or building: the squads you deploy next go straight for it
                 const int bi = BuildingAt(in.mouseX, in.mouseY);
+                // A tap that put no squad down used to be completely silent, which on a phone reads as the
+                // game dropping the input. Say why, briefly, at the spot that was tapped.
+                if (bi < 0 && deployCd_ <= 0.f) {
+                    badT_ = 0.8f; badX_ = in.mouseX; badY_ = in.mouseY;
+                    badMsg_ = (counts_[sel_] <= 0)
+                        ? std::string("No ") + St(sel_).name + " left to send"
+                        : std::string("Can't send troops there");
+                }
                 if (bi >= 0 || focus_ >= 0) s_->audio->PlayEvent("ui/click");
                 focus_ = bi;
                 dragOK_ = false;
@@ -1152,6 +1160,10 @@ private:
             }
         }
         deployCd_ -= dt;
+        if (badT_ > 0.f) badT_ -= dt;
+        if (std::getenv("CS_BADTAP")) {   // dev harness: hold the marker up so the camera can see it
+            badT_ = 0.8f; badX_ = 470; badY_ = 300; badMsg_ = std::string("No ") + St(kSword).name + " left to send";
+        }
         if (sndGate_ > 0.f) sndGate_ -= dt;
         UpdateDefenses(dt); UpdateDefenders(dt); UpdateUnits(dt); UpdateProj(dt); UpdateTraps();
         for (auto& b : blds_) { if (b.flash > 0) b.flash -= dt; if (b.dead) b.deadT += dt; }
@@ -2527,6 +2539,16 @@ private:
             gfx::DrawTextCentered(p, 640, 584, 18, "Tap a wall or building to send your next squad at it", RGB(1.f, 0.92f, 0.7f, a));
         }
 
+        // ---- a tap that sent nothing: a red mark where it landed and one line saying why
+        if (badT_ > 0.f && !over_) {
+            const float a = std::clamp(badT_ / 0.8f, 0.f, 1.f);
+            const float r = 30.f - 8.f * a;
+            p.Ellipse(badX_, badY_, r, r, RGB(0.85f, 0.16f, 0.12f, 0.22f * a), 20);
+            p.Fill(badX_ - r, badY_ - 2, r * 2, 4, RGB(1.f, 0.38f, 0.32f, 0.85f * a));
+            p.Fill(badX_ - 2, badY_ - r, 4, r * 2, RGB(1.f, 0.38f, 0.32f, 0.85f * a));
+            gfx::DrawTextCentered(p, 640, 552, 20, badMsg_, RGB(1.f, 0.62f, 0.55f, a));
+        }
+
         // bottom corner buttons
         DrawStoneButton(p, closeRect_, closeHot_);
         float cx = closeRect_.x + closeRect_.w / 2, cy = closeRect_.y + closeRect_.h / 2;
@@ -2719,6 +2741,8 @@ private:
     int   heroCharges_[2] = { 0, 0 };  // ability charges left this battle (wiki: x1 at level 1 up to x4)
     bool started_ = false, over_ = false, dragOK_ = false, keepDead_ = false;
     float endT_ = 0, idleT_ = 0, deployCd_ = 0, pctDisp_ = 0;
+    float badT_ = 0, badX_ = 0, badY_ = 0;      // "that tap sent nothing" marker, and why
+    std::string badMsg_;
     float defPow_ = 1.f;                                   // per-level garrison / tower strength
     bool sim_ = false;                                     // dev harness: headless auto-battle
     std::vector<Vec2> simSpots_;

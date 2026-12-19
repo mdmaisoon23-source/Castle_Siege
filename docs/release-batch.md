@@ -10,7 +10,7 @@ Publish when the batch is worth installing, not after each fix.
 - Loading screen teaches one control per launch (five tips, rotated by the clock).
 
 ## Pending in the next batch
-- (nothing yet)
+- Battle: a tap that sends no squad now marks the spot and says why ("Can't send troops there", "No Infantry left to send").
 
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new

@@ -1199,3 +1199,13 @@ pennants. Nothing else on the screen changed.
 
 `CS_SHOT_SCENE=loading` was added to the harness for this, so the loading screen can be photographed too.
 Verified with the camera: same tip at frames 12 and 24 of one run, a different tip on the next run.
+
+## Dec 19, 21:00 - A tap that sends no squad now says why
+On a phone, a deploy tap that put nothing on the field was completely silent: it only cleared the target marker.
+Three things cause it - the spot is not deployable ground, the selected troop type has none left, or the tap
+landed on a building (which sets a target instead) - and the player had no way to tell them apart from a dropped
+input. It now draws a red mark at the spot for 0.8s plus one line: "Can't send troops there" or "No Infantry
+left to send".
+
+Nothing else changed; a tap on a building still sets the target, and a valid deploy still deploys.
+`CS_BADTAP=1` holds the marker up so the camera can photograph it (shot: sc11_badtap.png).
