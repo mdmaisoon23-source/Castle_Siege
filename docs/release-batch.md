@@ -3,7 +3,14 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha 61ec6582, asset 906984252, built from 02d9c51)
+## In the published APK now (sha 5b440186, asset 907073256, built from 4bbbba2)
+- Upgrade: the UPGRADE button label fits its plate (20px -> 16px).
+- Shop: the Hall of Heroes pennant balance is a chip under the gold purse, same plate and shade.
+- Shop: the "You have" stock strip sits inside the panel instead of hanging 30px below it.
+- Army Camp: the housing column reads "1 space" / "2 spaces" instead of "+1" / "+2".
+- Settings: the volume minus is a drawn bar, so it matches the plus button.
+
+### Earlier batch (sha 61ec6582, asset 906984252, built from 02d9c51)
 - Battle: the X now asks "Leave the battle?" before it ends the raid and loses the deployed squads.
 - Home: every left-rail caption sits inside its own button. LOG, MOVE and ATTACK used to be captioned above
   the plate, which put LOG under the settings gear and ATTACK under the campaign tent.
@@ -45,11 +52,6 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- The UPGRADE button label fits its plate (20px -> 16px).
-- The Shop header shows the pennant purse as a chip under the gold purse, same plate and shade.
-- The Shop's "You have" stock strip sits inside the panel instead of hanging 30px below it.
-- The Army Camp housing column reads "1 space" / "2 spaces" instead of "+1" / "+2".
-- The Settings volume minus is a drawn bar, so it matches the plus button.
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new
 "In the published APK now" heading with the new sha, move the pending lines under it, and empty the
