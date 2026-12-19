@@ -32,10 +32,26 @@ public:
             for (int i = 0; i < 3; ++i) res_[i] = save.resources[i];
             for (int i = 0; i < kSaveTroopTypes; ++i) army_[i] = save.army[i];
             training_ = save.training;
+            gold_ = save.hasGold ? save.gold : 500;
         } else {
             for (int i = 0; i < 3; ++i) res_[i] = 1000.f;
             for (int i = 0; i < kSaveTroopTypes; ++i) army_[i] = 0;
             training_.clear();
+        }
+        if (std::getenv("CS_TEST_TRAIN")) {
+            if (training_.empty()) {
+                training_.push_back({ 0, (float)kTroops[0].trainSeconds, (float)kTroops[0].trainSeconds });
+                training_.push_back({ 1, (float)kTroops[1].trainSeconds, (float)kTroops[1].trainSeconds });
+            }
+            if (std::getenv("CS_TEST_TRAIN_DO")) {
+                const int g0 = gold_, a0 = army_[0], cost = FinishGold(), q0 = (int)training_.size();
+                DoFinishFront();
+                InputState idle{};
+                for (int k = 0; k < 4; ++k) Update(0.016f, idle);
+                std::printf("[train] finish cost %d, gold %d -> %d, queue %d -> %d, infantry %d -> %d\n",
+                            cost, g0, gold_, q0, (int)training_.size(), a0, army_[0]);
+                std::fflush(stdout);
+            }
         }
     }
 
@@ -46,6 +62,7 @@ public:
         my_ = in.mouseY;
         backHot_ = Hit(backR_);
         for (int i = 0; i < kTroopN; ++i) trainHot_[i] = Hit(TrainRect(i));
+        finishHot_ = !training_.empty() && Hit(FinishRect());
 
         if (!training_.empty()) training_.front().remaining -= dt;
         bool done = false;
@@ -63,6 +80,7 @@ public:
             s_->changeScene(CreateHomeScene());
             return;
         }
+        if (finishHot_) { DoFinishFront(); return; }
         for (int i = 0; i < kTroopN; ++i)
             if (trainHot_[i]) {
                 TryTrain(i);
@@ -91,6 +109,7 @@ public:
 private:
     static Rect RowRect(int i) { return Rect{ 32.f, 162.f + i * 56.f, 824.f, 54.f }; }   // nine rows now
     static Rect TrainRect(int i) { return Rect{ 736.f, 162.f + i * 56.f + 7.f, 110.f, 40.f }; }
+    static Rect FinishRect() { return Rect{ 908.f, 318.f, 324.f, 34.f }; }
 
     bool Hit(const Rect& r) const {
         return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h;
@@ -125,6 +144,22 @@ private:
                UsedHousing() + d.housing <= kCampCapacity;
     }
 
+    // Same speed-up as the building panel and the University: gold buys the rest of the front of the queue.
+    // One gold per two real minutes left, never less than three.
+    int FinishGold() const {
+        if (training_.empty()) return 0;
+        return std::max(3, (int)std::ceil(std::max(0.f, training_.front().remaining) / 120.f));
+    }
+    void DoFinishFront() {
+        if (training_.empty()) return;
+        const int cost = FinishGold();
+        if (gold_ < cost) { Toast("Not enough gold"); return; }
+        s_->audio->PlayEvent("ui/click");
+        gold_ -= cost;
+        training_.front().remaining = 0.0001f;   // the queue tick finishes it on the next frame
+        Persist();
+    }
+
     void TryTrain(int i) {
         const TroopDef& d = kTroops[i];
         if (res_[0] < d.costFood || res_[1] < d.costWood || res_[2] < d.costStone) {
@@ -150,6 +185,8 @@ private:
         for (int i = 0; i < 3; ++i) save.resources[i] = res_[i];
         for (int i = 0; i < kSaveTroopTypes; ++i) save.army[i] = army_[i];
         save.training = training_;
+        save.gold = gold_;
+        save.hasGold = true;
         SaveGame(save);
     }
 
@@ -286,11 +323,20 @@ private:
         p.Fill(bar.x, bar.y, bar.w, bar.h, RGB(0.22f, 0.24f, 0.28f));
         float f = a.total > 0.f ? std::clamp(a.remaining / a.total, 0.f, 1.f) : 0.f;
         if (f > 0) p.VGrad(bar.x, bar.y, bar.w * f, bar.h, RGB(0.40f, 0.82f, 0.32f), RGB(0.16f, 0.55f, 0.18f));
-        gfx::DrawTextOutlined(p, 908, 326, 18, "NEXT", RGB(0.9f, 0.9f, 0.9f));
+        {
+            Rect fr = FinishRect();
+            const int cost = FinishGold();
+            const bool afford = gold_ >= cost;
+            p.Bevel(fr.x, fr.y, fr.w, fr.h, !afford ? RGB(0.40f, 0.40f, 0.42f)
+                                                    : finishHot_ ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.20f, 0.62f, 0.22f));
+            gfx::DrawTextCentered(p, fr.x + fr.w / 2, fr.y + 5, 20,
+                                  "Finish now  " + std::to_string(cost) + " gold", afford ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
+        }
+        if (training_.size() > 1) gfx::DrawTextOutlined(p, 908, 366, 18, "NEXT", RGB(0.9f, 0.9f, 0.9f));
         int shown = 0;
         for (size_t j = 1; j < training_.size() && shown < 4; ++j, ++shown) {
             int t2 = std::clamp(training_[j].troop, 0, kTroopN - 1);
-            float y = 356.f + shown * 44.f;
+            float y = 396.f + shown * 44.f;
             p.Fill(908, y - 4, 324, 36, RGB(0.05f, 0.06f, 0.08f, 0.25f));
             gfx::DrawTextOutlined(p, 920, y, 20, std::to_string(shown + 1) + ". " + kTroops[t2].name, RGB(0.92f, 0.94f, 0.98f));
         }
@@ -302,6 +348,8 @@ private:
     float res_[3] = {};
     int army_[kSaveTroopTypes] = {};
     std::vector<SavedTraining> training_;
+    int gold_ = 500;
+    bool finishHot_ = false;
     bool troopOk_ = false, backHot_ = false;
     bool trainHot_[kTroopN] = {};
     Rect backR_{ 24, 18, 70, 70 };

@@ -34,6 +34,7 @@ Publish when the batch is worth installing, not after each fix.
   that button only said "Already under construction".
 - The same gold speed-up works on a University study: the running line's button reads "Finish 3g" instead of
   refusing with "One research at a time".
+- And on the front of the Army Camp training queue: "Finish now N gold" under the progress bar.
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new
 "In the published APK now" heading with the new sha, move the pending lines under it, and empty the

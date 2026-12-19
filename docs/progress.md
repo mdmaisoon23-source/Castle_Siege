@@ -1321,3 +1321,12 @@ A running study's button said STUDYING and tapping it only complained "One resea
 the gold to complete the study on the next frame. Other lines stay disabled while one study runs, as before.
 Proved with `CS_TEST_RESEARCH=1` (starts one study) and `CS_TEST_RESEARCH_DO=1` (also finishes it): cost 3,
 gold 855 -> 852, level 0 -> 1, remaining 0.0000. Shots: w44_research_finish_1280.png, w44_research_finish_1600.png.
+
+## Dec 19, 22:53 - Gold finishes the front of the training queue too
+Third and last place a timer runs. The TRAINING panel now carries a "Finish now N gold" button under the progress
+bar (same price rule: one gold per two real minutes left, floor of three); it pays the gold and the queue tick
+completes that unit on the next frame, so the man joins the army and the next order starts, exactly as if it had
+trained out. The Army Camp now reads and writes gold with the rest of the save. The "NEXT" label is only drawn
+when there is something after the front item - with one order in the queue it used to hang over empty space.
+Proved with `CS_TEST_TRAIN=1` (queues two orders) and `CS_TEST_TRAIN_DO=1`: cost 3, gold 549 -> 546, queue 1 -> 0,
+infantry 40 -> 41, and the save's army line reads 41. Shots: w46_army_finish_1280x720.png, w46_army_finish_1600x720.png.
