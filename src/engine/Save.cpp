@@ -225,8 +225,10 @@ bool LoadOne(SaveData& out, const std::string& path) {
         } else if (key == "peace") {
             float v = 0.f;
             std::string tok;
+            // A negative value is the "this save predates the peace field" sentinel, and it has to stay
+            // negative: clamping it to zero would hand an older save straight to the raiders.
             if ((ss >> tok) && ParseFloat(tok, v))
-                out.peace = std::clamp(v, 0.f, 7.f * 86400.f);
+                out.peace = (v < 0.f) ? -1.f : std::clamp(v, 0.f, 7.f * 86400.f);
         } else if (key == "pennants") {
             long long v = 0;
             std::string tok;

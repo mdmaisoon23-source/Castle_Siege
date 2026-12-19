@@ -888,7 +888,14 @@ Because only units that actually died are removed, the cost of a battle is the l
 flat fee: a clean fight costs nothing, a bad one costs what it killed. That also means no separate
 "casualty scaling" rule was needed - the numbers already come out of the fight.
 
-Verified with a real UI battle: campaign level 1 attacked with 6 infantry and 4 archers. Both squads
-deployed to x0, the battle banked its loot (looted 21017/54805/25440, gold +18) and the save came back
-with `army 6 4` - the ten units all survived that fight, which is what the measured curve says level 1
-costs. Still to confirm on a run that produces real casualties (levels 8-10 in the measured table).
+Verified both directions on real UI battles. Clean fight: campaign level 1 attacked with 6 infantry and
+4 archers, both squads deployed to x0, loot banked (21017/54805/25440, gold +18), save came back
+`army 6 4` - all ten survived, which is what the measured curve says level 1 costs. Bloody fight:
+the same 3 infantry and 2 archers sent into level 9 came back as `army 0 0 0 0 0 0 0 0 0`. The
+empty army then met the NO TROOPS IN YOUR ARMY prompt on the next attack, offering TRAIN TROOPS or
+BACK TO CASTLE, so nobody is stranded - the way out is on screen.
+
+The same pass caught a bug in the peace treaty added earlier today: the "this save predates the
+field" sentinel was written as -1 and then clamped to 0 when read back, so any older save lost its
+protection the first time it was saved. A negative value now stays negative, and a save carrying
+`peace -1.000` comes back under a full 14h 38m treaty instead of none.
