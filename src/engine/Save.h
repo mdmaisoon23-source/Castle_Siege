@@ -62,6 +62,7 @@ struct SaveData {
     int campaign[10] = {};            // campaign stars per level (0..3); 0 = not cleared
     int pennants = 0;                 // second currency, earned on first campaign clears
     int heroLvl[2] = {};              // Hall of Heroes levels for the King (0) and the Sultan (1), 0..5
+    int objectives = 0;               // bitmask of paid Objectives (game/Objectives.h)
     std::vector<SavedTraining> training;  // sequential training queue; [0] is training
     std::vector<SavedRaid> raids;     // recent raids on this castle, newest first
 };

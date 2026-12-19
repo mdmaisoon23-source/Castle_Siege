@@ -11,6 +11,7 @@
 #include "../engine/Gfx.h"
 #include "../engine/Save.h"
 #include "BuildingData.h"
+#include "Objectives.h"
 #include "ResearchData.h"
 
 namespace cs {
@@ -70,6 +71,7 @@ public:
         s_ = &s; Build();
         if (Game().replayRaid >= 0) { StartLogReplay(Game().replayRaid); Game().replayRaid = -1; }
         else { MaybeRaid(); RepairTestHook(); }
+        SettleObjectives();
         std::string civ = CivName(Game().hero);
         s.audio->PlayMusic({ civ + " - Build 1", civ + " - Build 2" }, true);
     }
@@ -165,9 +167,11 @@ public:
         shopR_ = { 1160, 420, 86, 86 };
         researchR_ = { 1160, 296, 86, 86 };
         campaignR_ = { 24, 496, 78, 68 };
-        settingsR_ = { 106, 96, 56, 56 };        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_); shopHot_ = Hit(shopR_); researchHot_ = Hit(researchR_); campaignHot_ = Hit(campaignR_);
+        settingsR_ = { 106, 96, 56, 56 };
+        goalsR_ = { 1160, 186, 86, 86 };        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_); shopHot_ = Hit(shopR_); researchHot_ = Hit(researchR_); campaignHot_ = Hit(campaignR_);
         attackHot_ = Hit(attackR_); builderHot_ = Hit(builderR_); upgradeBtnHot_ = Hit(upgradeBtnR_); armyHot_ = Hit(armyR_); backHot_ = Hit(backR_);
         settingsHot_ = Hit(settingsR_);
+        goalsHot_ = Hit(goalsR_);
         upgradeHot_ = sel_ >= 0 && !moveMode_ && Hit(upgradeR_);
         hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
         if (!moveMode_) UpdateCamera(dt);
@@ -181,6 +185,7 @@ public:
         }
         if (in.mouseReleased) {
             if (logHot_) { s_->changeScene(CreateBattleLogScene()); return; }
+            if (goalsHot_) { s_->changeScene(CreateObjectivesScene()); return; }
             if (moveHot_) { moveMode_ = !moveMode_; drag_ = -1; sel_ = -1; Toast(moveMode_ ? "Move mode: drag buildings and walls. Tap a wall to turn it." : "Layout saved"); return; }
             if (moveMode_) return;
             if (attackHot_) s_->changeScene(CreateHeroSelectScene());
@@ -710,6 +715,23 @@ private:
     }
     void Toast(const std::string& s) { toast_ = s; toastT_ = 2.2f; }
 
+    // Objectives pay out as soon as they are met, the way the real game's do. Home is the one screen
+    // the player always comes back to, so the check lives here: every entry (from a battle, an
+    // upgrade, a research finishing) settles whatever is now true and tells them what paid.
+    void SettleObjectives() {
+        cs::SaveData d;
+        if (!cs::LoadGame(d) || !d.exists) return;
+        int paid[cs::kObjectiveCount] = {};
+        const int n = cs::ObjectivesSettle(d, paid, cs::kObjectiveCount);
+        if (n <= 0) return;
+        cs::SaveGame(d);
+        gold_ = d.gold;
+        int gold = 0;
+        for (int i = 0; i < n; ++i) gold += cs::ObjectiveAt(paid[i]).gold;
+        if (n == 1) Toast(std::string("Objective complete: ") + cs::ObjectiveAt(paid[0]).text + "  +" + std::to_string(gold) + " gold");
+        else Toast(std::to_string(n) + " objectives complete  +" + std::to_string(gold) + " gold");
+    }
+
     // Mouse-edge camera: the castle slides so you can look around the field in every
     // direction. Nothing scrolls while the cursor is over the HUD, so reaching for a
     // button never moves the view out from under you.
@@ -798,6 +820,15 @@ private:
             p.Disc(cx, cy, 13.f, steel);
             p.Disc(cx, cy, 5.5f, RGB(0.18f, 0.22f, 0.18f));
         }
+        // objectives: the goal list, with a badge while something is one step away
+        StoneButton(p, goalsR_, goalsHot_);
+        { float gx = goalsR_.x + goalsR_.w / 2, gy = goalsR_.y + 34;
+          p.Quad({ gx - 22, gy - 16 }, { gx + 22, gy - 16 }, { gx + 22, gy + 18 }, { gx - 22, gy + 18 }, RGB(0.96f, 0.93f, 0.82f));
+          for (int i = 0; i < 3; ++i) {
+              p.Fill(gx - 15, gy - 9 + i * 10, 8, 5, RGB(0.30f, 0.55f, 0.25f));
+              p.Fill(gx - 3, gy - 9 + i * 10, 18, 4, RGB(0.45f, 0.35f, 0.22f));
+          }
+          gfx::DrawTextCentered(p, gx, goalsR_.y + 60, 16, "GOALS", RGB(1, 1, 1)); }
         StoneButton(p, armyR_, armyHot_);
         DrawIconSp(ARMY, armyR_.x + armyR_.w / 2, armyR_.y + armyR_.h / 2, 56);
         // battle log (scroll icon) and move-mode (four arrows) buttons
@@ -1355,7 +1386,7 @@ private:
     int researchLv_[kResearchN] = {};
     int researchActive_ = -1;
     float researchRemaining_ = 0.f, researchTotal_ = 0.f;
-    Rect logR_{}, moveR_{}, shopR_{}, researchR_{}, campaignR_{};    bool logHot_ = false, moveHot_ = false, shopHot_ = false, researchHot_ = false, campaignHot_ = false, moveMode_ = false, dragOk_ = false;
+    Rect logR_{}, moveR_{}, shopR_{}, researchR_{}, campaignR_{}, goalsR_{};    bool logHot_ = false, moveHot_ = false, shopHot_ = false, researchHot_ = false, campaignHot_ = false, goalsHot_ = false, moveMode_ = false, dragOk_ = false;
     int drag_ = -1, dragSwap_ = -1, dragTx_ = 0, dragTy_ = 0, dragStartGx_ = 0, dragStartGy_ = 0;
     Rect attackR_{}, builderR_{}, upgradeBtnR_{}, armyR_{}, backR_{}, upgradeR_{}, settingsR_{};
     bool attackHot_ = false, builderHot_ = false, upgradeBtnHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false, settingsHot_ = false;

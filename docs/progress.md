@@ -725,3 +725,40 @@ judged at the size units are actually drawn (about 20px) instead of at icon size
 shading and a keyline. Screenshotted a live battle with archers on the field for the comparison: the
 procedural figures read at least as well, so the sheet is not wired in and the item is off the list
 until there is hand-painted art. Details and the rule in docs/art-plan.md.
+
+## Dec 19 - Objectives: the real game's goal list, with gold rewards
+
+The clone had no goals at all: a new player opened it onto a castle with no idea what to do first.
+The real game pays gold for objectives, three tiers per category (wiki:
+age-of-empires-castle-siege.fandom.com/wiki/Objectives), so that page is the source for both the
+wording and the rewards.
+
+Six categories, 18 objectives, chosen because the clone has the same thing to build, research or win:
+
+| category | tiers | gold |
+|---|---|---|
+| Age Up! | Keep to level 2 / 5 / 8 | 2 / 10 / 15 |
+| Fortification | Archer Tower to level 4 / 6 / 8 | 2 / 4 / 6 |
+| Forester | Mill to level 4 / 6 / 8 | 2 / 4 / 6 |
+| Bring in the Cavalry | Stable to level 2, cavalry to level 3 / 6 | 4 / 8 / 15 |
+| Scholar | research 3 / 10 / 25 technologies | 2 / 8 / 20 |
+| Master Campaigner | win 3 / 6 / 10 campaign battles | 4 / 8 / 12 |
+
+The wiki's multiplayer-only categories (breach the castle, crowns, wall breaker, defend in
+multiplayer, loot totals) are left out: there is no PvP, and inventing single-player thresholds for
+them would be a different feature, not this one.
+
+Progress is read straight out of the save every time through `CollectCastle` - the same helper the
+defence battle uses - so the list cannot drift out of step with the village and there are no separate
+counters to keep in sync. Gold is paid the first time an objective is met, checked on returning to
+Home because every path leads back there, and the paid set is one bitmask line in the save
+(`objectives N`). A save written before this feature simply starts with nothing paid.
+
+Home has a GOALS button in the right-hand column under the resource bars; the screen shows all 18 in
+two columns with a tick, the progress ("3 / 6") and the reward.
+
+Verified on screen and against the save: 9 of 18 complete on the current village, the button clear of
+the resource bars, and the payout exact - gold 319 -> 368, which is the sum of the nine rewards
+(12 + 6 + 27 + 4), with the toast "9 objectives complete  +49 gold". Stripping the `objectives` line
+and relaunching pays the same 49 again and writes the same mask (36600), so the persistence path is
+exercised in both directions.

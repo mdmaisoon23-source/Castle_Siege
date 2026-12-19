@@ -204,6 +204,11 @@ bool LoadOne(SaveData& out, const std::string& path) {
                 if (!ParseInt(tok, v)) break;
                 out.heroLvl[i++] = static_cast<int>(std::clamp<long long>(v, 0, 5));
             }
+        } else if (key == "objectives") {
+            long long v = 0;
+            std::string tok;
+            if ((ss >> tok) && ParseInt(tok, v))
+                out.objectives = static_cast<int>(std::clamp<long long>(v, 0, 262143));   // 18 bits
         } else if (key == "pennants") {
             long long v = 0;
             std::string tok;
@@ -361,6 +366,7 @@ bool SaveGame(const SaveData& data, const std::string& path) {
         out << "\n";
         out << "pennants " << data.pennants << "\n";
         out << "herolvl " << data.heroLvl[0] << ' ' << data.heroLvl[1] << "\n";
+        out << "objectives " << data.objectives << "\n";
         out << "raids " << data.raids.size() << "\n";
         for (const SavedRaid& r : data.raids) {
             out << "raid " << r.when << ' ' << r.percent << ' ' << r.stars << ' ' << r.held

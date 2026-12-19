@@ -24,6 +24,8 @@ set(COMMON_SRC
     src/game/VillageScene.cpp
     src/game/SettingsScene.cpp
     src/game/Raid.cpp
+    src/game/Objectives.cpp
+    src/game/ObjectivesScene.cpp
     src/game/DefenceBattle.cpp)
 
 if(ANDROID)

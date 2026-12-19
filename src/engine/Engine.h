@@ -155,6 +155,7 @@ std::unique_ptr<IScene> CreateHeroSelectScene(); // "Select your heroes for batt
 std::unique_ptr<IScene> CreateBattleLogScene();  // Defense / Attack record
 std::unique_ptr<IScene> CreateVillageScene();   // the attack / battle screen
 std::unique_ptr<IScene> CreateSettingsScene();  // music / sound volume, window mode
+std::unique_ptr<IScene> CreateObjectivesScene(); // the goal list (Home -> Goals)
 // Where the settings screen's back arrow returns to: 0 = title screen, 1 = your castle.
 void SetSettingsReturn(int which);
 
