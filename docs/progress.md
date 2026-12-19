@@ -1456,3 +1456,11 @@ The spinning-sword ring was drawn at its original size (about 88px radius) with 
 the screen read as a speck above a line of text. The whole sword is scaled 1.7x through its local point
 transform and the ring centre moved from y=330 to y=300, text from 512 to 500. Verified at 1600x720
 (w99_loading_1600x720.png).
+
+## Published batch (b58588e, asset 907589459)
+Replaced the APK on the `windows-latest` release with a build from `b58588e` (13,447,266 bytes, sha256
+`74ad2862...88dec4b9`, release cert 99e63b9c). Download-back from the public URL hashes identically and
+`apksigner verify` shows the same certificate. In it: the battle-log gold diamond, the University study
+progress bar, and the bigger loading-screen sword ring. This build has not been installed anywhere; the last
+emulator launch proof is at commit 3fc9484, and every changed path here is draw code exercised on the desktop
+renderer at 1280x720 and 1600x720.

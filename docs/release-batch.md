@@ -3,7 +3,15 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha e877b2b0, asset 907418687, built from 581335c)
+## In the published APK now (sha 74ad2862, asset 907589459, built from b58588e)
+- Battle log: the fourth loot chip (gold) is a yellow diamond with a gold bar. It was a purple slab while
+  gold is a yellow diamond on every other screen.
+- University: the line being studied carries a progress bar along the bottom of its row, instead of only
+  its button reading "Finish Ng".
+- Loading screen: the ring of swords is 1.7x bigger and sits higher, so the block reads as a loading mark
+  instead of a small sword over a 180px gap.
+
+### Earlier batch (sha e877b2b0, asset 907418687, built from 581335c)
 - Home: the raid report card ("YOUR CASTLE WAS RAIDED" / "YOUR DEFENCE HELD") opens over a laid-out HUD.
   It used to open before the first frame laid the buttons out, so the whole HUD drew piled into the top-left
   corner, ATTACK and CAMPAIGN clipped at the edge and the NEXT strip over the player's name.
@@ -75,9 +83,4 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- Battle log: the fourth loot chip (gold) is a yellow diamond with a gold bar. It was a purple slab while
-  gold is a yellow diamond on every other screen.
-- University: the line being studied carries a progress bar along the bottom of its row, instead of only
-  its button reading "Finish Ng".
-- Loading screen: the ring of swords is 1.7x bigger and sits higher, so the block reads as a loading mark
-  instead of a small sword over a 180px gap.
+- (nothing yet)
