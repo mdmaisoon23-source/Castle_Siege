@@ -492,3 +492,8 @@ in range. Verified with CS_DEBUG_BATTLE: `[hero] Launch at t (2.8 tiles)`.
 Also from the wiki: heroes cannot be used in defence, so the raid no longer fields them.
 Re-measured: level 9 still clears 3 stars, costing 15 men instead of 10 (the Sultan's heal is gone and
 Inspire only lifts infantry).
+
+End-to-end check after the Dec 19 changes, played the way a player would (title -> castle -> campaign
+-> level 1 -> deploy -> result): 3 stars, 100% destruction, loot banked (+21,017 food, +54,805 wood,
++25,440 stone, +150 gold), the campaign save records the three stars, and the nine-slot bar shows the
+new units with their squad badges (Crossbow 8, Templar 6).
