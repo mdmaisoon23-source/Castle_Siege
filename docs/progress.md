@@ -1270,3 +1270,10 @@ UPGRADE all say what they are, and the one button that opens the build menu was 
 reads BUILD, with its icon lifted to sit above the caption like the others. RESEARCH at 16px measured 91px wide
 against an 86px button and ran onto both bevels; at 15px it sits inside the face (1160..1245 in a 1160..1246
 face). Shots: w31_home_1280.png, w31_home_1600.png.
+
+## Dec 19, 22:03 - A cleared level can always be replayed
+The campaign list opened a level only when the one before it was cleared, so a save that holds stars on a level
+whose predecessor has none showed three gold stars beside a LOCKED button. Normal play cannot reach that state
+(you have to clear 4 to open 5), so this is a guard rather than a bug anyone has hit: the dev save on this box
+does hold it, which is how it turned up. A level with stars is now always open and reads REPLAY. Shot:
+w32_campaign_1600.png.

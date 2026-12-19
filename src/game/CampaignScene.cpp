@@ -63,7 +63,12 @@ private:
     static Rect RowRect(int i) { return Rect{ 32.f, 160.f + i * 46.f, 840.f, 42.f }; }
     static Rect BtnRect(int i) { Rect r = RowRect(i); return Rect{ r.x + r.w - 140.f, r.y + 4.f, 130.f, 34.f }; }
 
-    bool Unlocked(int i) const { return i == 0 || (hasSave_ && save_.campaign[i - 1] >= 1); }
+    // A cleared level is always open: normal play can only reach a level by clearing the one before it,
+    // but a save written mid-chain (or one from the test harness) can hold stars on a level whose
+    // predecessor has none, and the list then showed three gold stars next to a LOCKED button.
+    bool Unlocked(int i) const {
+        return i == 0 || (hasSave_ && (save_.campaign[i - 1] >= 1 || save_.campaign[i] >= 1));
+    }
     int Stars(int i) const { return hasSave_ ? save_.campaign[i] : 0; }
 
     bool Hit(const Rect& r) const {

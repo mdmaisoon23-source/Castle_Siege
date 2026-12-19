@@ -22,6 +22,7 @@ Publish when the batch is worth installing, not after each fix.
 ## Pending in the next batch
 - Home: the build button is captioned BUILD like the rest of the rail, and RESEARCH no longer runs onto
   its button's bevel.
+- Campaign: a level that holds stars is always replayable, even if the save is missing the clear before it.
 
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new
