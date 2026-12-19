@@ -24,8 +24,18 @@ measured rather than hoped for.
 Still open, in order of what a player would notice:
 1. Painted art for the crossbowman and ram (the cells are re-tinted Archer and Catapult placeholders;
    two generator attempts were rejected - docs/art-plan.md), and a painted pass on troops generally.
+   Their battlefield sprites are procedural and now exist; only the portrait cells are placeholders.
 2. Building animation frames (windmill sails, forge sparks) - needs frame sets, not overlays.
 3. Real PvP: needs a server and therefore money, which is outside the free-tooling rule.
 4. Android on a real phone (the APK builds and verifies here, no device to run it on).
 5. The defence design question still open for the user: place defenders in real time, or keep watching
    the auto-garrison.
+6. The defence battle still fields seven kinds (RaidResult::army[6], garrison[7], queue_[6] in
+   DefenceBattle), so a player's crossbowmen defend as archers and rams as siege engines. Extending it
+   to nine means a backward-compatible raid line in Save.cpp (older records carry 6 and 7 numbers).
+
+Dec 19, screen sweep: every screen was walked with screenshots - title, home, build, upgrade, army
+camp, university, shop, hero select, battle log, defence replay, settings, campaign, and an
+end-to-end attack. Four defects found and fixed: the two new units had no battle sprite, the Build
+screen sold unlimited free Barracks, the "xN ready to place" count ran into long names, and the
+training queue's troop name ran into its timer.
