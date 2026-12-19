@@ -142,8 +142,9 @@ private:
                 gfx::DrawTextCentered(p, b.x + b.w / 2, b.y + 5, 18, st > 0 ? "REPLAY" : "ATTACK", RGB(1, 1, 1));
             }
         }
-        p.Fill(24, 656, 840, 22, RGB(0.05f, 0.07f, 0.10f, 0.35f));
-        gfx::DrawText(p, 34, 658, 16, "Clear a level to unlock the next one. A first clear pays 3 pennants.", RGB(1, 1, 1));
+        // inside the panel: at y=656 this strip hung below the panel's bottom edge (150+500)
+        p.Fill(28, 619, 832, 24, RGB(0.05f, 0.07f, 0.10f, 0.35f));
+        gfx::DrawText(p, 38, 623, 16, "Clear a level to unlock the next one. A first clear pays 3 pennants.", RGB(1, 1, 1));
     }
 
     Services* s_ = nullptr;

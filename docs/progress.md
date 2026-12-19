@@ -1382,3 +1382,9 @@ The housing column printed a leading plus ("+1", "+2"), which read as a bonus ra
 The volume buttons drew "-" and "+" as 30px text, but the hyphen glyph is short and sits low, so the minus read
 as a small dash floating under the plus. The minus is a drawn bar now (18x4, centred in the button) and the two
 buttons match. Shots: w60_settings_1280.png and w60_settings_1600.png, crops z_setminus1280.png, z_setminus.png.
+
+## Dec 19, 23:31 - The Campaign's footer line sits inside the panel
+"Clear a level to unlock the next one. A first clear pays 3 pennants." was drawn on a 22px strip at y=656, but
+the list panel ends at 650 - so the strip hung under the panel with the grass showing between the two. It is
+inside the panel now (y=619, 24px), just under the tenth row. Same defect as the Shop's stock strip, fixed the
+same way. Shots: w61_campaign_1280x720.png, w61_campaign_1600x720.png, crops z_campfoot_1280.png, z_campfoot_1600.png.
