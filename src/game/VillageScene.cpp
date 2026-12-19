@@ -67,7 +67,7 @@ public:
             if (heroId_[h] < 0 || heroCd_[h] > 0.f) continue;
             Unit& u = units_[(size_t)heroId_[h]];
             if (!u.alive) continue;
-            UseAbility(kKing + h, u); heroCd_[h] = kAbilityCd;
+            if (UseAbility(kKing + h, u)) heroCd_[h] = kAbilityCd;
             deployCd_ = 0.2f;
             return;
         }
@@ -891,13 +891,15 @@ private:
         if (St(i).hero && counts_[i] == 0) {                // hero already on the field -> ability
             int h = i - kKing;
             Unit* u = (heroId_[h] >= 0) ? &units_[heroId_[h]] : nullptr;
-            if (u && u->alive && heroCd_[h] <= 0.f) { UseAbility(i, *u); heroCd_[h] = kAbilityCd; }
+            if (u && u->alive && heroCd_[h] <= 0.f && UseAbility(i, *u)) heroCd_[h] = kAbilityCd;
         } else if (counts_[i] > 0) sel_ = i;
     }
 
     static constexpr float kAbilityCd = 45.f;
 
-    void UseAbility(int type, Unit& u) {
+    // Wiki (Dec 19): the real heroes buff infantry (Richard the Lionheart's Inspire) or strike a tower
+    // at extreme range (Saladin's Launch). The clone's King and Sultan take those two abilities.
+    bool UseAbility(int type, Unit& u) {
         if (type == kKing) {
             u.rage = 6.f; u.hp = std::min(u.maxHp, u.hp + u.maxHp * 0.25f);
             rallyEndT_ = t_ + 10.f;
@@ -906,18 +908,24 @@ private:
                 parts_.push_back({ u.x, u.y, 4, std::cos(a) * 1.6f, std::sin(a) * 1.6f * 0.6f, 40, 0.8f, 0.8f, 6, RGB(1.f, 0.85f, 0.25f, 0.9f), 1 });
             }
             parts_.push_back({ u.x, u.y, 0, 0, 0, 0, 0.7f, 0.7f, 70, RGB(1.f, 0.8f, 0.2f), 2 });
-        } else {
-            for (auto& other : units_) {
-                if (other.alive && other.hp < other.maxHp) {
-                    float d = Dist(u.x, u.y, other.x, other.y);
-                    if (d < 3.5f) {
-                        other.hp = std::min(other.maxHp, other.hp + other.maxHp * 0.30f);
-                        parts_.push_back({ other.x, other.y, 8, 0, 0, 0, 0.5f, 0.5f, 12, RGB(0.2f, 0.8f, 0.2f, 1.f), 0 });
-                    }
-                }
-            }
-            healEndT_ = t_ + 3.f;
+            return true;
         }
+        // Launch: the nearest live tower within 6.5 tiles takes a heavy trebuchet hit and splash.
+        int ti = -1; float bd = 6.5f;
+        for (int i = 0; i < (int)blds_.size(); ++i) {
+            const Bld& b = blds_[i];
+            if (b.dead || !b.def) continue;
+            const float d = Dist(u.x, u.y, b.gx + 0.5f, b.gy + 0.5f);
+            if (d < bd) { bd = d; ti = i; }
+        }
+        if (ti < 0) return false;                       // nothing in range: keep the ability ready
+        const Bld& b = blds_[ti];
+        if (std::getenv("CS_DEBUG_BATTLE")) fprintf(stderr, "[hero] Launch at %c (%.1f tiles)\n", b.c, bd);
+        Fire(false, 2, u.x, u.y, Z(30), b.gx + 0.5f, b.gy + 0.5f, 900.f * (1.f + 0.25f * (float)heroLvl_[1]),
+             1.3f, ti, -1, 7.f, 70.f, 0.25f);
+        s_->audio->PlayEvent("battle/boom");
+        healEndT_ = t_ + 1.f;
+        return true;
     }
 
     // ============================================================ battle simulation
@@ -1088,6 +1096,7 @@ private:
         if (rallyActive && king) {
             for (auto& u : units_) {
                 if (!u.alive || u.type == kKing) continue;
+                if (u.type != kSword) continue;          // wiki: Inspire lifts nearby infantry
                 float dd = Dist(u.x, u.y, king->x, king->y);
                 if (dd < 3.5f) {
                     u.dmgMul = 1.5f;

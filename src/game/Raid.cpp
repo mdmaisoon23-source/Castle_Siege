@@ -88,6 +88,7 @@ RaidResult SimulateRaid(const SaveData& save, unsigned seed) {
     // whatever the battle produced - destruction, stars and the men you lost are all measured.
     int garrison[7];
     for (int i = 0; i < 7; ++i) garrison[i] = std::max(0, save.army[i]);
+    garrison[5] = garrison[6] = 0;                // wiki: heroes cannot be used in defence
     garrison[1] += std::max(0, save.army[7]);     // crossbowmen stand with the archers
     garrison[4] += std::max(0, save.army[8]);     // the ram stands with the siege engines
     const int garrisonLevel = std::clamp((bldLevel[0] + bldLevel[1] + bldLevel[2]) / 3, 1, 10);

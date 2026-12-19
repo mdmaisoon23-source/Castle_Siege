@@ -481,3 +481,14 @@ the archers and the ram with the siege engines (a level 1 attack with 12 archers
 Two more ESTIMATEs settled from the wiki: the Knight Templar is **6 a squad** (was 1) with preferred
 target "any", and the Onager is 1 a squad (already was). Re-measured: level 5 clears in 23s and level 9
 in 66s with the standard army, same stars and losses as before.
+
+Hero abilities now follow the real game's, from the wiki's hero pages (read Dec 19 through the cloud
+browser): the King's slot fires **Inspire** (Richard the Lionheart's ability - nearby infantry get
++50% damage and +25% speed for ten seconds, infantry only, as the wiki says) and the Sultan's fires
+**Launch** (Saladin's - a trebuchet strike on the nearest tower within 6.5 tiles for heavy damage and
+splash, scaling with the hero's Hall of Heroes level). Launch keeps its cooldown if there is no tower
+in range. Verified with CS_DEBUG_BATTLE: `[hero] Launch at t (2.8 tiles)`.
+
+Also from the wiki: heroes cannot be used in defence, so the raid no longer fields them.
+Re-measured: level 9 still clears 3 stars, costing 15 men instead of 10 (the Sultan's heal is gone and
+Inspire only lifts infantry).
