@@ -53,11 +53,14 @@ find "$WORK/classes" -name '*.class' > "$WORK/classes.txt"
 "$BT/d8" --lib "$PLATFORM_JAR" --min-api 21 --output "$WORK/dex" @"$WORK/classes.txt"
 
 echo "== 5/7 package resources, dex and native libraries"
+# the launcher icon set lives in android/app/src/main/res, so it has to be compiled and linked in
+"$BT/aapt2" compile --dir "$ROOT/android/app/src/main/res" -o "$WORK/res.zip"
 # aapt2 wants the package in the manifest; Gradle's namespace supplies it, so inject it here only.
 sed 's|<manifest xmlns:android="http://schemas.android.com/apk/res/android">|<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.instinct.castlesiege">|' \
     "$ROOT/android/app/src/main/AndroidManifest.xml" > "$WORK/AndroidManifest.xml"
 "$BT/aapt2" link -o "$WORK/base.apk" -I "$PLATFORM_JAR" \
     --manifest "$WORK/AndroidManifest.xml" \
+    -R "$WORK/res.zip" --auto-add-overlay \
     -A "$ROOT/assets" --min-sdk-version 21 --target-sdk-version 34
 cp "$BUILD/libmain.so" "$SDL_LIB" "$WORK/lib/$ABI/"
 CXX_SHARED="$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
@@ -79,7 +82,10 @@ echo "== 6/7 align"
 "$BT/zipalign" -f 4 "$WORK/base.apk" "$WORK/aligned.apk"
 
 echo "== 7/7 sign"
-KS="$WORK/debug.keystore"
+# A stable key, committed to the repo, so a new APK installs OVER the previous one. Regenerating a
+# key per build makes every update fail with INSTALL_FAILED_UPDATE_INCOMPATIBLE and forces an
+# uninstall (and wipes nothing but is a nuisance for anyone testing).
+KS="$ROOT/android/debug.keystore"
 [ -f "$KS" ] || "$KEYTOOL" -genkeypair -keystore "$KS" -storepass android -keypass android \
     -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" > /dev/null 2>&1
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
