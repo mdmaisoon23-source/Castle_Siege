@@ -121,7 +121,8 @@ private:
 
         // progress right-aligned against the reward column, so a long objective name never runs
         // into the numbers
-        const std::string prog = std::to_string(std::min(have_[i], need_[i])) + " / " + std::to_string(need_[i]);
+        // Commas like the rest of the game: "84142 / 100000" is a number nobody reads at a glance.
+        const std::string prog = gfx::FmtInt(std::min(have_[i], need_[i])) + " / " + gfx::FmtInt(need_[i]);
         gfx::DrawText(p, r.x + r.w - 70 - p.TextWidth(prog, 15), r.y + 5, 15, prog,
                       done ? RGB(0.72f, 1.f, 0.72f) : RGB(0.92f, 0.95f, 1.f, 0.8f));
         p.Diamond(r.x + r.w - 56, r.y + 13, 16, 16, RGB(1.f, 0.82f, 0.25f));

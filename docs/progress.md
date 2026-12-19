@@ -1233,3 +1233,8 @@ still line up down the list.
 
 Checked at 16:9 and at 1600x720: Build rows now show one or two numbers, Upgrade is unchanged (every level costs
 all three). Shots: w24_build.png, w24_upgrade.png.
+
+## Dec 19, 21:52 - Objectives progress reads with commas
+The objective rows printed "84142 / 100000" while every other number in the game is grouped ("84,142"). The
+progress figures now go through the same formatter, so the loot objectives read at a glance. Nothing else on the
+screen moved; the column was already right-aligned against the reward diamond. Shot: w25_goals.png.
