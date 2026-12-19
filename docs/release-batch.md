@@ -3,15 +3,18 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha 04910bbe, asset 906499939, built from 0439199)
+## In the published APK now (sha c7fe47d1, asset 906546879, built from e29b087)
 - Locked-hero padlock reads as a padlock (dark disc, shackle, keyhole).
 - Title screen PLAY is a gold plate in a bronze bevel, with a slow breath.
 - Battle result panel reports troop losses ("Lost: Infantry x3, Archer x1" / "No troops lost" in green).
 - Loading screen teaches one control per launch (five tips, rotated by the clock).
+- Phone-shaped screens (wider than 16:9): sprite icons no longer drift off their buttons. On the home
+  screen the campaign tent, attack swords, builder hammer and currency crowns sat 160px left of them.
+- Battle: a tap that sends no squad now marks the spot and says why ("Can't send troops there",
+  "No Infantry left to send").
 
 ## Pending in the next batch
-- Phone-shaped screens (wider than 16:9): sprite icons no longer drift off their buttons. On the home screen the campaign tent, attack swords, builder hammer and currency crowns sat 160px left of their buttons.
-- Battle: a tap that sends no squad now marks the spot and says why ("Can't send troops there", "No Infantry left to send").
+- (nothing yet)
 
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new
