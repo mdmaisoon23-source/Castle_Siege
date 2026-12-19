@@ -48,7 +48,8 @@ static std::string Ago(long long when) {
 
 class BattleLogScene final : public IScene {
 public:
-    void OnEnter(Services& s) override { s_ = &s; s.audio->PlayMusic({ "Battle Chests", std::string(CivName(Game().hero)) + " - Keep" }, true); }
+    void OnEnter(Services& s) override { s_ = &s; s.audio->PlayMusic({ "Battle Chests", std::string(CivName(Game().hero)) + " - Keep" }, true);
+        if (const char* tb = std::getenv("CS_TEST_LOGTAB")) tab_ = std::atoi(tb) ? 1 : 0; }   // dev: open the attack log
 
     void Update(float dt, const InputState& in) override {
         t_ += dt; toastT_ = std::max(0.f, toastT_ - dt);

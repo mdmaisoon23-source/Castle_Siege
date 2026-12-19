@@ -781,7 +781,10 @@ private:
         timeLeft_ = 4 * 60 + 40; keepDead_ = false;   // real game: ~4m 21s left about 20s into a fight
         pctDisp_ = 0.f; starT_[0] = starT_[1] = starT_[2] = -1.f;
         fast_ = false;
-        if (std::getenv("CS_TEST_RESULT")) { over_ = true; endT_ = 4.f; }   // dev: show the result panel at once
+        if (const char* rq = std::getenv("CS_TEST_RESULT")) {   // dev: show the result panel at once
+            if (std::string(rq) == "win") { for (Bld& b : blds_) b.hp = 0.f; keepDead_ = true; }   // ...or as a 3-star win
+            over_ = true; endT_ = 4.f;
+        }
     }
 
     // ============================================================ UI input
@@ -2554,9 +2557,13 @@ private:
             p.Star(sx - 1, sy - 2, 11 * pop, on ? RGB(1.0f, 0.95f, 0.6f) : RGB(0.88f, 0.90f, 0.94f));
         }
         gfx::DrawTextCentered(p, 640, 66, 18, std::to_string((int)std::round(pctDisp_ * 100.f)) + "%", RGB(1, 1, 1));
-        int secs = (int)timeLeft_;
-        gfx::DrawTextCentered(p, 640, 94, 20, "Battle ends in:", RGB(1.0f, 0.95f, 0.75f));
-        gfx::DrawTextCentered(p, 640, 124, 30, std::to_string(secs / 60) + "m " + std::to_string(secs % 60) + "s", RGB(1, 1, 1));
+        // the clock only means something while the fight is running: behind the result panel it showed a
+        // stranded "Battle ends in:" with its value hidden under the panel
+        if (!over_) {
+            int secs = (int)timeLeft_;
+            gfx::DrawTextCentered(p, 640, 94, 20, "Battle ends in:", RGB(1.0f, 0.95f, 0.75f));
+            gfx::DrawTextCentered(p, 640, 124, 30, std::to_string(secs / 60) + "m " + std::to_string(secs % 60) + "s", RGB(1, 1, 1));
+        }
 
         if (!started_ && !over_) {
             float a = 0.6f + 0.4f * std::sin(t_ * 4.f);

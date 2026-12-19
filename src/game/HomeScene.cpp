@@ -74,6 +74,7 @@ public:
         if (const char* z = std::getenv("CS_ZOOM")) zoom_ = std::clamp((float)std::atof(z), 0.85f, 1.75f);
         if (const char* pn = std::getenv("CS_PAN")) { float x = 0, y = 0; if (std::sscanf(pn, "%f,%f", &x, &y) == 2) { camX_ = x; camY_ = y; ClampCamera(); } }
         if (const char* sl = std::getenv("CS_TEST_SELECT")) { int i = std::atoi(sl); if (i >= 0 && i < (int)cells_.size()) sel_ = i; }   // dev: open a building panel
+        if (std::getenv("CS_TEST_MOVE")) { moveMode_ = true; Toast("Move mode: drag buildings and walls. Tap a wall to turn it."); }   // dev: show the move overlay
         SettleObjectives();
         RefreshNextObjective();
         std::string civ = CivName(Game().hero);
@@ -262,9 +263,10 @@ public:
         if (!battleOn_) { DrawHud(p); DrawInfo(p); }
         if (toastT_ > 0) {
             float a = std::min(1.f, toastT_);
+            // over the field, not the top strip: a long line used to run into the resource bars on the right
             float w = p.TextWidth(toast_, 24) + 40;
-            p.Fill(640 - w / 2, 150, w, 44, RGB(0.05f, 0.06f, 0.1f, 0.75f * a));
-            gfx::DrawTextCentered(p, 640, 158, 24, toast_, RGB(1, 0.95f, 0.75f, a));
+            p.Fill(640 - w / 2, 492, w, 44, RGB(0.05f, 0.06f, 0.1f, 0.75f * a));
+            gfx::DrawTextCentered(p, 640, 500, 24, toast_, RGB(1, 0.95f, 0.75f, a));
         }
         DrawBattle(p);
         DrawRaidCard(p);

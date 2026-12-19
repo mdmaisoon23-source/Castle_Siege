@@ -1405,3 +1405,9 @@ w62_research_1600x720.png, crops z_resfoot_1280.png, z_resfoot_1600.png.
 - Battle log: the opponent marker is now the raider's own hero portrait in a small metal frame (drawn from ui/heroes_packed.png using the entry's hero index), replacing the flat green tile. A filled rectangle of any colour read as a missing texture; a face does not. Checked at 1:1 at 1280x720 and at 1600x720.
 - Army Camp: the training panel's "Army space used / capacity" bar is drawn as a footer in the busy state too (it was idle-only), so a running queue no longer leaves the lower half of the panel blank. The bar turns red when the army is over capacity, matching the OVER bar at the top of the screen.
 - Published batch: asset 907215416, sha 3f5e48cc (13,439,074 bytes), built from 7acdca4, release cert verified, download-back sha256 matches.
+
+## 2026-12-20 00:30 IST - result clock, toast placement, three dev hooks
+- Battle result: the "Battle ends in: 4m 40s" clock is no longer drawn once the result panel is up. It used to show a stranded label with the time hidden behind the panel.
+- Home: the toast line moved from the top strip (y=158) to mid-field (y=500). A long line such as the move-mode hint ran across the resource bars on the right; over the field it is clear of the HUD, and the raid card still draws over it.
+- Dev hooks: CS_TEST_LOGTAB=1 opens the Attack Log tab, CS_TEST_MOVE=1 opens move mode with its hint, CS_TEST_RESULT=win forces a 3-star victory panel. Screenshots only.
+- Swept with no defect found this round: Attack Log tab at 1280x720 and 1600x720 (three real entries, scrolling hint, replay buttons), the leave-battle dialog at 1600x720, the victory result panel at 1600x720, move mode at 1600x720.
