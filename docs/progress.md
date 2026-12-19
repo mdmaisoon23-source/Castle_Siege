@@ -566,3 +566,29 @@ While in there: a defender at a level past the end of its wiki table was spawned
 building level 9, templars at level 6, the ram at its blank levels 4 and 7. `SpecTroopHpCarry` /
 `SpecTroopAtkCarry` now walk down to the nearest real cell, and VillageScene's duplicate crossbow/ram
 tables are gone (they read the generated ones).
+
+## Dec 19 - campaign re-measured after the new units became real kinds
+
+Headless harness, 38-unit army at troop level 3 (9 infantry / 12 archer / 4 cavalry / 2 templar /
+8 crossbowman / 3 battering ram), one run per level:
+
+| Level | Result | % | Stars | Clock | Lost | Defenders |
+|---|---|---|---|---|---|---|
+| 1 | win | 100 | 3 | 7s | 0 | 8 |
+| 2 | win | 100 | 3 | 8s | 0 | 10 |
+| 3 | win | 100 | 3 | 13s | 0 | 12 |
+| 4 | win | 100 | 3 | 11s | 0 | 14 |
+| 5 | win | 100 | 3 | 19s | 0 | 19 |
+| 6 | win | 100 | 3 | 22s | 0 | 21 |
+| 7 | win | 100 | 3 | 30s | 0 | 23 |
+| 8 | win | 100 | 3 | 37s | 3 | 28 |
+| 9 | win | 100 | 3 | 43s | 2 | 32 |
+| 10 | win | 100 | 3 | 53s | 10 | 39 |
+
+That is a real shift from the Dec 19 morning numbers, where the 51-unit mixed army (no crossbowmen)
+was wiped at level 10 and needed 74 units at troop level 6. Two control runs at level 10 say where it
+comes from: the same army without its rams still wins (35 units, 14 lost), but without its crossbowmen
+it loses at 8% with every man dead. The crossbowman's preferred target is the tower, and towers are
+what kills the infantry, so eight squads of them are now the answer to the tower-heavy last third -
+which is what the real game intends, but it does mean 8-10 no longer bite. Retuning them is a taste
+call, not a defect: a tower/garrison bump for 8-10 is the lever if the user wants the last third back.
