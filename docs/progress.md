@@ -986,3 +986,12 @@ effect, its level, its gold cost, its time and a footer saying research runs whi
   up, probably because asset upload happens in the render pass, so that experiment was reverted).
   The before/after measurement on levels 8 and 9 is the next step, with the documented figures to
   beat: level 8 costs 10 men, level 9 costs 28 (111s).
+- 2026-12-19 16:27 Published. The arm64 build carries both of today's steps: the move-mode
+  outlines (381e367) and the cavalry preferred target (4d2ccc1). Release asset replaced under the
+  same name, sha256 6859b61cc4b8a19f06d0122d32be1ec61de605d22dd87800c12e3183247e5488, 13,389,922
+  bytes, verified by downloading the asset back and comparing the hash. The same tree was built for
+  x86_64, installed on the API 24 emulator and played: the title screen, Home, the campaign list and
+  two level-1 battles all ran, with the 27/24/12 army deploying and the fight ending in a 3-star
+  victory. What that run did not isolate is a clean frame of the cavalry crossing to the garrison -
+  level 1's garrison dies too fast to catch it - so the cavalry change is proven to compile, run and
+  fight, not yet proven to change the fight in the way it was written to.
