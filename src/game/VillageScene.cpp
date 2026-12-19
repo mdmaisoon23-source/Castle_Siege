@@ -204,6 +204,11 @@ private:
 
     // Order is also the save order, so new types are appended: old saves keep their meaning.
     enum UT { kSword, kArcher, kKnight, kGiant, kCata, kKing, kMage, kCross, kRam, kUT };
+    static const int kCav = kKnight;            // the stat table's "Cavalry" sits at kKnight
+    // How far a cavalryman will leave its line to reach a defender. The field is 14 tiles across,
+    // so 12 covers the courtyard and the whole approach while still letting a chase over a routed
+    // man running for the map edge give up and get back to the buildings.
+    static constexpr float kCavSeek = 12.f;
     struct UStat { const char* name; float hp, dmg, range, speed, cd; int count; bool hero, prefDef; };
     static const UStat& St(int t) {
         // HP/per-hit damage from docs/spec/troops.md level 1 (King/Sultan stay ESTIMATE heroes).
@@ -1169,6 +1174,18 @@ private:
         }
     }
 
+    // Nearest live defender within maxD, or -1. Used by the cavalry's preferred target and by the
+    // debug hook that reports how far a chase actually goes.
+    int NearestDefender(float x, float y, float maxD) const {
+        int best = -1; float bd = maxD;
+        for (int i = 0; i < (int)defs_.size(); ++i) {
+            const Def& d = defs_[i]; if (!d.alive) continue;
+            const float dd = Dist(x, y, d.x, d.y);
+            if (dd < bd) { bd = dd; best = i; }
+        }
+        return best;
+    }
+
     int PickTarget(const Unit& u) const {
         int best = -1; float bd = 1e9f;
         // The wiki gives the Battering Ram one preference: gates. It goes for the nearest live gate
@@ -1223,6 +1240,25 @@ private:
                     HurtD(di, u.dmg * dmgMul * HeroMul(u.type)); Snd("battle/sword");
                 }
                 continue;
+            }
+
+            // Cavalry's wiki preference is foot soldiers, and the garrison are the foot soldiers
+            // here. So a cavalryman crosses the field to the nearest live defender instead of
+            // ploughing into the nearest building. Two limits keep it from stalling the battle: it
+            // only chases a man within kCavSeek tiles, and a squad the player has ordered somewhere
+            // keeps that order.
+            if (u.type == kCav && !u.ordered) {
+                const int ci = NearestDefender(u.x, u.y, kCavSeek);
+                if (ci >= 0) {
+                    const float dx = defs_[ci].x - u.x, dy = defs_[ci].y - u.y;
+                    const float dd = std::sqrt(dx * dx + dy * dy);
+                    u.flip = ((defs_[ci].x - defs_[ci].y) - (u.x - u.y)) < 0;
+                    if (dd > 0.0001f) {
+                        u.x += dx / dd * spd * dt; u.y += dy / dd * spd * dt;
+                        u.phase += dt * 9.f * spd / 1.7f;
+                    }
+                    continue;
+                }
             }
 
             if (u.target < 0 || blds_[u.target].dead || (!u.ordered && (u.retarget -= dt) < 0)) {
