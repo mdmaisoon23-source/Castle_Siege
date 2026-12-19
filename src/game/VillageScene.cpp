@@ -638,9 +638,20 @@ private:
         // a garrison man died to the first cavalry swing and never landed a blow, so levels 1-9 cost
         // the attacker nothing. A garrison man now stands up to a few hits and the towers get a
         // per-level damage multiplier, so a late castle actually costs an army.
-        defPow_ = lvl_ ? 1.f + 0.07f * (float)(lvl_ - 1) : 1.f;      // level 10 towers hit ~1.6x
-        const int nDef = lvl_ ? 6 + lvl_ * 2 : 10;
-        const float defHp = lvl_ ? 220.f + 90.f * (float)(lvl_ - 1) : 200.f;
+        // Late-game hardening. Measured Dec 19: once the crossbowman (preferred target: towers) was in
+        // the army, a 38-unit troop-level-3 army 3-starred 8-10, so the last third cost nothing. This
+        // scales the garrison's health and the towers' damage from level 6 up (1.15x at 6 rising to
+        // 1.75x at 10) and adds garrison men from 8 up (4 a level), and nothing below 6 moves: levels
+        // 1-5 keep exactly the curve they were measured with. Final numbers in docs/progress.md.
+        // CS_LATE_SLOPE and CS_LATE_EXTRA override the two levers for tuning runs.
+        float lateSlope = 0.15f;
+        if (const char* e = std::getenv("CS_LATE_SLOPE")) { const float v = (float)std::atof(e); if (v >= 0.f) lateSlope = v; }
+        const float lateHard = (lvl_ >= 6) ? 1.f + lateSlope * (float)(lvl_ - 5) : 1.f;
+        defPow_ = (lvl_ ? 1.f + 0.07f * (float)(lvl_ - 1) : 1.f) * lateHard;   // towers
+        float extraDef = 4.f;                      // extra garrison men per level from 8 up
+        if (const char* e = std::getenv("CS_LATE_EXTRA")) { const float v = (float)std::atof(e); if (v >= 0.f) extraDef = v; }
+        const int nDef = (lvl_ ? 6 + lvl_ * 2 : 10) + (lvl_ >= 8 ? (int)(extraDef * (float)(lvl_ - 7)) : 0);
+        const float defHp = (lvl_ ? 220.f + 90.f * (float)(lvl_ - 1) : 200.f) * lateHard;
         for (int i = 0; i < nDef && !walk_.empty(); ++i) {
             Def d; Vec2 r = walk_[(size_t)(Rnd() * walk_.size()) % walk_.size()];
             d.x = d.wx = r.x; d.y = d.wy = r.y; d.phase = Rnd() * 6; d.hp = d.maxHp = defHp;

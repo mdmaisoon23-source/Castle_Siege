@@ -592,3 +592,42 @@ it loses at 8% with every man dead. The crossbowman's preferred target is the to
 what kills the infantry, so eight squads of them are now the answer to the tower-heavy last third -
 which is what the real game intends, but it does mean 8-10 no longer bite. Retuning them is a taste
 call, not a defect: a tower/garrison bump for 8-10 is the lever if the user wants the last third back.
+
+## Dec 19 - the last third tuned back to a fight
+
+The crossbowman made 8-10 free (table above). Levels 6-10 now carry two extra levers in
+VillageScene::InitBattle, both zero below level 6 so 1-5 keep the curve they were measured with:
+garrison health and tower damage get a multiplier of 1 + 0.15 x (level - 5) (1.15x at 6, 1.75x at 10),
+and the garrison gets four more men per level from 8 up. `CS_LATE_SLOPE` and `CS_LATE_EXTRA` override
+them for tuning runs.
+
+Final curve, 38-unit troop-level-3 army (9 infantry / 12 archer / 4 cavalry / 2 templar /
+8 crossbowman / 3 ram), one run per level:
+
+| Level | Result | Stars | Clock | Lost | Defenders |
+|---|---|---|---|---|---|
+| 1 | win | 3 | 7s | 0 | 8 |
+| 2 | win | 3 | 8s | 0 | 10 |
+| 3 | win | 3 | 13s | 0 | 12 |
+| 4 | win | 3 | 11s | 0 | 14 |
+| 5 | win | 3 | 19s | 0 | 19 |
+| 6 | win | 3 | 23s | 0 | 21 |
+| 7 | win | 3 | 31s | 1 | 23 |
+| 8 | win | 3 | 41s | 5 | 32 |
+| 9 | win | 3 | 47s | 11 | 40 |
+| 10 | win | 3 | 65s | 23 | 51 |
+
+Strong army at level 10 (56 units at troop level 5: 15/18/8/4/0/8/3): win, 3 stars, 47s,
+**27 of 56 lost** before the extra garrison men were added, **18 of 56 (32%)** with them - the
+quarter-to-a-third the brief asked for.
+
+How the two levers were picked, all at level 10 unless said otherwise: the multiplier alone at 0.15
+cost the strong army 18 men but left the mid army winning with 20 lost; at 0.25 it cost the strong
+army 27 (48%, too much) while level 8 only cost 7 and level 9 11; at 0.40 levels 8 and 9 cost 10 and
+20 but the strong army would have lost far more than a third. Extra defenders alone barely moved it
+(level 8: 5 lost at +4, 5 lost at +6) because the fight is decided by tower fire, not by a few more
+men. The pair that lands on the brief is 0.15 with +4 a level from 8.
+
+Level 6 still costs nothing: it does not respond to the multiplier (0 lost even at 1.45x) because its
+castle is thin - 21 defenders and no towers worth the name. Making 6-7 cost men needs a castle change
+(more towers in those layouts), which is a different lever from the one approved here.
