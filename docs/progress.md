@@ -1006,3 +1006,14 @@ effect, its level, its gold cost, its time and a footer saying research runs whi
   because Xvfb offers no GLX and the renderer never comes up. That is why the curve was not
   re-measured. Measuring it needs either a real GL context, a headless path that does not create a
   window, or a fight driven on the emulator, and it should be settled before the next publish.
+- 2026-12-19 17:35 The box stalled at 17:21 (a Gradle build and the TCG emulator on two cores, load
+  average 9) and nothing could be checked for a while; it recovered once the emulator, Gradle and
+  the leftover harness runs were killed, and the tree is clean at 442d043 with the chase log back
+  behind `CS_DEBUG_CAV` (the unconditional version used for one emulator build is gone, nothing
+  uncommitted). What the emulator showed of the new chase rule before the stall: with an army of
+  cavalry alone on The Citadel, one squad deployed outside the south wall and by the next look the
+  squad was gone from the field with destruction still at 0% - cavalry crossing the courtyard
+  towards the garrison instead of stopping at the first building, and dying to the towers and the
+  garrison on the way. That is the intended behaviour and it is also a real balance cost, which is
+  why the curve needs measuring before the next publish. It is not visual proof: a still frame
+  cannot show a unit that has already died, and I did not catch the squad mid-cross.
