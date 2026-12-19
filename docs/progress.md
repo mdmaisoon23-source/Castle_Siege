@@ -1506,3 +1506,22 @@ freshly rolled opponent - not a re-run of the fight in the row. It now says "Fig
 defence row is untouched: "Revenge" still rolls the raider, "Watch" still replays the real fight. Verified at
 1600x720 and 1280x720 (w116_logattack_1600x720.png, crop z_fightagain.png; the defence tab re-checked in
 w117_logdef_1600x720.png, crop z_revenge.png).
+
+## Dec 20, 3:05am - building panel: a requirement is not a button
+The panel on the map drew the same green button in three different situations: a real upgrade, an upgrade
+you cannot buy yet, and nothing left to buy. Only the first is an action, so the other two now read as
+status plates.
+- Max level: the plate is grey and says "Max", with no cost line and no hover/press state. Before, it was a
+  live green "Upgrade" that only raised "Already at max level", plus a duplicate "Max level" line under the
+  name. (w125_maxlevel_1600x720.png, crop z_panel_max.png - Guard House at level 10.)
+- Age gate: same grey plate, labelled "Age 5" at 20px so it fits the 124px plate, and the hotspot is off
+  (`upgradeHot_` also checks the age requirement), so a tap does nothing instead of toasting. This matches
+  the Upgrade list screen, which already draws "AGE N" for a gated building. (w127_gate_1600x720.png and
+  w133_gate1280.png, crop z_w127_gate.png / z_w133_gate1280.png - Guard House level 4, Age 4.)
+- Cost line: a resource the upgrade does not use is no longer printed as a "0". The Guard House line was
+  "0 / 0 / 14,500" and is now the stone icon and 14,500 alone, the same rule the Army Camp's cost string and
+  the Build list already follow. Repair costs (all three non-zero) are untouched.
+- No regression on the normal path: a level-4 Wall still shows the green "Upgrade" at 24px with all three
+  costs (w132_sel1_1600x720.png, crop z_w132_sel1.png), and the damaged Archer Tower still shows green
+  "Repair" with its three costs (w128_keep_1600x720.png).
+Checked at 1600x720 and 1280x720; the save was restored from /tmp/castle.sav.bakM after every shot.

@@ -99,3 +99,7 @@ Publish when the batch is worth installing, not after each fix.
   because training never granted the hero, so the ability could not be reached.
 - Army Camp: the King and Sultan rows show the hero's level and "pennants" instead of selling them for food,
   and "King x 0" no longer contradicts a trained hero.
+- Building panel: an upgrade you cannot buy yet is no longer a green button. At max level it is a grey "Max"
+  plate instead of a live "Upgrade" that only says "Already at max level", and an age-locked building shows a
+  grey "Age N" plate that does nothing on a tap. The cost line also stops printing a "0" for a resource the
+  upgrade does not use ("0 / 0 / 14,500" is now just 14,500 stone).

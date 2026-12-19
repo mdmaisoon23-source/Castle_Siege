@@ -74,6 +74,11 @@ public:
         if (const char* z = std::getenv("CS_ZOOM")) zoom_ = std::clamp((float)std::atof(z), 0.85f, 1.75f);
         if (const char* pn = std::getenv("CS_PAN")) { float x = 0, y = 0; if (std::sscanf(pn, "%f,%f", &x, &y) == 2) { camX_ = x; camY_ = y; ClampCamera(); } }
         if (const char* sl = std::getenv("CS_TEST_SELECT")) { int i = std::atoi(sl); if (i >= 0 && i < (int)cells_.size()) sel_ = i; }   // dev: open a building panel
+        if (const char* st = std::getenv("CS_TEST_SELECT_TYPE")) {   // dev: open the panel of the first building of that type
+            const int ty = std::atoi(st);
+            for (int i = 0; i < (int)cells_.size(); ++i)
+                if (cells_[i].type == ty) { sel_ = i; break; }
+        }
         if (std::getenv("CS_TEST_MOVE")) { moveMode_ = true; Toast("Move mode: drag buildings and walls. Tap a wall to turn it."); }   // dev: show the move overlay
         if (std::getenv("CS_TEST_DAMAGE")) {   // dev: wreck one building so the repair panel can be photographed
             for (int i = 0; i < (int)cells_.size(); ++i)
@@ -129,7 +134,10 @@ public:
         settingsHot_ = Hit(settingsR_);
         goalsHot_ = Hit(goalsR_);
         nextHot_ = nextObj_ >= 0 && Hit(nextR_);
-        upgradeHot_ = sel_ >= 0 && !moveMode_ && Hit(upgradeR_);
+        // A maxed building has nothing to upgrade: no hotspot, so the plate below is decoration only.
+        upgradeHot_ = sel_ >= 0 && !moveMode_ && Hit(upgradeR_) &&
+                      cells_[sel_].level < kMaxLevel && cells_[sel_].construction_remaining <= 0.f &&
+                      (cells_[sel_].type < 0 || Age() >= BuildingAgeRequired(cells_[sel_].type, cells_[sel_].level + 1));
     }
 
     void Update(float dt, const InputState& in) override {
@@ -1622,6 +1630,7 @@ private:
         gfx::DrawText(p, x, 682, 15, label, RGB(1.f, 0.95f, 0.8f));
         x += p.TextWidth(label, 15) + 10;
         for (int i = 0; i < 3; ++i) {
+            if (cost[i] <= 0) continue;      // a resource this upgrade does not use is not a "0"
             const std::string v = gfx::FmtInt(cost[i]);
             DrawIconSp(ic[i], x + 9, 691, 18);
             gfx::DrawText(p, x + 20, 682, 15, v, RGB(1.f, 0.95f, 0.8f));
@@ -1637,10 +1646,16 @@ private:
         gfx::DrawTextOutlined(p, 444, 654, 20, "Level " + std::to_string(c.level), RGB(1.f, 0.9f, 0.5f));
         float k = upgradeHot_ ? 1.06f : 1.f;
         Rect r{ upgradeR_.x - upgradeR_.w * (k - 1) / 2, upgradeR_.y - upgradeR_.h * (k - 1) / 2, upgradeR_.w * k, upgradeR_.h * k };
+        const bool maxed = c.level >= kMaxLevel && c.construction_remaining <= 0.f && !c.damaged;
+        const bool gated = !maxed && c.type >= 0 && Age() < BuildingAgeRequired(c.type, c.level + 1);
         p.Fill(r.x - 3, r.y - 3, r.w + 6, r.h + 6, RGB(0.08f, 0.1f, 0.08f));
-        p.Fill(r.x, r.y, r.w, r.h, RGB(0.18f, 0.5f, 0.18f));
-        p.Fill(r.x, r.y, r.w, r.h * 0.5f, RGB(0.28f, 0.68f, 0.26f));
-        const bool ageGated = c.type >= 0 && Age() < BuildingAgeRequired(c.type, c.level + 1);
+        if (maxed || gated) {   // nothing to buy yet: a grey plate, not a green button that only toasts
+            p.Fill(r.x, r.y, r.w, r.h, RGB(0.34f, 0.35f, 0.38f));
+            p.Fill(r.x, r.y, r.w, r.h * 0.5f, RGB(0.46f, 0.47f, 0.50f));
+        } else {
+            p.Fill(r.x, r.y, r.w, r.h, RGB(0.18f, 0.5f, 0.18f));
+            p.Fill(r.x, r.y, r.w, r.h * 0.5f, RGB(0.28f, 0.68f, 0.26f));
+        }
         if (c.construction_remaining > 0.f) {
             gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 12, 24, "Finish", RGB(1, 1, 1));
             const float frac = c.construction_total > 0.f
@@ -1656,11 +1671,13 @@ private:
             DrawCostLine(p, "Repair", rc);
             return;
         }
-        gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 10, 24, ageGated ? ("Age " + std::to_string(BuildingAgeRequired(c.type, c.level + 1))) : "Upgrade", RGB(1, 1, 1));
-        if (c.level < kMaxLevel) {
+        gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 10, maxed ? 24.f : (gated ? 20.f : 24.f),
+                              maxed ? "Max" : (gated ? ("Age " + std::to_string(BuildingAgeRequired(c.type, c.level + 1))) : "Upgrade"),
+                              (maxed || gated) ? RGB(0.88f, 0.88f, 0.90f) : RGB(1, 1, 1));
+        if (!maxed) {   // at max level the plate already says so; a second "Max level" line just repeated it
             int cost[3]; BuildingUpgradeCost(c.type, c.level, cost);
             DrawCostLine(p, "Cost", cost);
-        } else gfx::DrawText(p, 444, 682, 16, "Max level", RGB(1.f, 0.95f, 0.8f));
+        }
     }
 
     Rect nextR_{};
