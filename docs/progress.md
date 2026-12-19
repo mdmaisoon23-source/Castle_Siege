@@ -473,3 +473,7 @@ Defence stand-in for the new units: the defence battle still fields seven troop 
 castle is raided the crossbowmen are added to the archer slot and the ram to the siege slot (both in
 the strength estimate that sizes the raid and in the garrison the replay fights with). They defend;
 they just do not appear under their own names in a defence report yet.
+
+Battle Log: the log keeps six troop slots, so an attack with the new units counts the crossbowmen with
+the archers and the ram with the siege engines (a level 1 attack with 12 archers and 6 crossbows logs
+18 archers). Verified in battlelog.txt.

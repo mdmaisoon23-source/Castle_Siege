@@ -956,6 +956,9 @@ private:
         r.delta = r.stars > 0 ? 10 * r.stars + 5 : -(15 + (int)(h % 11));
         r.hero = Game().hero;
         for (int i = 0; i < 6; ++i) r.troops[i] = std::max(0, startCounts_[i] - counts_[i]);
+        // The Battle Log keeps six troop slots, so the two Dec 19 units are logged with their kin.
+        r.troops[1] += std::max(0, startCounts_[kCross] - counts_[kCross]);
+        r.troops[4] += std::max(0, startCounts_[kRam] - counts_[kRam]);
         // Loot comes out of the enemy's storages: the share of the castle's resource buildings
         // (storehouse counts double) that were destroyed, not just the overall destruction %.
         float storTotal = 0.f, storLost = 0.f;
