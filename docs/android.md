@@ -44,23 +44,64 @@ Output: `build-android-apk/CastleSiege.apk`, debug-signed (install with `adb ins
 
 ## What is verified, and what is not
 
-Verified on 2026-12-09 on a Linux box with NDK r27, build-tools 34.0.0 and JDK 17:
+Verified on 2026-12-19 on a Linux box with no `/dev/kvm` (2 cores, 1 GB RAM), NDK r27c,
+build-tools 34.0.0, JDK 17 and the SDK's own emulator:
 
-- the native game compiles and links for `arm64-v8a` against SDL2 2.30.9 (`libmain.so`);
-- `javac` + `d8` produce `classes.dex` from `MainActivity` and SDL's Java bridge;
-- `aapt2` packages the manifest, the dex, the three arm64 libraries and the asset tree;
-- `apksigner verify` passes, and `aapt2 dump badging` reports package
-  `org.instinct.castlesiege`, launchable `MainActivity`, `uses-gl-es 0x30000`, minSdk 21,
-  targetSdk 34.
+- the whole pipeline in `scripts/build_android_apk.sh` runs end to end for `arm64-v8a` and for
+  `x86_64`, and `apksigner verify` passes on both;
+- on an Android 7 (API 24) x86_64 emulator the APK installs, launches and renders. The title
+  screen comes up, a tap on PLAY lands on the home village with the HUD, resources and buttons
+  drawn, and the process stays up. That exercises the parts that could not be checked by building:
+  SDL running `SDL_main` out of `libmain.so`, the GLES 3.0 context and shaders, the first-launch
+  asset unpack into internal storage, the `chdir`, and touch arriving as mouse events.
 
-NOT verified, because this machine has no device or emulator (no `/dev/kvm`):
+Still NOT verified:
 
-- the game actually running on a phone: GLES shader compile on a real driver, touch mapping
-  (SDL turns touches into mouse events, which the UI already uses), audio output, frame rate;
-- the first-launch asset unpack on a real device, and the save file landing in internal storage;
-- the back button and app pause/resume behaviour.
+- an arm64 phone. The emulator refuses ARM guests on an x86 host, so the phone build has never
+  run. It is the same source and the same assets with only the ABI changed, but that is not the
+  same as having run it;
+- audio output, frame rate on a real GPU driver, pause/resume and the back button.
 
-Install the built APK on a 64-bit Android phone (Android 5.0+) to check those.
+Install `build-android-apk/CastleSiege.apk` on a 64-bit Android phone (5.0+) to close those.
+### Trying to run the arm64 build on this box (Dec 19)
+
+The SDK does offer an `arm64-v8a` image for API 24 and it downloads fine, but the emulator refuses
+it on an x86 host: `FATAL | QEMU2 emulator does not support arm64 CPU architecture`. There is no
+KVM here either, so no path to executing arm64 code on this machine. What was checked instead, on
+the arm64 artefacts themselves: `libmain.so` and `libSDL2.so` are both ELF64 AArch64, and every
+`DT_NEEDED` entry resolves - `libSDL2.so` and `libc++_shared.so` ship inside the APK, the rest
+(`libGLESv3`, `libGLESv2`, `libGLESv1_CM`, `libOpenSLES`, `liblog`, `libandroid`, `libm`, `libdl`,
+`libc`) are platform libraries present since API 21. That rules out the common arm64 packaging
+failures (wrong ABI, missing dependency) but it is not the same as running it.
+
+The arm64 APK is published on the `windows-latest` release as
+`CastleSiege-android-arm64-emulator-verified-only.apk`, with the caveat written into the release
+notes. It is built by hand, so it does not follow the code automatically the way the Windows zip
+does: rebuild it with `scripts/build_android_apk.sh` and re-upload after any change worth shipping.
+
+
+
+## Emulator recipe (software emulation, no KVM)
+
+The emulator refuses an x86_64 image without a hardware accelerator unless software emulation is
+forced explicitly, and `avdmanager` would not create an AVD against a hand-assembled SDK (it reports
+"Valid system image paths are: null"), so the AVD is written by hand:
+
+```bash
+export ANDROID_I_WANT_MY_TCG=yes        # QEMU TCG; boots in about two minutes on 2 cores
+mkdir -p ~/.android/avd/siege.avd       # plus siege.ini and config.ini (below)
+$ANDROID_SDK/emulator/emulator -avd siege -no-window -no-audio -no-snapshot \
+    -accel off -gpu swiftshader_indirect -memory 1024 -no-metrics &
+adb install -r build-android-apk/CastleSiege.apk
+adb shell am start -n org.instinct.castlesiege/.MainActivity
+adb shell screencap -p /sdcard/shot.png && adb pull /sdcard/shot.png .
+```
+
+`config.ini` needs `abi.type=x86_64`, `image.sysdir.1=system-images/android-24/default/x86_64/`,
+`hw.cpu.arch=x86_64`, `hw.ramSize=512`, `hw.lcd.width=1280`, `hw.lcd.height=720`; `siege.ini`
+points `path` at the `.avd` directory and sets `target=android-24`. Build the APK for the emulator
+with `ABI=x86_64 scripts/build_android_apk.sh`, and wipe `build-android/` first: the CMake cache
+keeps the previous ABI and the link then fails with "incompatible with elf_x86_64".
 
 ## Known gaps
 
