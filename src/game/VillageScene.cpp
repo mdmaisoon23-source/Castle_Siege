@@ -37,7 +37,9 @@ public:
         // InitBattle: a campaign win clears Game().campaignLevel, and Replay must not silently
         // turn the fight into a skirmish on a different castle.
         fightLvl_ = Game().campaignLevel >= 0 ? Game().campaignLevel + 1 : 0;
-        InitBattle(); s.audio->PlayMusic({ std::string(CivName(Game().hero)) + " - Attack" }, true); }
+        InitBattle(); s.audio->PlayMusic({ std::string(CivName(Game().hero)) + " - Attack" }, true);
+        if (std::getenv("CS_TEST_QUIT")) { started_ = true; confirmQuit_ = true; }   // debug: show the leave dialog
+    }
 
     void Update(float dt, const InputState& in) override {
         mx_ = in.mouseX; my_ = in.mouseY;
@@ -175,6 +177,21 @@ public:
         DrawTroopBar(p);
         if (over_) DrawResult(p);
         DrawNoTroops(p);
+        DrawConfirmQuit(p);
+    }
+
+    void DrawConfirmQuit(gfx::Painter& p) {
+        if (!confirmQuit_) return;
+        p.Fill(0, 0, kCanvasW, kCanvasH, RGB(0.f, 0.f, 0.f, 0.6f));
+        p.Bevel(360, 250, 560, 230, RGB(0.55f, 0.50f, 0.40f));
+        p.Fill(374, 264, 532, 202, RGB(0.15f, 0.13f, 0.11f));
+        gfx::DrawTextCentered(p, 640, 286, 32, "Leave the battle?", RGB(1.f, 0.85f, 0.45f));
+        gfx::DrawTextCentered(p, 640, 330, 21, "The troops you have deployed stay lost,", RGB(0.95f, 0.92f, 0.84f));
+        gfx::DrawTextCentered(p, 640, 358, 21, "and the raid ends here.", RGB(0.95f, 0.92f, 0.84f));
+        p.Bevel(stayRect_.x, stayRect_.y, stayRect_.w, stayRect_.h, stayHot_ ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.20f, 0.62f, 0.22f));
+        gfx::DrawTextCentered(p, stayRect_.x + stayRect_.w / 2, stayRect_.y + 19, 20, "KEEP FIGHTING", RGB(1, 1, 1));
+        p.Bevel(leaveRect_.x, leaveRect_.y, leaveRect_.w, leaveRect_.h, leaveHot_ ? RGB(0.80f, 0.34f, 0.28f) : RGB(0.62f, 0.22f, 0.18f));
+        gfx::DrawTextCentered(p, leaveRect_.x + leaveRect_.w / 2, leaveRect_.y + 16, 24, "LEAVE", RGB(1, 1, 1));
     }
 
     // An empty army used to drop you onto a battlefield with nothing to deploy. Say so, and
@@ -836,6 +853,15 @@ private:
     }
 
     void UpdateUi(const InputState& in) {
+        if (confirmQuit_) {
+            stayHot_ = Hit(stayRect_, in);
+            leaveHot_ = Hit(leaveRect_, in);
+            if (in.mouseReleased) {
+                if (stayHot_) { confirmQuit_ = false; s_->audio->PlayEvent("ui/click"); }
+                else if (leaveHot_) { confirmQuit_ = false; Finish(); }
+            }
+            return;
+        }
         if (noTroops_) {                              // the empty-army prompt owns the screen
             if (in.mouseReleased) {
                 if (Hit(trainR_, in)) { s_->changeScene(CreateArmyScene()); return; }
@@ -894,7 +920,7 @@ private:
             dragOK_ = false;
             if (closeHot_) {
                 if (!started_) s_->changeScene(CreateHomeScene());
-                else Finish();
+                else confirmQuit_ = true;
             } else if (fastHot_) fast_ = !fast_;
             return;
         }
@@ -2728,6 +2754,11 @@ private:
     static constexpr float kResPX = (kCanvasW - kResPW) * 0.5f;
     static constexpr float kResPY = (kCanvasH - kResPH) * 0.5f - 4.f;
     Rect closeRect_{}, fastRect_{}, replayRect_{}, homeRect_{};
+    // A started battle costs troops, so the X asks before it throws the fight away: one mis-tap at the
+    // bottom-left corner used to end the raid and spend whatever had already been deployed.
+    bool confirmQuit_ = false;
+    Rect stayRect_{ 420, 396, 200, 62 }, leaveRect_{ 660, 396, 200, 62 };
+    bool stayHot_ = false, leaveHot_ = false;
     std::vector<Item> items_;
 
     std::vector<Bld> blds_; std::vector<Unit> units_; std::vector<Def> defs_; std::vector<Proj> projs_; std::vector<Part> parts_; std::vector<Trap> traps_;

@@ -1330,3 +1330,13 @@ trained out. The Army Camp now reads and writes gold with the rest of the save. 
 when there is something after the front item - with one order in the queue it used to hang over empty space.
 Proved with `CS_TEST_TRAIN=1` (queues two orders) and `CS_TEST_TRAIN_DO=1`: cost 3, gold 549 -> 546, queue 1 -> 0,
 infantry 40 -> 41, and the save's army line reads 41. Shots: w46_army_finish_1280x720.png, w46_army_finish_1600x720.png.
+
+## Dec 19, 22:57 - Battle: the X asks before it throws the raid away
+The battle screen's close button used to end the raid on a single tap, losing every squad already on the field
+with no way back. It now opens a confirm dialog over the dimmed field: "Leave the battle? The troops you have
+deployed stay lost, and the raid ends here." KEEP FIGHTING dismisses it (the raid and the clock carry on), LEAVE
+ends the raid as the X used to. The first cut set KEEP FIGHTING at 24px in a 200px plate and the label ran over
+both bevels, so the label is 20px now and clears them.
+Proved by screenshot with `CS_TEST_QUIT=1` at 1280x720 (w49_quit_1280.png) and 1600x720 (w49_quit_1600.png);
+the dialog is centred and the copy legible at both. Not proved: the X tap that raises it was exercised by the
+hook, not by a click, and the LEAVE path was not run to the result screen.
