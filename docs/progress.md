@@ -996,3 +996,13 @@ effect, its level, its gold cost, its time and a footer saying research runs whi
   victory. What that run did not isolate is a clean frame of the cavalry crossing to the garrison -
   level 1's garrison dies too fast to catch it - so the cavalry change is proven to compile, run and
   fight, not yet proven to change the fight in the way it was written to.
+- 2026-12-19 17:03 Two corrections to the entry above. First, the published APK (16:27, sha256
+  6859b61c...) still carries the 12-tile leash version, because that is the build that was installed
+  and played on the emulator; the source now has the better rule (any live defender, routed men
+  skipped), so the next publish carries it. Do not describe the download as having the chase rule
+  until that publish lands. Second, the harness is not usable in this container today: every
+  `CS_SIM_LEVEL` run under `xvfb-run` produced no `[sim]` line at all - not level 10, not level 1
+  with a 9/8/6 army, not with the debug hook on - so the fight never progresses there, most likely
+  because Xvfb offers no GLX and the renderer never comes up. That is why the curve was not
+  re-measured. Measuring it needs either a real GL context, a headless path that does not create a
+  window, or a fight driven on the emulator, and it should be settled before the next publish.
