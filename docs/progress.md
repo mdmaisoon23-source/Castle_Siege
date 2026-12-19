@@ -1251,3 +1251,15 @@ image fills the screen at any aspect.
 Training past the cap left the bar looking like any other full bar, so nothing explained why the count read
 "Army 107/50". The bar now fills red past 100% and carries a small OVER tag at its right end, inside the bevel.
 Checked at both sizes (w27_army.png at 1600x720, w27_army_16x9.png at 1280x720); the normal state is unchanged.
+
+## Dec 19, 21:59 - Every screen fills the width on a phone wider than 16:9
+The engine grows the canvas sideways on a screen wider than 16:9 and shifts the 1280-wide design space to the
+middle of it, and full-canvas backdrops are supposed to stretch over the whole canvas instead of being shifted.
+That stretch was wrong: it moved the left edge out and grew the width by the same amount, which put the right
+edge at 1280 + shift, so the last 160px of a 1600x720 screen kept the clear colour. The title screen and the
+village escaped it (they draw their own cover), so it read as a Shop/Research/Hero/Army-only problem; nine of the
+ten screens with a drawn ground had the strip. One line in gfx::Painter::Fill now pins a backdrop to the canvas.
+
+Checked at 1600x720: shop, research, hero, army, goals, build, upgrade, settings, log, campaign, battle, loading,
+home all reach both edges (w29_*.png), and shop at 1280x720 is byte-for-byte the same layout as before
+(the fix is a no-op when the canvas is 1280 wide).

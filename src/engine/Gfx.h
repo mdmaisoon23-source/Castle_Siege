@@ -56,7 +56,10 @@ struct Painter {
     // ------------------------------------------------ basic shapes
     void Fill(float x, float y, float w, float h, Color c) {
         if (x <= 0.5f && w >= 1279.f) {                    // full-canvas backdrop: never shifted or zoomed
-            x -= shiftX; w += 2.f * shiftX;
+            // Stretch it over the whole canvas. The old form (x -= shift, w += 2*shift) kept the
+            // right edge at 1280+shift, so every scene with a full-canvas ground left a bare strip
+            // down the right side of a phone wider than 16:9.
+            x = 0.f; w = std::max(w, 1280.f + 2.f * shiftX);
         } else {
             x += shiftX;
             if (zoom != 1.f) { x = zpx + (x - zpx) * zoom; y = zpy + (y - zpy) * zoom; w *= zoom; h *= zoom; }
