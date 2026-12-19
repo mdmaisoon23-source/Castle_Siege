@@ -685,3 +685,26 @@ game alive after the result line so the result panel can be screenshotted, and t
 exits on a sim timeout while holding. Result panel seen on screen with VICTORY, three stars,
 destruction, loot, gold and both buttons; clicking Replay restarts the same level (the sim reports
 `level=1` again) with the army restored.
+
+## Dec 19 - hero abilities are charges per battle, not a cooldown
+
+The real game gives a hero a number of ability uses per fight, not a timer (wiki: x1 at hero level 1
+up to x4 at level 4). The clone now does the same: a hero starts a battle with `heroLvl + 1` charges
+capped at 4, each use spends one, and the slot shows "SKILL!" while a charge is ready, "N left"
+between uses and "0 left" once spent. The old 45 second cooldown is now only a half-second guard so
+one tap cannot fire twice.
+
+Campaign re-measured afterwards, because a weaker hero would make the late levels harder. It does
+not: a fight lasts about as long as the old cooldown, so the sim was already getting roughly one
+ability per battle. Mid army (38 units at troop level 3: 9/12/4/2/0/0/0/8/3):
+
+| level | result | stars | lost | garrison left |
+|---|---|---|---|---|
+| 7 | win | 3 | 1 | 22 |
+| 8 | win | 3 | 5 | 27 |
+| 9 | win | 3 | 11 | 29 |
+| 10 | win | 3 | 23 | 28 |
+
+Strong army at level 10 (56 units at troop level 5: 15/18/8/4/0/0/0/8/3): win, 3 stars,
+**18 of 56 lost (32%)** - still the quarter to a third the brief asked for, so no adjustment was
+made. Level 10 lost the same 23 men with the mid army as before the change.

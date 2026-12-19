@@ -228,6 +228,7 @@ public:
         DrawVillagers(p);
         DrawSmoke(p);
         DrawWorkDust(p);
+        DrawWellWater(p);
         DrawBirds(p);
 
         if (!atlasOk_) gfx::DrawTextCentered(p, 640, 330, 26, "Loading art... (put atlas_packed.png in assets/home/)", RGB(1, 1, 1));
@@ -1142,6 +1143,25 @@ private:
                 const float r = 3.5f + 7.f * phase;
                 p.Disc(x, y, r, RGB(0.95f, 0.95f, 0.93f, a));
                 p.Disc(x + r * 0.3f, y + r * 0.3f, r * 0.75f, RGB(0.55f, 0.55f, 0.53f, a * 0.35f));
+            }
+        }
+    }
+
+    // Water glinting in the well: a couple of highlights that drift and fade, so the basin reads as
+    // water rather than painted blue. Drawn over the buildings; the well is low enough that nothing
+    // in front of it hides the basin.
+    void DrawWellWater(gfx::Painter& p) {
+        for (const Cell& c : cells_) {
+            if (c.sp != WELL) continue;
+            const Vec2 f = FootCentre(p, c);
+            const float w = c.n * kTW * c.mult;
+            for (int k = 0; k < 3; ++k) {
+                const float ph = t_ * 0.55f + (float)k * 2.1f;
+                const float a = 0.30f + 0.30f * std::sin(ph * 1.7f);
+                const float dx = std::sin(ph) * w * 0.11f;
+                const float dy = std::cos(ph * 0.8f) * w * 0.03f;
+                p.Ellipse(f.x + dx, f.y - w * 0.30f + dy, w * 0.085f, w * 0.030f,
+                          RGB(0.85f, 0.95f, 1.f, a * 0.55f), 10);
             }
         }
     }

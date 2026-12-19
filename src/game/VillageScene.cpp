@@ -70,10 +70,10 @@ public:
             return;
         }
         for (int h = 0; h < 2; ++h) {                          // army spent: spend the hero abilities
-            if (heroId_[h] < 0 || heroCd_[h] > 0.f) continue;
+            if (heroId_[h] < 0 || heroCd_[h] > 0.f || heroCharges_[h] <= 0) continue;
             Unit& u = units_[(size_t)heroId_[h]];
             if (!u.alive) continue;
-            if (UseAbility(kKing + h, u)) heroCd_[h] = kAbilityCd;
+            if (UseAbility(kKing + h, u)) { heroCd_[h] = kAbilityCd; --heroCharges_[h]; }
             deployCd_ = 0.2f;
             return;
         }
@@ -757,6 +757,8 @@ private:
             PickSimSpots();
         }
         heroId_[0] = heroId_[1] = -1; heroCd_[0] = heroCd_[1] = 0;
+        heroCharges_[0] = AbilityCharges(heroLvl_[0]);
+        heroCharges_[1] = AbilityCharges(heroLvl_[1]);
         sel_ = 0; started_ = false; over_ = false; endT_ = 0; idleT_ = 0; deployCd_ = 0; dragOK_ = false; focus_ = -1;
         timeLeft_ = 4 * 60 + 40; keepDead_ = false;   // real game: ~4m 21s left about 20s into a fight
         pctDisp_ = 0.f; starT_[0] = starT_[1] = starT_[2] = -1.f;
@@ -919,11 +921,18 @@ private:
         if (St(i).hero && counts_[i] == 0) {                // hero already on the field -> ability
             int h = i - kKing;
             Unit* u = (heroId_[h] >= 0) ? &units_[heroId_[h]] : nullptr;
-            if (u && u->alive && heroCd_[h] <= 0.f && UseAbility(i, *u)) heroCd_[h] = kAbilityCd;
+            if (u && u->alive && heroCd_[h] <= 0.f && heroCharges_[h] > 0 && UseAbility(i, *u)) {
+                heroCd_[h] = kAbilityCd;
+                --heroCharges_[h];
+            }
         } else if (counts_[i] > 0) sel_ = i;
     }
 
-    static constexpr float kAbilityCd = 45.f;
+    // The real game gives a hero a number of ability charges per battle, not a cooldown: x1 at
+    // hero level 1 up to x4 at level 4 (wiki, docs/spec/troops.md). kAbilityCd is now only the short
+    // guard that stops one tap firing twice.
+    static constexpr float kAbilityCd = 0.5f;
+    static int AbilityCharges(int heroLevel) { return std::min(4, std::max(1, heroLevel + 1)); }
 
     // Wiki (Dec 19): the real heroes buff infantry (Richard the Lionheart's Inspire) or strike a tower
     // at extreme range (Saladin's Launch). The clone's King and Sultan take those two abilities.
@@ -2532,7 +2541,7 @@ private:
             Unit* hu = (hero && heroId_[i - kKing] >= 0) ? &units_[heroId_[i - kKing]] : nullptr;
             bool heroAlive = hu && hu->alive;
             bool avail = counts_[i] > 0;
-            bool abilityReady = deployed && heroAlive && heroCd_[i - kKing] <= 0.f;
+            bool abilityReady = deployed && heroAlive && heroCharges_[i - kKing] > 0 && heroCd_[i - kKing] <= 0.f;
             float y = r.y - (sel ? 9.f : 0.f);
 
             p.Ellipse(r.x + r.w / 2, r.y + r.h + 2, r.w * 0.5f, 6, RGB(0, 0, 0, 0.35f), 12);
@@ -2553,13 +2562,14 @@ private:
             if (!hero) label = "x" + std::to_string(counts_[i]);
             else if (!deployed) label = (startCounts_[i] > 0) ? "HERO" : "NONE";
             else if (!heroAlive) label = "FALLEN";
-            else label = abilityReady ? "SKILL!" : std::to_string((int)std::ceil(heroCd_[i - kKing])) + "s";
+            else if (heroCharges_[i - kKing] <= 0) label = "0 left";
+            else label = abilityReady ? "SKILL!" : std::to_string(heroCharges_[i - kKing]) + " left";
             Color lc = (!avail && !deployed) ? RGB(0.7f, 0.7f, 0.7f) : (abilityReady ? RGB(1.f, 0.9f, 0.3f) : RGB(1, 1, 1));
             gfx::DrawTextCentered(p, r.x + r.w / 2, y + r.h - 28, 17, label, lc);
 
             // hero cooldown sweep
-            if (deployed && heroAlive && heroCd_[i - kKing] > 0)
-                p.Fill(r.x + 6, y + 6, r.w - 12, 56 * (heroCd_[i - kKing] / kAbilityCd), RGB(0, 0, 0, 0.45f));
+            if (deployed && heroAlive && heroCharges_[i - kKing] <= 0)
+                p.Fill(r.x + 6, y + 6, r.w - 12, 56, RGB(0, 0, 0, 0.45f));   // out of charges this battle
             if (deployed && !heroAlive) p.Fill(r.x + 6, y + 6, r.w - 12, 56, RGB(0, 0, 0, 0.6f));
             // squad size per tap
             if (!hero && counts_[i] > 0 && SquadSize(i) > 1) {
@@ -2633,7 +2643,8 @@ private:
     int troopLvl_[kUT] = {};           // troop level per type, from the player's training buildings
     int startCounts_[kUT] = {};   // snapshot of deployable counts at battle start (for troop losses)
     int sel_ = 0, heroId_[2] = { -1, -1 };
-    float heroCd_[2] = { 0, 0 };
+    float heroCd_[2] = { 0, 0 };       // short guard between uses, so one tap fires once
+    int   heroCharges_[2] = { 0, 0 };  // ability charges left this battle (wiki: x1 at level 1 up to x4)
     bool started_ = false, over_ = false, dragOK_ = false, keepDead_ = false;
     float endT_ = 0, idleT_ = 0, deployCd_ = 0, pctDisp_ = 0;
     float defPow_ = 1.f;                                   // per-level garrison / tower strength

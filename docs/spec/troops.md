@@ -154,8 +154,8 @@ The real game's heroes are civilization-specific units, not the clone's King and
   Saladin 12,000 HP / 3,600 attack, trebuchet, range 6.5, prefers walls.
 
 What the clone does instead, deliberately: King and Sultan are ordinary trainable troops at
-ESTIMATE numbers (King 1,100 HP / 46 attack, Sultan 650 HP / 60 attack), the ability is a 45 second
-cooldown rather than a charge count, and there is no recovery timer and no Age 6 / University 4 gate
+ESTIMATE numbers (King 1,100 HP / 46 attack, Sultan 650 HP / 60 attack), the ability is now a charge count (Dec 19,
+`heroLvl + 1` capped at 4 per battle, matching the wiki's x1..x4), but there is still, and there is no recovery timer and no Age 6 / University 4 gate
 on the second slot. Aligning any of those changes how strong a player is in battle, and the campaign
 curve was tuned with the current behaviour, so they are open design decisions rather than numbers to
 copy across.
