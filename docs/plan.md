@@ -30,9 +30,9 @@ Still open, in order of what a player would notice:
 4. Android on a real phone (the APK builds and verifies here, no device to run it on).
 5. The defence design question still open for the user: place defenders in real time, or keep watching
    the auto-garrison.
-6. The defence battle still fields seven kinds (RaidResult::army[6], garrison[7], queue_[6] in
-   DefenceBattle), so a player's crossbowmen defend as archers and rams as siege engines. Extending it
-   to nine means a backward-compatible raid line in Save.cpp (older records carry 6 and 7 numbers).
+6. ~~The defence battle fields only seven kinds~~ DONE Dec 19 (commit 8b4dd01): the two Dec 19 units
+   are real kinds in the generated troop tables and the garrison record carries nine numbers, with old
+   raid lines still loading. The raider's own army is still six kinds by design.
 
 Dec 19, screen sweep: every screen was walked with screenshots - title, home, build, upgrade, army
 camp, university, shop, hero select, battle log, defence replay, settings, campaign, and an
