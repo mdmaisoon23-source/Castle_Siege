@@ -881,7 +881,12 @@ private:
         StoneButton(p, campaignR_, campaignHot_);
         DrawIconSp(CAMP, campaignR_.x + campaignR_.w / 2, campaignR_.y + 20, 30);   // icon up, caption clear of it
         gfx::DrawTextCentered(p, campaignR_.x + campaignR_.w / 2, campaignR_.y + 46, 12, "CAMPAIGN", RGB(1, 1, 1));
-        if (moveMode_) gfx::DrawTextCentered(p, 600, 96, 22, "MOVE MODE - drag to rearrange", RGB(1.f, 0.95f, 0.55f));
+        if (moveMode_) {                    // own strip: at y=96 this sat on top of the NEXT tracker's text
+            const char* hint = "MOVE MODE - drag to rearrange";
+            float hw = p.TextWidth(hint, 22) + 40;
+            p.Fill(600 - hw / 2, 122, hw, 32, RGB(0.05f, 0.06f, 0.10f, 0.72f));
+            gfx::DrawTextCentered(p, 600, 128, 22, hint, RGB(1.f, 0.95f, 0.55f));
+        }
         StoneButton(p, builderR_, builderHot_);
         DrawIconSp(BUILDER, builderR_.x + builderR_.w / 2, builderR_.y + builderR_.h / 2, 58);
         StoneButton(p, upgradeBtnR_, upgradeBtnHot_);

@@ -914,3 +914,7 @@ effect, its level, its gold cost, its time and a footer saying research runs whi
 - Found: with no real raids the Defense Log fell back to three fabricated entries ("Your defense lost!", 50,001 food taken, 15m ago). A brand-new player was being told strangers had already looted the castle. Removed the sample set; the tab now shows "No raids yet - nobody has attacked your castle".
 - Added a "drag the list to scroll" strip when more rows exist than fit (the list was already drag-scrollable, but nothing said so and the third row was silently clipped). First placement overlaid the third row's troop labels; it now sits on its own dark strip and reads cleanly (/downloads/lgJ.png).
 - Verified on screen: fresh save shows the empty state (/downloads/lgG.png); Attack Log empty state on the same save.
+
+## 2026-12-19 12:31 IST - Move mode banner no longer sits on the NEXT tracker
+- Move mode works: MOVE turns to DONE (green), dragging a piece shows the footprint, a bad drop says "Can't place it there", and the layout is kept on leaving the mode.
+- The "MOVE MODE - drag to rearrange" banner was drawn at y=96, straight through the NEXT strip's text. It now has its own dark strip just below the tracker (/downloads/mv3.png).
