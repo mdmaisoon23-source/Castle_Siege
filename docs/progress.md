@@ -1037,3 +1037,35 @@ effect, its level, its gold cost, its time and a footer saying research runs whi
   themselves against the garrison rather than grinding buildings, so levels 8-10 are probably
   harder than the documented 10 and 28 men lost; that measurement is the next step and it should be
   done on the emulator by comparing the save's `army` line before and after a fight.
+
+## Dec 19, 19:05 - Emulator attempt at pricing the chase on the curve (inconclusive, and why)
+
+Tried to measure the cavalry chase's cost on the campaign curve by fighting level 9 on the
+emulator and reading the save's `army` line before and after. Two runs, same castle, same saved
+army (27 infantry / 24 archers / 12 cavalry):
+
+- Run A: deployed 18 infantry + 16 archers + 18 cavalry. DEFEAT, **5% destruction**, 0 stars,
+  clock ran out. All 40 garrison guards died (CAV CHASE 1007 / GUARDS 0 at the end). Lost 18
+  infantry and 18 cavalry; 16 archers survived.
+- Run B: same castle, army line rewritten, deployed 18 infantry + 24 archers, and the two cavalry
+  taps landed inside the wall and were rejected, so the 12 cavalry stayed in camp. DEFEAT,
+  **1% destruction**, 28 of the 40 guards still alive. Lost 18 infantry and all 24 archers; 9
+  infantry survived.
+
+What this actually says: at level 9 the garrison is the whole fight. In run A the cavalry cleared
+every guard in the castle and the foot still could not dent it (5%); in run B, with no cavalry,
+the foot did not even dent the garrison (1%, 28 guards alive). Neither composition came close to
+taking the castle, so level 9 is unwinnable for this army with or without the chase - the chase is
+not what breaks it, and nothing here justifies a balance change.
+
+Why it is not a like-for-like comparison, and must not be quoted as one: the documented reference
+(level 8 costs 10 men, level 9 costs 23, level 10 wipes, from a **51-unit troop-level-3 army**)
+comes from `CS_SIM_LEVEL`, and this emulator army is 63 units at an unverified troop level. The
+troop bar showed badges 9/8/6 on both runs, and rewriting the save's `built` line to `3 3 3 ...`
+did not change them, so troop level cannot be set from the save as hoped (the level the sim uses
+comes from the barracks/archery levels at load, but the save's `built` line is evidently not the
+one that feeds it on an existing village).
+
+Next step is the honest one: run `CS_SIM_LEVEL` for levels 8-10 with the same 51-unit troop-level-3
+army the earlier numbers used, on a box with the emulator killed, and compare losses with the
+pre-chase figures. No tuning until that comparison exists.
