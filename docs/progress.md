@@ -1296,3 +1296,10 @@ Shots: w33_shop_1600.png, w33_campaign_1600.png, w33_shop_1280.png.
 "Tap outside the walls to deploy your troops" sat at y=584 with the bar top at 606, so a selected card (lifted 9px)
 had its top edge under the descenders. At 16:9 the text actually overlapped the Infantry card. Lifted to y=570; both
 the deploy hint and the "send your next squad" hint. Shots: w35_battle1_1280.png, w35_battle1_1600.png.
+
+## Dec 19, 22:32 - Upgrade and University lists sit in the middle of the screen
+Both list screens drew an 840-wide panel from x=24, so at 1280 the right third of the screen was empty grass and
+at 1600 it was worse. Panel, rows, scrollbar and the University caption now sit in a centred 840 column
+(220..1060). University's panel also hugs its five rows now instead of a 532-tall box that was two thirds empty,
+and its rows no longer poke 8px past the panel's right edge.
+Shots: w38_upgrade_1280x720.png, w38_upgrade_1600x720.png, w38_research_1280x720.png, w38_research_1600x720.png.

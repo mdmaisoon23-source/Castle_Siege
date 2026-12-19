@@ -85,7 +85,7 @@ public:
     }
 
 private:
-    static Rect RowRect(int i) { return Rect{ 32.f, 160.f + i * 50.f, 840.f, 46.f }; }
+    static Rect RowRect(int i) { return Rect{ 228.f, 160.f + i * 50.f, 816.f, 46.f }; }
     static Rect BtnRect(int i) { Rect r = RowRect(i); return Rect{ r.x + r.w - 150.f, r.y + 5.f, 140.f, 36.f }; }
 
     int level(int i) const { return (i >= 0 && i < kResearchN) ? save_.research[i] : 0; }
@@ -144,7 +144,8 @@ private:
     }
 
     void DrawList(gfx::Painter& p) {
-        p.Bevel(24, 150, 840, 532, RGB(0.52f, 0.48f, 0.42f));
+        const float listH = (RowRect(kResearchN - 1).y + RowRect(kResearchN - 1).h + 12.f) - 150.f;   // hug the rows
+        p.Bevel(220, 150, 840, listH, RGB(0.52f, 0.48f, 0.42f));
         const Color goldCol = RGB(1.f, 0.82f, 0.25f);
         for (int i = 0; i < kResearchN; ++i) {
             Rect row = RowRect(i);
@@ -166,7 +167,7 @@ private:
                 gfx::DrawTextOutlined(p, row.x + 484, row.y + 12, 20, gfx::FmtInt(ResearchCostGold(i, lv)),
                                       RGB(1.f, 0.92f, 0.62f));
                 const float secs = studying ? remaining_ : (float)ResearchCostSeconds(i, lv);
-                gfx::DrawTextOutlined(p, row.x + 600, row.y + 12, 20, FmtTime(secs), RGB(0.85f, 0.92f, 1.f));
+                gfx::DrawTextOutlined(p, row.x + 580, row.y + 12, 20, FmtTime(secs), RGB(0.85f, 0.92f, 1.f));
             } else {
                 gfx::DrawTextOutlined(p, row.x + 470, row.y + 12, 20, "MAX LEVEL", RGB(1.f, 0.92f, 0.62f));
             }
@@ -178,8 +179,9 @@ private:
             std::string lbl = maxed ? "MAX" : studying ? "STUDYING" : "RESEARCH";
             gfx::DrawTextCentered(p, b.x + b.w / 2, b.y + 6, 18, lbl, ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
         }
-        p.Fill(24, 688, 840, 22, RGB(0.05f, 0.07f, 0.10f, 0.35f));
-        gfx::DrawText(p, 34, 690, 16, "Each level adds +5% to the listed effect. Research runs while you play.", RGB(1, 1, 1));
+        const float footY = 150.f + listH + 14.f;
+        p.Fill(220, footY, 840, 22, RGB(0.05f, 0.07f, 0.10f, 0.35f));
+        gfx::DrawText(p, 230, footY + 2, 16, "Each level adds +5% to the listed effect. Research runs while you play.", RGB(1, 1, 1));
     }
 
     Services* s_ = nullptr;

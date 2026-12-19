@@ -124,14 +124,14 @@ public:
     }
 
 private:
-    static Rect RowRect(int j) { return Rect{ 32.f, 160.f + j * 50.f, 816.f, 46.f }; }
+    static Rect RowRect(int j) { return Rect{ 228.f, 160.f + j * 50.f, 816.f, 46.f }; }
     static Rect BtnRect(int j) {
         Rect r = RowRect(j);
         return Rect{ r.x + r.w - 122.f, r.y + 5.f, 112.f, 36.f };   // inside the row, never over the panel edge
     }
-    static Rect UpRect() { return Rect{ 878, 150, 44, 40 }; }
-    static Rect DownRect() { return Rect{ 878, 612, 44, 40 }; }
-    static Rect TrackRect() { return Rect{ 894, 196, 14, 404 }; }
+    static Rect UpRect() { return Rect{ 1074, 150, 44, 40 }; }
+    static Rect DownRect() { return Rect{ 1074, 612, 44, 40 }; }
+    static Rect TrackRect() { return Rect{ 1090, 196, 14, 404 }; }
 
     bool Hit(const Rect& r) const {
         return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h;
@@ -266,11 +266,11 @@ private:
     }
 
     void DrawList(gfx::Painter& p) {
-        p.Bevel(24, 150, 840, 532, RGB(0.52f, 0.48f, 0.42f));
+        p.Bevel(220, 150, 840, 532, RGB(0.52f, 0.48f, 0.42f));
         static const Color cc[3] = { RGB(0.95f, 0.3f, 0.25f), RGB(1.f, 0.72f, 0.22f), RGB(0.4f, 0.65f, 1.f) };
         const int n = (int)save_.buildings.size();
         if (n == 0) {
-            gfx::DrawTextCentered(p, 444, 380, 26, "No buildings to upgrade", RGB(1.f, 0.95f, 0.75f));
+            gfx::DrawTextCentered(p, 640, 380, 26, "No buildings to upgrade", RGB(1.f, 0.95f, 0.75f));
             DrawScroll(p);
             return;
         }
