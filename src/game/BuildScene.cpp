@@ -39,8 +39,17 @@ public:
         return res_[0] >= d.costFood && res_[1] >= d.costWood && res_[2] >= d.costStone;
     }
 
+    // A building with no price at all is the tutorial's one-off: the wiki builds the Barracks in
+    // the tutorial and never sells another, and the base layout already places one. Without this
+    // the free Barracks row sold unlimited free barracks.
+    bool AlreadyHave(int i) const {
+        const BuildingDef& d = kBuildings[i];
+        if (d.costFood || d.costWood || d.costStone) return false;
+        return save_.built[i] > 0 || hasSave_;
+    }
+
     // Kept separate from CanAfford so the row can show "AGE n" instead of a price problem.
-    bool CanBuy(int i) const { return !AgeLocked(i) && CanAfford(kBuildings[i]); }
+    bool CanBuy(int i) const { return !AgeLocked(i) && !AlreadyHave(i) && CanAfford(kBuildings[i]); }
 
     void TryBuild(int i) {
         s_->audio->PlayEvent("ui/click");
@@ -50,6 +59,7 @@ public:
             msgT_ = 2.f;
             return;
         }
+        if (AlreadyHave(i)) { msg_ = std::string("You already have the ") + d.name; msgT_ = 2.f; return; }
         if (!CanAfford(d)) { msg_ = std::string("Not enough resources for ") + d.name; msgT_ = 2.f; return; }
         // check builder capacity
         int busy = 0;
@@ -159,10 +169,15 @@ private:
             bool ok = CanBuy(i), hot = Hit(b);
             p.Bevel(b.x, b.y, b.w, b.h, !ok ? RGB(0.40f, 0.40f, 0.42f) : hot ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.20f, 0.62f, 0.22f));
             gfx::DrawTextCentered(p, b.x + b.w / 2, b.y + 6, 20,
-                locked ? ("AGE " + std::to_string(BuildingAgeRequired(i, 1))) : "BUILD",
+                locked ? ("AGE " + std::to_string(BuildingAgeRequired(i, 1)))
+                       : (AlreadyHave(i) ? "BUILT" : "BUILD"),
                 ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
-            if (save_.built[i] > 0)
-                gfx::DrawTextOutlined(p, row.x + 180, row.y + 11, 20, "x" + std::to_string(save_.built[i]), RGB(0.7f, 1.f, 0.7f));
+            if (save_.built[i] > 0) {
+                // Right-aligned against the food column: at a fixed x it ran into long names
+                // like "Watch Tower".
+                const std::string cnt = "x" + std::to_string(save_.built[i]);
+                gfx::DrawTextOutlined(p, row.x + 268 - p.TextWidth(cnt, 20), row.y + 11, 20, cnt, RGB(0.7f, 1.f, 0.7f));
+            }
         }
     }
 

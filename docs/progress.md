@@ -522,3 +522,19 @@ hide roof with the log and iron head out front, lunging on each hit and with a c
 
 Also from the same sweep, two layout defects fixed earlier in the pass: the Battle Log's blank
 third tab (`ca997b3`) and the Hero Select third row hidden behind the footer (`a7e3a17`).
+
+## Dec 19 - QA sweep, continued: the free Barracks, and the xN label
+
+The Build screen sold an unlimited number of free Barracks: the wiki builds the Barracks in the
+tutorial and never sells another, but the row kept its 0/0/0 price and the base layout already
+places one, so every tap handed out another free building. A building with no price at all is now
+a one-off: the row reads BUILT and refuses once the player has one. Verified: the button no longer
+buys anything, and a paid building (Watch Tower, 200 wood) still buys, persists in the save's
+`built` line and places on the map (building count 54 -> 55).
+
+The "xN ready to place" count also drew at a fixed x and ran into long names ("Watch Towe x1");
+it is right-aligned against the food column now.
+
+Screens checked clean in this pass: Settings from the castle, University (rows, costs, timers),
+Shop (disabled BUY on the unaffordable cart, hero training), Battle Log with the two tabs and a
+raid entry, the defence replay, and the raid repair panel on a wrecked building.
