@@ -504,3 +504,7 @@ Keep), so the line now says so.
 
 Battle Log: the third tab was a blank stub that only toasted "Nothing here yet". Removed, so the log
 is the two tabs that have content (Defense Log, Attack Log). Verified on screen.
+
+Hero Select: the third row of hero portraits was half hidden behind the "Next raid" footer strip.
+Rows now sit at 205 + 126 per row instead of 255 + 140, so all three rows clear the footer with their
+rank pips, locks and info dots inside their frames. Verified on screen.

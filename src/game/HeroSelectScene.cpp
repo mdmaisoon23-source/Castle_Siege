@@ -163,7 +163,7 @@ private:
         return (c == 1 && r == 1) || (c == 2 && r >= 1) || (c == 3 && r >= 1);
     }
     static float ColX(int c) { return 160.f + kColW * (c + 0.5f); }
-    static float RowY(int r) { return 255.f + r * 140.f; }
+    static float RowY(int r) { return 205.f + r * 126.f; }   // three rows must clear the footer strip
     static Rect FrameRect(int i) { float cx = ColX(i / kRows), cy = RowY(i % kRows); return { cx - 58, cy - 62, 116, 124 }; }
     static float Dist(float ax, float ay, float bx, float by) { return std::sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by)); }
     bool Hit(const Rect& r) const { return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h; }
