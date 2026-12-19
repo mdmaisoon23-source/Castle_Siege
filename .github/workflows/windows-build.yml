@@ -10,6 +10,13 @@ on:
 permissions:
   contents: write
 
+# Two pushes in quick succession used to start two runs at once, and both of them clobbered the same
+# release asset: the newer run failed at the publish step and the release kept the older zip. Serialise
+# them instead - the queued run publishes after the one before it finishes.
+concurrency:
+  group: windows-release
+  cancel-in-progress: false
+
 jobs:
   windows:
     runs-on: windows-latest

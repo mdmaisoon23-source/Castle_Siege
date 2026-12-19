@@ -1277,3 +1277,10 @@ whose predecessor has none showed three gold stars beside a LOCKED button. Norma
 (you have to clear 4 to open 5), so this is a guard rather than a bug anyone has hit: the dev save on this box
 does hold it, which is how it turned up. A level with stars is now always open and reads REPLAY. Shot:
 w32_campaign_1600.png.
+
+## Dec 19, 22:22 - The Windows release could lose a push to a racing build
+The Windows workflow publishes its zip by uploading over the same asset name. Two pushes within a minute (which
+is what happens when two small fixes go in back to back) started two runs at once, both clobbered the asset, and
+the later run failed at "Publish to the windows-latest release" - so the release kept the older zip while the
+newer commit looked published. The run for 0e4898f failed exactly that way tonight. The workflow now has a
+concurrency group, so a second run waits instead of racing. A push that triggers a fresh run is what proves it.
