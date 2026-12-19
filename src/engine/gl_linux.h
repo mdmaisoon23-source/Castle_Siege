@@ -36,6 +36,9 @@ static PFNGLCLEARCOLORPROC glClearColor;
 static PFNGLCLEARPROC glClear;
 static PFNGLDELETETEXTURESPROC glDeleteTextures;
 static PFNGLDRAWARRAYSPROC glDrawArrays;
+static PFNGLREADPIXELSPROC glReadPixels;
+static PFNGLGETINTEGERVPROC glGetIntegerv;
+static PFNGLPIXELSTOREIPROC glPixelStorei;
 static inline void csLoadGL() {
   glActiveTexture = (PFNGLACTIVETEXTUREPROC)SDL_GL_GetProcAddress("glActiveTexture");
   glAttachShader = (PFNGLATTACHSHADERPROC)SDL_GL_GetProcAddress("glAttachShader");
@@ -71,4 +74,7 @@ static inline void csLoadGL() {
   glClear = (PFNGLCLEARPROC)SDL_GL_GetProcAddress("glClear");
   glDeleteTextures = (PFNGLDELETETEXTURESPROC)SDL_GL_GetProcAddress("glDeleteTextures");
   glDrawArrays = (PFNGLDRAWARRAYSPROC)SDL_GL_GetProcAddress("glDrawArrays");
+  glReadPixels = (PFNGLREADPIXELSPROC)SDL_GL_GetProcAddress("glReadPixels");
+  glGetIntegerv = (PFNGLGETINTEGERVPROC)SDL_GL_GetProcAddress("glGetIntegerv");
+  glPixelStorei = (PFNGLPIXELSTOREIPROC)SDL_GL_GetProcAddress("glPixelStorei");
 }

@@ -186,6 +186,25 @@ private:
 
 } // namespace
 
+// Dev harness: CS_SHOT writes one frame of the current framebuffer to a PPM before the buffer swap,
+// so a visual change can be checked without a phone, an emulator or a window manager. PPM keeps the
+// engine free of an image writer; convert it with ffmpeg (`ffmpeg -i shot.ppm shot.png`).
+bool CaptureFramebufferPpm(const char* path) {
+    GLint vp[4] = { 0, 0, 0, 0 };
+    glGetIntegerv(GL_VIEWPORT, vp);
+    const int w = vp[2], h = vp[3];
+    if (w <= 0 || h <= 0) return false;
+    std::vector<unsigned char> px((size_t)w * (size_t)h * 3);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, px.data());
+    FILE* f = std::fopen(path, "wb");
+    if (!f) return false;
+    std::fprintf(f, "P6\n%d %d\n255\n", w, h);
+    for (int y = h - 1; y >= 0; --y) std::fwrite(&px[(size_t)y * (size_t)w * 3], 1, (size_t)w * 3, f);
+    std::fclose(f);
+    return true;
+}
+
 std::unique_ptr<IRenderDevice> CreateRenderDeviceGL() { return std::make_unique<GLDevice>(); }
 
 } // namespace cs

@@ -13,6 +13,7 @@ namespace cs {
 
 #ifdef CS_USE_GL
 std::unique_ptr<IRenderDevice> CreateRenderDeviceGL();
+bool CaptureFramebufferPpm(const char* path);
 #define CS_CREATE_RENDER() CreateRenderDeviceGL()
 #else
 #define CS_CREATE_RENDER() CreateRenderDeviceD3D11()
@@ -108,6 +109,10 @@ bool Application::Init(void* wnd, uint32_t w, uint32_t h, const std::string& roo
     svc_.uiShift = (render_->CanvasSize().x - 1280.f) * 0.5f;
     svc_.changeScene = [this](std::unique_ptr<IScene> next) { pending_ = std::move(next); };
     scene_ = CreateTitleScene();
+    // Dev harness: CS_SHOT_SCENE=home opens the castle directly, so a screen can be photographed
+    // without clicking through the title (clicks are only possible on the emulator).
+    if (const char* sc = std::getenv("CS_SHOT_SCENE"))
+        if (!std::strcmp(sc, "home")) scene_ = CreateHomeScene();
     scene_->OnEnter(svc_);
     last_ = NowSec();
     return true;
@@ -214,6 +219,17 @@ void Application::Frame() {
         gfx::Painter p = gfx::MakePainter(svc_);
         p.Fill(0, 0, c.x, c.y, gfx::RGB(0.f, 0.f, 0.f, (float)fade_));
     }
+#ifdef CS_USE_GL
+    // Dev harness: CS_SHOT=<file.ppm> saves one frame (CS_SHOT_FRAME, default 45) before the swap and
+    // exits, so a visual change can be inspected without a device or a window manager.
+    static const char* shotPath = std::getenv("CS_SHOT");
+    static const int shotFrame = std::atoi(std::getenv("CS_SHOT_FRAME") ? std::getenv("CS_SHOT_FRAME") : "45");
+    static int frameNo = 0;
+    if (shotPath && ++frameNo == shotFrame) {
+        if (!CaptureFramebufferPpm(shotPath)) std::fprintf(stderr, "[shot] could not write %s\n", shotPath);
+        if (!std::getenv("CS_SHOT_HOLD")) std::exit(0);
+    }
+#endif
     render_->EndFrame();
 }
 

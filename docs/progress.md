@@ -1082,3 +1082,29 @@ change follows. If it ever needs pricing, the cheapest route is a machine with w
 
 Correction to `docs/gaps.md`: that file said level 8 costs 10 men and level 9 costs 23, which does
 not match the measured table (level 8 costs 2, level 9 costs 0, level 10 costs 7). Fixed there.
+
+## Dec 19, 19:30 - Screenshots without a device: `CS_SHOT` and `CS_SHOT_SCENE`
+
+Verification used to mean building the APK, booting the TCG emulator, installing and clicking
+through the UI, which is minutes per look and the reason several visual checks were skipped today.
+The engine can photograph itself now:
+
+    CS_SHOT_SCENE=home CS_SHOT=/tmp/home.ppm CS_SHOT_FRAME=240 ./build/CastleSiege
+
+under any X display (an `Xvfb :99 -screen 0 1280x720x24` is enough, no window manager, no GL
+driver beyond mesa's software path). At the given frame the GL backend reads the framebuffer with
+`glReadPixels` and writes a PPM before the buffer swap, then exits. PPM because the engine has no
+image writer and needs none: `ffmpeg -i home.ppm home.png` converts it.
+
+- `CS_SHOT` (path) and `CS_SHOT_FRAME` (default 45) are the trigger; `CS_SHOT_HOLD` keeps the game
+  alive after the shot instead of exiting.
+- `CS_SHOT_SCENE=home` opens the castle directly instead of the title, so a screen that normally
+  needs clicks can be photographed.
+- Run it from the repo root, not from `build/`: the asset root is resolved from the working
+  directory, and from `build/` the atlas does not load (the screenshot comes out with "LOADING ART"
+  over an empty field - that was the first attempt).
+
+Verified: the home village renders complete with atlas art, HUD and villagers, one screenshot in
+about 15 seconds end to end. This does not make the battle harness (`CS_SIM_LEVEL`) work - that
+needs the game loop to run a full fight and still dies here - but every visual check is now cheap,
+which is what the art pass needs.
