@@ -10,6 +10,9 @@
 #include <system_error>
 #include "../engine/Engine.h"
 #include "../engine/Gfx.h"
+#ifdef __ANDROID__
+#include "../platform/AndroidSave.h"
+#endif
 
 namespace cs {
 namespace {
@@ -42,6 +45,12 @@ public:
         musicDown_ = Hit(MusicDownRect()); musicUp_ = Hit(MusicUpRect());
         sfxDown_ = Hit(SfxDownRect());     sfxUp_ = Hit(SfxUpRect());
         window_ = Hit(WindowRect());       backHot_ = Hit(backR_);
+#ifdef __ANDROID__
+        exportHot_ = Hit(ExportRect());    importHot_ = Hit(ImportRect());
+#endif
+#ifdef __ANDROID__
+        if (msgT_ > 0) msgT_ -= dt;
+#endif
         if (!in.mouseReleased) return;
         if (backHot_) {
             SaveSettings();
@@ -58,11 +67,18 @@ public:
             s_->audio->PlayEvent("ui/click");
             ApplySettings(s_->audio); SaveSettings(); return;
         }
+#ifdef __ANDROID__
+        // On a phone the window is always fullscreen, so those two buttons are the save file instead:
+        // export a copy to Downloads (so it can be sent anywhere) and import one back.
+        if (exportHot_) { s_->audio->PlayEvent("ui/click"); msg_ = cs::android::CallString("exportSave"); msgT_ = 8.f; return; }
+        if (importHot_) { s_->audio->PlayEvent("ui/click"); msg_ = "Choose a save file..."; msgT_ = 8.f; cs::android::ImportSave(); return; }
+#else
         if (window_) {
             Settings().fullscreen = !g.fullscreen;
             s_->audio->PlayEvent("ui/click");
             ApplySettings(s_->audio); SaveSettings(); return;
         }
+#endif
     }
 
     void Render() override {
@@ -91,13 +107,31 @@ public:
         VolumeRow(p, "MUSIC", g.music, 210, MusicDownRect(), MusicUpRect(), musicDown_, musicUp_);
         VolumeRow(p, "SOUND", g.sfx, 330, SfxDownRect(), SfxUpRect(), sfxDown_, sfxUp_);
 
+#ifdef __ANDROID__
+        // Save file: export a copy the player can send anywhere, and import one back.
+        for (int i = 0; i < 2; ++i) {
+            Rect r = i == 0 ? ExportRect() : ImportRect();
+            bool hot = i == 0 ? exportHot_ : importHot_;
+            p.Bevel(r.x, r.y, r.w, r.h, hot ? RGB(0.34f, 0.80f, 0.34f) : RGB(0.34f, 0.46f, 0.60f));
+            gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 14, 24, i == 0 ? "EXPORT SAVE" : "IMPORT SAVE", RGB(1, 1, 1));
+        }
+#else
         gfx::DrawTextOutlined(p, 380, 436, 26, "WINDOW", RGB(1, 1, 1));
         Rect w = WindowRect();
         p.Bevel(w.x, w.y, w.w, w.h, window_ ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.34f, 0.40f, 0.60f));
         gfx::DrawTextCentered(p, w.x + w.w / 2, w.y + 14, 24, g.fullscreen ? "FULLSCREEN" : "WINDOWED", RGB(1, 1, 1));
+#endif
 
 #ifdef __ANDROID__
-        gfx::DrawTextCentered(p, 640, 520, 18, "Pinch to zoom, drag to pan the village", RGB(0.85f, 0.88f, 0.8f));
+        if (msgT_ > 0 && !msg_.empty()) {
+            float a = std::min(1.f, msgT_);
+            float fs = 20.f;                                  // shrink to fit rather than run off the screen
+            while (fs > 12.f && p.TextWidth(msg_, (int)fs) > 900.f) fs -= 1.f;
+            float mw = p.TextWidth(msg_, (int)fs) + 32;
+            p.Fill(640 - mw / 2, 500, mw, 36, RGB(0.05f, 0.06f, 0.1f, 0.75f * a));
+            gfx::DrawTextCentered(p, 640, 507, (int)fs, msg_, RGB(1, 0.95f, 0.75f, a));
+        } else
+            gfx::DrawTextCentered(p, 640, 520, 18, "Pinch to zoom, drag to pan the village", RGB(0.85f, 0.88f, 0.8f));
 #else
         gfx::DrawTextCentered(p, 640, 520, 18, "F11 switches fullscreen at any time", RGB(0.85f, 0.88f, 0.8f));
 #endif
@@ -111,6 +145,10 @@ private:
     static Rect SfxDownRect()   { return { 500, 346, 56, 52 }; }
     static Rect SfxUpRect()     { return { 858, 346, 56, 52 }; }
     static Rect WindowRect()    { return { 560, 430, 300, 52 }; }
+#ifdef __ANDROID__
+    static Rect ExportRect()    { return { 380, 430, 260, 52 }; }
+    static Rect ImportRect()    { return { 660, 430, 260, 52 }; }
+#endif
 
     bool Hit(const Rect& r) const { return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h; }
 
@@ -141,6 +179,10 @@ private:
     Services* s_ = nullptr;
     float t_ = 0.f, mx_ = 0.f, my_ = 0.f;
     bool musicDown_ = false, musicUp_ = false, sfxDown_ = false, sfxUp_ = false, window_ = false, backHot_ = false;
+#ifdef __ANDROID__
+    bool exportHot_ = false, importHot_ = false;
+    std::string msg_; float msgT_ = 0.f;
+#endif
 };
 
 Rect SettingsScene::backR_{ 24, 18, 70, 70 };

@@ -1,17 +1,28 @@
 package org.instinct.castlesiege;
 
+import android.app.Activity;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.widget.Toast;
 import android.view.View;
 import android.view.WindowManager;
 
 import org.libsdl.app.SDLActivity;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 /**
  * SDL entry point. The native game reads "assets/..." and writes "save/..." relative to its
@@ -65,6 +76,91 @@ public class MainActivity extends SDLActivity {
             getWindow().setDecorFitsSystemWindows(false);
         }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    // ---------------------------------------------------------------- save file, in and out
+    // The village lives in one small file, files/save/castle.sav. Export puts a copy somewhere the
+    // player can actually reach (Downloads, or the app's shared folder before Android 10) so they
+    // can send it to themselves and keep it; import reads one back through the system file picker
+    // and restarts the game on it. No PC, no cable, no permissions prompt.
+
+    private static final int REQ_IMPORT_SAVE = 4711;
+
+    private File saveFile() { return new File(getFilesDir(), "save/castle.sav"); }
+
+    /** Copies the current save out where the player can get at it. Returns a message for the game. */
+    public String exportSave() {
+        final File src = saveFile();
+        if (!src.exists() || src.length() == 0) return "No village to export yet";
+        final String name = "castle-siege-" + new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date()) + ".sav";
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                v.put(MediaStore.Downloads.MIME_TYPE, "text/plain");   // the save is a text file; a real MIME type also makes it show up in file pickers
+                v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) return "Could not write to Downloads";
+                try (InputStream in = new FileInputStream(src);
+                     OutputStream out = getContentResolver().openOutputStream(uri)) {
+                    if (out == null) return "Could not write to Downloads";
+                    copy(in, out);
+                }
+                return "Saved to Downloads/" + name;
+            }
+            File dir = getExternalFilesDir(null);
+            if (dir == null) dir = getFilesDir();
+            if (!dir.exists() && !dir.mkdirs()) return "Could not write the export";
+            File dst = new File(dir, name);
+            try (InputStream in = new FileInputStream(src); OutputStream out = new FileOutputStream(dst)) { copy(in, out); }
+            return "Saved to app folder/" + name;
+        } catch (Exception e) {
+            return "Export failed: " + e.getMessage();
+        }
+    }
+
+    /** Opens the system picker so the player can choose a castle-siege-*.sav to restore. */
+    public void importSave() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        startActivityForResult(i, REQ_IMPORT_SAVE);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        if (request != REQ_IMPORT_SAVE) { super.onActivityResult(request, result, data); return; }
+        if (result != Activity.RESULT_OK || data == null || data.getData() == null) return;
+        try (InputStream in = getContentResolver().openInputStream(data.getData())) {
+            if (in == null) throw new IOException("could not open the file");
+            File dst = saveFile();
+            File parent = dst.getParentFile();
+            if (parent != null && !parent.exists() && !parent.mkdirs()) throw new IOException("mkdirs");
+            File tmp = new File(dst.getPath() + ".incoming");
+            try (OutputStream out = new FileOutputStream(tmp)) { copy(in, out); }
+            File bak = new File(dst.getPath() + ".bak");
+            if (bak.exists()) bak.delete();
+            if (dst.exists() && !dst.delete()) throw new IOException("could not replace the save");
+            if (!tmp.renameTo(dst)) throw new IOException("could not install the save");
+            Toast.makeText(this, "Village imported, restarting", Toast.LENGTH_LONG).show();
+            restartApp();
+        } catch (Exception e) {
+            Toast.makeText(this, "Import failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    // The game reads the save when it starts, so a fresh process is the simplest correct reload.
+    private void restartApp() {
+        final Intent i = new Intent(this, MainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(i);
+        android.os.Process.killProcess(android.os.Process.myPid());
+    }
+
+    private static void copy(InputStream in, OutputStream out) throws IOException {
+        final byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
     }
 
     private void unpackAssets() {
