@@ -641,3 +641,18 @@ straps keep their own colours. Verified on screen at both sizes the game draws t
 bar and the 44px Army Camp list - where each now reads as its own unit. `docs/art-plan.md` records all
 three attempts and why the first two failed. Everything else on the art list (painted buildings, unit
 animation frames, a proper hero portrait) stays undated, as agreed.
+
+## Dec 19 - a damaged save no longer wipes a village
+
+`SaveGame` keeps one previous generation (`castle.sav.bak`) and `LoadGame` falls back to it: if the
+main file is there but does not parse, the game loads the backup, renames the broken file to
+`castle.sav.bad` so the next save cannot overwrite it, logs the recovery, and the Home village shows
+"Save was damaged - restored from the last backup" for eight seconds instead of pretending nothing
+happened. Before this, a truncated or hand-edited save silently started a new village at Age 1 with
+500 food.
+
+Verified by corrupting `save/castle.sav` (garbage resources line) with a good `.bak` beside it: the
+game logged `[save] main save unreadable, recovered from save/castle.sav.bak`, quarantined the
+2-line bad file, loaded the backup's village (gold 319, 22,743 food rather than a fresh start) and
+showed the notice. A missing file still means a new player, and a bad file with no usable backup
+still falls back to a new village - both unchanged.

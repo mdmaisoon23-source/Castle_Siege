@@ -332,6 +332,11 @@ private:
         peace_ = 14 * 3600 + 38 * 60 + 25;
         cs::SaveData save;
         bool loaded = cs::LoadGame(save) && save.exists;
+        if (save.recovered) {
+            // A rollback to an older copy is worth a longer look than an ordinary toast.
+            Toast("Save was damaged - restored from the last backup");
+            toastT_ = 8.f;
+        }
         if (loaded) {
             baseCount_ = (int)cells_.size();
             if ((int)save.buildings.size() >= baseCount_) {

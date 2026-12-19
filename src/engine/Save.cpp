@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -56,7 +57,9 @@ bool ParseInt(const std::string& tok, long long& out) {
 
 } // namespace
 
-bool LoadGame(SaveData& out, const std::string& path) {
+namespace {
+
+bool LoadOne(SaveData& out, const std::string& path) {
     out = SaveData{};
     out.exists = false;
 
@@ -291,6 +294,28 @@ bool LoadGame(SaveData& out, const std::string& path) {
     return true;
 }
 
+}  // namespace
+
+bool LoadGame(SaveData& out, const std::string& path) {
+    if (LoadOne(out, path)) return true;
+
+    std::error_code ec;
+    if (!std::filesystem::exists(path, ec) || ec) return false;  // no file yet: a new player
+
+    // The file is there but did not parse. Before treating the player as new, try the copy kept
+    // from the previous save, and quarantine the damaged file so the next save cannot overwrite it.
+    SaveData backup;
+    if (LoadOne(backup, path + ".bak")) {
+        std::filesystem::rename(path, path + ".bad", ec);
+        out = backup;
+        out.recovered = true;
+        std::fprintf(stderr, "[save] main save unreadable, recovered from %s.bak\n", path.c_str());
+        return true;
+    }
+    std::fprintf(stderr, "[save] main save unreadable and no usable backup at %s.bak\n", path.c_str());
+    return false;
+}
+
 bool SaveGame(const SaveData& data, const std::string& path) {
     std::error_code ec;
     std::filesystem::path p(path);
@@ -353,6 +378,14 @@ bool SaveGame(const SaveData& data, const std::string& path) {
         out.flush();
         if (!out) return false;
     }  // close before rename
+
+    // Keep one previous generation, so a save that is later damaged (or a run that dies between
+    // the remove and the rename below) can still be recovered from.
+    if (std::filesystem::exists(p, ec) && !ec) {
+        std::error_code bec;
+        std::filesystem::copy_file(p, std::filesystem::path(p.string() + ".bak"),
+                                   std::filesystem::copy_options::overwrite_existing, bec);
+    }
 
     // Atomic-ish replace. std::filesystem::rename does not overwrite on all
     // platforms (notably Windows), so remove the target first if it exists.

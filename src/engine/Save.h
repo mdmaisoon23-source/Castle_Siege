@@ -48,6 +48,7 @@ constexpr int kMaxRaids = 10;
 // currently shown in the HUD as Food (0), Wood (1), Stone (2).
 struct SaveData {
     bool exists = false;             // true only if an existing file was read successfully
+    bool recovered = false;           // the main file was unusable and the previous good copy was used
     float resources[3] = {};          // food, wood, stone
     std::vector<SavedBuilding> buildings;
     int army[kSaveTroopTypes] = {};   // owned counts per troop index
