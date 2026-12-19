@@ -1052,6 +1052,16 @@ private:
             }
             Game().campaignLevel = -1;
         }
+        // Troops are spent. Everything that died stays dead, everything still standing comes home, and
+        // the reserve you never deployed was never at risk. Heroes are never lost - they level through
+        // the Hall of Heroes instead. Before this, the saved army came out of a battle untouched, so the
+        // same troops could attack forever; the result panel has always reported the losses.
+        for (int i = 0; i < kUT && i < cs::kSaveTroopTypes; ++i) {
+            if (i == kKing || i == kMage) continue;
+            int standing = 0;
+            for (const Unit& u : units_) if (u.alive && u.type == i) ++standing;
+            home.army[i] = std::max(0, counts_[i] + standing);
+        }
         home.exists = true;
         cs::SaveGame(home);
         s_->audio->PlayEvent(r.win ? "battle/victory" : "battle/defeat");   // result jingle

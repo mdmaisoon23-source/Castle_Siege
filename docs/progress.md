@@ -876,3 +876,19 @@ produces wood here and the Lumber Camp stores it, so the panel says exactly that
 Checked on screen at 1280x720 in all three states - nothing hovered, a paid building (Farm: cost 125
 wood, 10s) and the free tutorial Barracks ("Free", 0s). The first pass had the "Cost" label sitting on
 top of the first icon, and the free case printed "Free" over the label; both are fixed and re-checked.
+## Dec 19 - troops are spent in battle
+
+A campaign attack used to leave the saved army exactly as it was, so the same troops could attack
+forever while the result panel reported the losses. Casualties now stick: when a battle banks its loot
+it also writes the army back as "the reserve you never deployed, plus everything still standing". Units
+that died are gone. Heroes are exempt - the King and the Sultan level through the Hall of Heroes and are
+never lost, which is what the real game does.
+
+Because only units that actually died are removed, the cost of a battle is the loss it produced, not a
+flat fee: a clean fight costs nothing, a bad one costs what it killed. That also means no separate
+"casualty scaling" rule was needed - the numbers already come out of the fight.
+
+Verified with a real UI battle: campaign level 1 attacked with 6 infantry and 4 archers. Both squads
+deployed to x0, the battle banked its loot (looted 21017/54805/25440, gold +18) and the save came back
+with `army 6 4` - the ten units all survived that fight, which is what the measured curve says level 1
+costs. Still to confirm on a run that produces real casualties (levels 8-10 in the measured table).
