@@ -1,0 +1,18 @@
+# Release batch
+
+One APK is published at a time under the same release asset, so every publish is a reinstall for him.
+Publish when the batch is worth installing, not after each fix.
+
+## In the published APK now (sha 04910bbe, asset 906499939, built from 0439199)
+- Locked-hero padlock reads as a padlock (dark disc, shackle, keyhole).
+- Title screen PLAY is a gold plate in a bronze bevel, with a slow breath.
+- Battle result panel reports troop losses ("Lost: Infantry x3, Archer x1" / "No troops lost" in green).
+- Loading screen teaches one control per launch (five tips, rotated by the clock).
+
+## Pending in the next batch
+- (nothing yet)
+
+## How to keep it
+Add one line under "Pending" as each change is committed. On a publish, open a new
+"In the published APK now" heading with the new sha, move the pending lines under it, and empty the
+pending list. docs/progress.md keeps the full story; this file is only the running list to hand over.
