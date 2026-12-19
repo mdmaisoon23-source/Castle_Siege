@@ -1450,3 +1450,9 @@ w62_research_1600x720.png, crops z_resfoot_1280.png, z_resfoot_1600.png.
 - Photographed with no defect found: the Defense Log at 1600x720 with a real raid row (held, 40%, three grey
   stars, the raider's army, loot chips, Revenge and Watch buttons, w95_logdef_1600x720.png). Revenge is wired
   to roll an opponent and open hero select.
+
+## Loading screen: bigger mark
+The spinning-sword ring was drawn at its original size (about 88px radius) with "Loading..." 180px below it, so
+the screen read as a speck above a line of text. The whole sword is scaled 1.7x through its local point
+transform and the ring centre moved from y=330 to y=300, text from 512 to 500. Verified at 1600x720
+(w99_loading_1600x720.png).

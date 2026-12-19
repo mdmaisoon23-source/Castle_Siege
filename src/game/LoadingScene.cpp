@@ -34,7 +34,9 @@ public:
         gfx::Painter p = gfx::MakePainter(*s_);
         p.Fill(0, 0, kCanvasW, kCanvasH, gfx::RGB(0, 0, 0));
 
-        const float cx = kCanvasW / 2, cy = 330.f;
+        // The ring used to be a small sword over a 180px gap. It is drawn 1.7x bigger and sits
+        // higher, so the screen reads as a loading mark rather than a speck above the text.
+        const float cx = kCanvasW / 2, cy = 300.f;
 
         // Swords appear one by one (1..6) and the whole ring keeps turning, then it restarts.
         const int   kMax = 6;
@@ -49,7 +51,7 @@ public:
             DrawSword(p, cx, cy, ang);
         }
 
-        gfx::DrawTextCentered(p, kCanvasW / 2, 512, 40, "Loading...", gfx::RGB(1, 1, 1));
+        gfx::DrawTextCentered(p, kCanvasW / 2, 500, 40, "Loading...", gfx::RGB(1, 1, 1));
 
         // One control hint, rotated per launch. The screen is up for three seconds on every start, which is
         // the only place a player who skipped the docs will read how the battle controls work.
@@ -74,7 +76,8 @@ private:
     static void DrawSword(gfx::Painter& p, float cx, float cy, float angle) {
         float ca = std::cos(angle), sa = std::sin(angle);
         // local coords: x sideways, y negative = outward
-        auto P = [&](float lx, float ly) { return Vec2{ cx + lx * ca - ly * sa, cy + lx * sa + ly * ca }; };
+        const float kS = 1.7f;   // one scale for the whole sword
+        auto P = [&](float lx, float ly) { return Vec2{ cx + (lx * ca - ly * sa) * kS, cy + (lx * sa + ly * ca) * kS }; };
 
         const Color bladeL = gfx::RGB(0.86f, 0.89f, 0.94f);
         const Color bladeR = gfx::RGB(0.58f, 0.63f, 0.72f);

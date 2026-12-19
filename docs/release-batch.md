@@ -79,3 +79,5 @@ Publish when the batch is worth installing, not after each fix.
   gold is a yellow diamond on every other screen.
 - University: the line being studied carries a progress bar along the bottom of its row, instead of only
   its button reading "Finish Ng".
+- Loading screen: the ring of swords is 1.7x bigger and sits higher, so the block reads as a loading mark
+  instead of a small sword over a 180px gap.

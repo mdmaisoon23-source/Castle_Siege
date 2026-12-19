@@ -97,6 +97,7 @@ public:
             damagedCount_ = held ? 1 : 3;
             raidOpen_ = true;
         }
+        if (std::getenv("CS_TEST_REPLAY")) StartLogReplay(0);   // dev: watch the last recorded raid back
         SettleObjectives();
         RefreshNextObjective();
         LayoutHud();                                      // the card can be up from the very first frame
