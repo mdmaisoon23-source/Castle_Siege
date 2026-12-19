@@ -999,7 +999,7 @@ private:
         gfx::DrawTextCentered(p, shopR_.x + shopR_.w / 2, shopR_.y + 60, 17, "SHOP", RGB(1, 1, 1));
         StoneButton(p, researchR_, researchHot_);
         DrawIconSp(HONOR, researchR_.x + researchR_.w / 2, researchR_.y + 32, 44);
-        gfx::DrawTextCentered(p, researchR_.x + researchR_.w / 2, researchR_.y + 60, 16, "RESEARCH", RGB(1, 1, 1));
+        gfx::DrawTextCentered(p, researchR_.x + researchR_.w / 2, researchR_.y + 60, 15, "RESEARCH", RGB(1, 1, 1));   // 16px ran onto the bevel
         StoneButton(p, campaignR_, campaignHot_);
         DrawIconSp(CAMP, campaignR_.x + campaignR_.w / 2, campaignR_.y + 20, 30);   // icon up, caption clear of it
         gfx::DrawTextCentered(p, campaignR_.x + campaignR_.w / 2, campaignR_.y + 46, 12, "CAMPAIGN", RGB(1, 1, 1));
@@ -1010,7 +1010,10 @@ private:
             gfx::DrawTextCentered(p, 600, 128, 22, hint, RGB(1.f, 0.95f, 0.55f));
         }
         StoneButton(p, builderR_, builderHot_);
-        DrawIconSp(BUILDER, builderR_.x + builderR_.w / 2, builderR_.y + builderR_.h / 2, 58);
+        // Captioned like every other button in the rail: the hammer alone had no label, so the one
+        // button that starts a build was the only one you had to guess at.
+        DrawIconSp(BUILDER, builderR_.x + builderR_.w / 2, builderR_.y + 32, 48);
+        gfx::DrawTextCentered(p, builderR_.x + builderR_.w / 2, builderR_.y + 60, 16, "BUILD", RGB(1, 1, 1));
         StoneButton(p, upgradeBtnR_, upgradeBtnHot_);
         { float ux = upgradeBtnR_.x + upgradeBtnR_.w / 2, uy = upgradeBtnR_.y + 32;
           Color ac = RGB(0.95f, 0.75f, 0.2f);

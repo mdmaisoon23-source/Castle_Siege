@@ -1263,3 +1263,10 @@ ten screens with a drawn ground had the strip. One line in gfx::Painter::Fill no
 Checked at 1600x720: shop, research, hero, army, goals, build, upgrade, settings, log, campaign, battle, loading,
 home all reach both edges (w29_*.png), and shop at 1280x720 is byte-for-byte the same layout as before
 (the fix is a no-op when the canvas is 1280 wide).
+
+## Dec 19, 22:02 - The build button has a caption, and RESEARCH fits its button
+The right-hand rail on the home screen captions every button except the hammer: GOALS, RESEARCH, SHOP and
+UPGRADE all say what they are, and the one button that opens the build menu was an unlabelled picture. It now
+reads BUILD, with its icon lifted to sit above the caption like the others. RESEARCH at 16px measured 91px wide
+against an 86px button and ran onto both bevels; at 15px it sits inside the face (1160..1245 in a 1160..1246
+face). Shots: w31_home_1280.png, w31_home_1600.png.
