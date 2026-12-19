@@ -1163,3 +1163,12 @@ trebuchets and catapult emplacements. Checked all three (`sc6_battle1`, `sc5_bat
 Still open from the art list, unchanged: painted Crossbowman and Battering Ram portraits (the hue
 recolour ships), a painted troop sheet, and building animation frames - all three need hand-painted or
 licensed art, which is why they are documented rather than attempted again.
+
+## Dec 19, 20:25 - The title screen's PLAY button is a gold plate now
+It was a flat green rectangle sitting under the logo - the weakest thing on the first screen a player sees.
+It is now a gold plate inside a bronze bevel: ground shadow, gloss band, top glint, darker lower lip, and a slow
+1.2% breath so it reads as the one thing to press. Hover still brightens and grows it 6%.
+
+The hit rect is untouched (`playRect_` 540,610,200,70); only the drawing got bigger than it, so every click that
+worked before still works. Verified with the camera (`CS_SHOT_SCENE=title`, frame 150): the plate is centred under
+the Castle Siege banner, the text is legible at 720p, and nothing else on the screen moved.

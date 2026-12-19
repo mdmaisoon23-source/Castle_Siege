@@ -55,17 +55,23 @@ public:
                          placeholder ? Color{0.35f, 0.45f, 0.55f, 1} : Color{1, 1, 1, 1});
         }
 
-        // ---- PLAY button: dark border, green body with a lighter top half, white "PLAY" text.
+        // ---- PLAY button: a gold plate in a bronze frame, with a slow breath so it reads as the one
+        // thing to press. The hit rect stays playRect_; the plate is drawn a little larger than it.
         {
-            float k = playHot_ ? 1.06f : 1.0f;
-            Rect d{ playRect_.x - playRect_.w * (k - 1) / 2, playRect_.y - playRect_.h * (k - 1) / 2,
-                    playRect_.w * k, playRect_.h * k };
-            Color base = playHot_ ? gfx::RGB(0.30f, 0.72f, 0.28f) : gfx::RGB(0.22f, 0.60f, 0.22f);
-            p.Fill(d.x - 4, d.y - 4, d.w + 8, d.h + 8, gfx::RGB(0.08f, 0.10f, 0.08f));      // border
-            p.Fill(d.x, d.y, d.w, d.h, gfx::Mul(base, 0.8f));                                // body
-            p.Fill(d.x, d.y, d.w, d.h * 0.5f, base);                                          // highlight
-            p.Fill(d.x, d.y + d.h - 5, d.w, 5, gfx::Mul(base, 0.6f));                         // bottom edge
-            gfx::DrawTextCentered(p, d.x + d.w / 2, d.y + d.h / 2 - 15.f, 42, "PLAY", gfx::RGB(1, 1, 1));
+            const float breath = 1.f + 0.012f * std::sin(t_ * 2.2f);
+            const float k = (playHot_ ? 1.06f : 1.f) * breath;
+            const float w = playRect_.w * k, h = playRect_.h * k;
+            const Rect d{ playRect_.x + (playRect_.w - w) * 0.5f, playRect_.y + (playRect_.h - h) * 0.5f, w, h };
+            p.Ellipse(d.x + d.w * 0.5f, d.y + d.h + 12.f, d.w * 0.54f, 13.f, gfx::RGB(0, 0, 0, 0.32f), 16);
+            p.Bevel(d.x - 7, d.y - 7, d.w + 14, d.h + 14, gfx::RGB(0.46f, 0.32f, 0.13f));      // bronze frame
+            const Color top = playHot_ ? gfx::RGB(1.f, 0.95f, 0.62f) : gfx::RGB(1.f, 0.89f, 0.46f);
+            const Color bot = playHot_ ? gfx::RGB(0.94f, 0.66f, 0.16f) : gfx::RGB(0.83f, 0.55f, 0.10f);
+            p.VGrad(d.x, d.y, d.w, d.h, top, bot);
+            p.Fill(d.x, d.y, d.w, d.h * 0.38f, gfx::RGB(1, 1, 1, 0.22f));                      // gloss
+            p.Fill(d.x + 3, d.y + 3, d.w - 6, 2, gfx::RGB(1, 0.98f, 0.80f, 0.85f));            // top glint
+            p.Fill(d.x, d.y + d.h - 4, d.w, 4, gfx::RGB(0.44f, 0.25f, 0.04f, 0.7f));           // lower lip
+            gfx::DrawTextCentered(p, d.x + d.w * 0.5f, d.y + d.h * 0.5f - 16.f, 42, "PLAY",
+                                  gfx::RGB(0.24f, 0.13f, 0.02f));
         }
 
         // ---- settings gear, top right: music / sound volume and the window mode
