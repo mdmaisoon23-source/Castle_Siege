@@ -13,6 +13,9 @@ int main(int, char**) {
     // also the only place we may write: run from there so "assets/..." and "save/..." resolve.
     if (const char* dir = SDL_AndroidGetInternalStoragePath()) { if (chdir(dir) != 0) std::fprintf(stderr, "chdir %s failed\n", dir); }
 #endif
+    // Fingers arrive as SDL_FINGER*; without this hint SDL also synthesises a mouse event for each
+    // one, which would double every tap. Desktop mice still send SDL_MOUSE*.
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
     if (SDL_Init(SDL_INIT_VIDEO) != 0) { std::fprintf(stderr, "SDL_Init: %s\n", SDL_GetError()); return 1; }
     if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) std::fprintf(stderr, "Audio init failed: %s\n", SDL_GetError());  // optional
 
@@ -96,6 +99,15 @@ int main(int, char**) {
             case SDL_MOUSEBUTTONUP:
                 if (e.button.button == SDL_BUTTON_LEFT) { toPixels(e.button.x, e.button.y, px, py); app.OnMouse(px, py, false); }
                 break;
+            case SDL_FINGERDOWN:
+            case SDL_FINGERMOTION:
+            case SDL_FINGERUP: {
+                int w2, h2; SDL_GL_GetDrawableSize(win, &w2, &h2);   // tFinger coords are 0..1
+                float fx = e.tfinger.x * (float)w2, fy = e.tfinger.y * (float)h2;
+                bool down = e.type != SDL_FINGERUP;
+                app.OnPointer((int)e.tfinger.fingerId, fx, fy, down);
+                break;
+            }
             case SDL_KEYDOWN:
                 if (e.key.keysym.sym == SDLK_F11) {                 // fullscreen anywhere, saved like the toggle
                     cs::Settings().fullscreen = !cs::Settings().fullscreen;

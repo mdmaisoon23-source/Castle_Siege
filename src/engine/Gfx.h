@@ -41,21 +41,31 @@ struct Painter {
     // offset moves them into place. Full-canvas backdrops (x<=0 and w>=1280) are stretched over
     // the whole canvas instead of being shifted, so nothing leaves a bare strip at the edge.
     float shiftX = 0;
+    // Camera zoom for the village layer (pinch on touch, 1 = the design scale). Scenes set this
+    // around the world drawing and back to 1 before the HUD, so the UI never scales.
+    float zoom = 1.f, zpx = 640.f, zpy = 360.f;
     const Rect full{ 0, 0, 1, 1 };
 
+    float TX(float x) const { return zpx + (x + shiftX - zpx) * zoom; }
+    float TY(float y) const { return zpy + (y - zpy) * zoom; }
+
     Vec2 S(float gx, float gy, float z = 0) const {
-        return { ox + shiftX + (gx - gy) * tw / 2, oy + (gx + gy) * th / 2 - z };
+        return { TX(ox + (gx - gy) * tw / 2), TY(oy + (gx + gy) * th / 2 - z) };
     }
 
     // ------------------------------------------------ basic shapes
     void Fill(float x, float y, float w, float h, Color c) {
-        if (shiftX != 0.f && x <= 0.5f && w >= 1279.f) { x -= shiftX; w += 2.f * shiftX; }   // backdrop
-        else x += shiftX;
+        if (x <= 0.5f && w >= 1279.f) {                    // full-canvas backdrop: never shifted or zoomed
+            x -= shiftX; w += 2.f * shiftX;
+        } else {
+            x += shiftX;
+            if (zoom != 1.f) { x = zpx + (x - zpx) * zoom; y = zpy + (y - zpy) * zoom; w *= zoom; h *= zoom; }
+        }
         r->DrawSprite(white, { x, y, w, h }, full, c);
     }
     void Fill(const Rect& d, Color c) { r->DrawSprite(white, d, full, c); }
     void Quad(Vec2 a, Vec2 b, Vec2 c, Vec2 d, Color col) {
-        Vec2 p[4] = { { a.x + shiftX, a.y }, { b.x + shiftX, b.y }, { c.x + shiftX, c.y }, { d.x + shiftX, d.y } };
+        Vec2 p[4] = { { TX(a.x), TY(a.y) }, { TX(b.x), TY(b.y) }, { TX(c.x), TY(c.y) }, { TX(d.x), TY(d.y) } };
         r->DrawQuad(white, p, full, col);
     }
     void Tri(Vec2 a, Vec2 b, Vec2 c, Color col) { Quad(a, b, c, c, col); }

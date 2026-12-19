@@ -130,6 +130,51 @@ void Application::OnMouse(float px, float py, bool down) {
     if (down && !input_.mouseDown) input_.mousePressed = true;
     if (!down && input_.mouseDown) input_.mouseReleased = true;
     input_.mouseDown = down;
+    // the mouse is finger 0
+    input_.ptr[0].id = -1; input_.ptr[0].x = input_.mouseX; input_.ptr[0].y = input_.mouseY;
+    input_.ptr[0].down = down;
+    int n = 0; for (int i = 0; i < 5; ++i) if (input_.ptr[i].down) ++n;
+    input_.ptrCount = n;
+}
+
+void Application::OnPointer(int id, float px, float py, bool down) {
+    Vec2 c = render_->CanvasSize();
+    float scale = std::min(pw_ / c.x, ph_ / c.y);
+    float ox = (pw_ - c.x * scale) * 0.5f, oy = (ph_ - c.y * scale) * 0.5f;
+    float cx = (px - ox) / scale - svc_.uiShift, cy = (py - oy) / scale;
+
+    int slot = -1, firstFree = -1;
+    for (int i = 0; i < 5; ++i) {
+        if (input_.ptr[i].down && input_.ptr[i].id == id) { slot = i; break; }
+        if (!input_.ptr[i].down && firstFree < 0) firstFree = i;
+    }
+    if (down) {
+        if (slot < 0) slot = firstFree;
+        if (slot >= 0) { input_.ptr[slot].id = id; input_.ptr[slot].x = cx; input_.ptr[slot].y = cy; input_.ptr[slot].down = true; }
+    } else if (slot >= 0) {
+        input_.ptr[slot].x = cx; input_.ptr[slot].y = cy; input_.ptr[slot].down = false;
+    }
+    int n = 0;
+    for (int i = 0; i < 5; ++i) if (input_.ptr[i].down) ++n;
+    input_.ptrCount = n;
+
+    // The first finger drives the plain mouse state too, so every existing screen keeps working
+    // with a tap. Multi-finger gestures are read from ptr[] by the scenes that want them.
+    bool primary = false;
+    for (int i = 0; i < 5; ++i) if (input_.ptr[i].down && input_.ptr[i].id == id) primary = (i == 0 || (slot == 0));
+    if (down && (slot == 0 || n == 1)) {
+        input_.mouseX = cx; input_.mouseY = cy;
+        if (!input_.mouseDown) input_.mousePressed = true;
+        input_.mouseDown = true;
+    } else if (!down && slot == 0) {
+        input_.mouseX = cx; input_.mouseY = cy;
+        if (input_.mouseDown) input_.mouseReleased = true;
+        input_.mouseDown = false;
+    } else if (down) {
+        // a second finger: keep the mouse where it is, just remember it is still held
+        input_.mouseDown = true;
+    }
+    (void)primary;
 }
 
 void Application::Frame() {

@@ -937,3 +937,13 @@ effect, its level, its gold cost, its time and a footer saying research runs whi
 - Verified on the desktop build at 1600x720: the grass, HUD and village fill the whole width with no side bars (/downloads/wide_1600.png).
 - NOT verified yet: the Android side. The emulator run at 12:56 still showed the status bar and side bars because that APK was built before the Init fix; the rebuild and re-check are next.
 - Follow-up: the first Android attempt still showed the status bar because SDLActivity re-applies its own system-UI flags on resume. Re-applying in `onResume` plus a 400ms post on the decor view fixed it. Verified on the emulator (no policy_control override): status bar gone, title art fills all 1280x720 with no side bars (/downloads/android_edge6.png). The wide canvas is proven separately on the desktop build at 1600x720 (/downloads/wide_1600.png); a 20:9 phone is still untested.
+
+## 2026-12-19 13:33 - touch: one-finger pan (item 2) working on the emulator
+- `HomeScene::UpdateTouch` now pans from frame-to-frame pointer deltas instead of relying on a stable
+  pointer id, so it works whether the platform reports fingers, the mouse, or touches-as-mouse.
+  Two fingers still pinch (zoom 0.85-1.75, camera follows the pinch midpoint); a single held pointer
+  pans the village; a pan over 12px swallows the tap so panning never selects a building.
+- Verified on the x86_64 emulator with `adb shell input swipe 750 470 470 360 500`: the village
+  shifted by exactly (-150, -75) px, which is the clamp limit (`kCamMaxX/kCamMaxY`), and no
+  selection card appeared. Pinch zoom is implemented but could not be verified on the emulator -
+  `adb shell input` cannot inject two fingers.

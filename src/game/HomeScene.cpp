@@ -71,6 +71,8 @@ public:
         s_ = &s; Build();
         if (Game().replayRaid >= 0) { StartLogReplay(Game().replayRaid); Game().replayRaid = -1; }
         else { MaybeRaid(); RepairTestHook(); }
+        if (const char* z = std::getenv("CS_ZOOM")) zoom_ = std::clamp((float)std::atof(z), 0.85f, 1.75f);
+        if (const char* pn = std::getenv("CS_PAN")) { float x = 0, y = 0; if (std::sscanf(pn, "%f,%f", &x, &y) == 2) { camX_ = x; camY_ = y; ClampCamera(); } }
         SettleObjectives();
         RefreshNextObjective();
         std::string civ = CivName(Game().hero);
@@ -111,6 +113,7 @@ public:
         nextT_ -= dt;
         if (nextT_ <= 0.f) { nextT_ = 2.f; RefreshNextObjective(); }
         mx_ = in.mouseX; my_ = in.mouseY;
+        UpdateTouch(in);
         // resources trickle in from farms / mills / quarries (spec-driven per building level)
         for (int i = 0; i < 3; ++i) res_[i] = std::min(resMax_[i], res_[i] + dt * prod_[i]);
         // autosave every 10s, but never mid-drag
@@ -179,7 +182,7 @@ public:
         nextHot_ = nextObj_ >= 0 && Hit(nextR_);
         upgradeHot_ = sel_ >= 0 && !moveMode_ && Hit(upgradeR_);
         hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
-        if (!moveMode_) UpdateCamera(dt);
+        if (!moveMode_ && !touchSeen_) UpdateCamera(dt);   // touch pans by finger instead
 
         if (moveMode_) {
             if (in.mousePressed && drag_ < 0 && hover_ >= 0) {         // pick up
@@ -189,6 +192,7 @@ public:
             if (in.mouseReleased && drag_ >= 0) { DropDrag(); return; }
         }
         if (in.mouseReleased) {
+            if (swallowTap_) { swallowTap_ = false; return; }   // that release ended a pan, not a tap
             if (logHot_) { s_->changeScene(CreateBattleLogScene()); return; }
             if (goalsHot_ || nextHot_) { s_->changeScene(CreateObjectivesScene()); return; }
             if (moveHot_) { moveMode_ = !moveMode_; drag_ = -1; sel_ = -1; Toast(moveMode_ ? "Move mode: drag buildings and walls. Tap a wall to turn it." : "Layout saved"); return; }
@@ -210,6 +214,8 @@ public:
     void Render() override {
         gfx::Painter p = gfx::MakePainter(*s_);
         p.ox = kOX + camX_; p.oy = kOY + camY_; p.tw = kTW; p.th = kTH;
+        p.zoom = zoom_; p.zpx = kOX + camX_; p.zpy = kOY + camY_;   // world layer only
+        wz_ = zoom_;
         atlasOk_ = s_->assets->TextureSize(kAtlas).x > 0;
         atlas_ = s_->assets->LoadTexture(kAtlas);
 
@@ -241,6 +247,7 @@ public:
         DrawWellWater(p);
         DrawBirds(p);
 
+        p.zoom = 1.f; wz_ = 1.f;                       // the HUD never scales
         if (!atlasOk_) gfx::DrawTextCentered(p, 640, 330, 26, "Loading art... (put atlas_packed.png in assets/home/)", RGB(1, 1, 1));
         if (!battleOn_) { DrawHud(p); DrawInfo(p); }
         if (toastT_ > 0) {
@@ -504,9 +511,9 @@ private:
     void DrawFoot(Sp id, float fx, float fy, float footHalfH, float widthPx, bool flip = false, Color tint = RGB(1, 1, 1), float vs = 1.f) {
         if (!atlasOk_) return;
         const SpD& d = kSp[id];
-        float k = widthPx / (float)(d.x1 - d.x0), cxm = (d.x0 + d.x1) * 0.5f;
+        float k = widthPx * wz_ / (float)(d.x1 - d.x0), cxm = (d.x0 + d.x1) * 0.5f;
         float x = flip ? fx - (kCell - cxm) * k : fx - cxm * k;
-        float y = fy + footHalfH - d.y1 * k * vs;
+        float y = fy + footHalfH * wz_ - d.y1 * k * vs;
         Rect uv{ d.cx / kAtlasW, d.cy / kAtlasH, kCell / kAtlasW, kCell / kAtlasH };
         if (flip) { uv.x += uv.w; uv.w = -uv.w; }
         s_->render->DrawSprite(atlas_, { x, y, kCell * k, kCell * k * vs }, uv, tint);
@@ -759,6 +766,54 @@ private:
         for (int i = 0; i < n; ++i) gold += cs::ObjectiveAt(paid[i]).gold;
         if (n == 1) Toast(std::string("Objective complete: ") + cs::ObjectiveAt(paid[0]).text + "  +" + std::to_string(gold) + " gold");
         else Toast(std::to_string(n) + " objectives complete  +" + std::to_string(gold) + " gold");
+    }
+
+    // ------------------------------------------------------------------ touch camera
+    // Two fingers pinch to zoom and drag the village; one finger on the field drags it; a tap that
+    // barely moved is still a tap (select / press a button). Everything is clamped so the view
+    // cannot wander off the map.
+    void UpdateTouch(const InputState& in) {
+        if (in.ptrCount > 0) touchSeen_ = true;
+        // Two fingers pinch. One finger (or the mouse, or a platform that reports touches as mouse
+        // events) drags the village. The single-pointer path works from frame-to-frame position
+        // deltas, so it does not care whether the platform keeps a stable pointer id.
+        const Pointer* a = nullptr; const Pointer* b = nullptr;
+        for (int i = 0; i < 5; ++i) if (in.ptr[i].down) { if (!a) a = &in.ptr[i]; else if (!b) b = &in.ptr[i]; }
+        if (a && b) {
+            float dx = b->x - a->x, dy = b->y - a->y;
+            float dist = std::sqrt(dx * dx + dy * dy), mx = (a->x + b->x) * 0.5f, my = (a->y + b->y) * 0.5f;
+            if (pinchDist_ > 1.f && dist > 1.f) {
+                zoom_ = std::clamp(zoom_ * (dist / pinchDist_), 0.85f, 1.75f);
+                camX_ += mx - pinchMidX_; camY_ += my - pinchMidY_;
+                ClampCamera();
+            }
+            pinchDist_ = dist; pinchMidX_ = mx; pinchMidY_ = my;
+            gesturing_ = true;
+            panPrevX_ = in.mouseX; panPrevY_ = in.mouseY; wasDown_ = in.mouseDown;
+            return;
+        }
+        pinchDist_ = 0.f;
+        if (gesturing_ && !in.mouseDown) gesturing_ = false;
+
+        const bool held = in.ptrCount > 0 || in.mouseDown;
+        if (held && wasDown_ && !gesturing_) {
+            float dx = in.mouseX - panPrevX_, dy = in.mouseY - panPrevY_;
+            if (!OverUi() && !(moveMode_ && hover_ >= 0)) {          // a finger on a building picks it up
+                camX_ += dx; camY_ += dy; ClampCamera();
+                panMoved_ += std::fabs(dx) + std::fabs(dy);
+            }
+        }
+        if (!held) {
+            if (panMoved_ > 12.f) swallowTap_ = true;                // that was a pan, not a tap
+            panMoved_ = 0.f;
+        }
+        panPrevX_ = in.mouseX; panPrevY_ = in.mouseY; wasDown_ = held;
+    }
+
+    void ClampCamera() {
+        float mx = kCamMaxX * zoom_ + 40.f * (zoom_ - 1.f) * 10.f, my = kCamMaxY * zoom_ + 40.f * (zoom_ - 1.f) * 10.f;
+        camX_ = std::clamp(camX_, -mx, mx);
+        camY_ = std::clamp(camY_, -my, my);
     }
 
     // Mouse-edge camera: the castle slides so you can look around the field in every
@@ -1463,7 +1518,11 @@ private:
     cs::DefenceBattle battle_;                   // the raid fight, re-run for the replay
     bool battleOn_ = false;
     Rect battleBackR_{ 24, 64, 152, 48 };         // the way out of the replay
-    float camX_ = 0.f, camY_ = 0.f;               // mouse-edge camera offset, in canvas pixels
+    float camX_ = 0.f, camY_ = 0.f;               // camera offset, in canvas pixels
+    float zoom_ = 1.f, wz_ = 1.f;                 // pinch zoom for the village layer
+    bool  touchSeen_ = false, gesturing_ = false, swallowTap_ = false;
+    float panPrevX_ = 0, panPrevY_ = 0, panMoved_ = 0.f; bool wasDown_ = false;
+    float pinchDist_ = 0.f, pinchMidX_ = 0.f, pinchMidY_ = 0.f;
     static constexpr float kCamMaxX = 150.f, kCamMaxY = 92.f;
     float battleDoneT_ = -1.f;
     static constexpr float battleSpeed_ = 2.2f;  // the replay runs faster than real time

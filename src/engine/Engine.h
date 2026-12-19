@@ -97,9 +97,19 @@ public:
 std::unique_ptr<IAudio> CreateFmodAudio();
 
 // ---------------------------------------------------------------- Input
+// One finger (or the mouse, which counts as finger 0). Coordinates are canvas units, already
+// converted to the 1280-wide design space, so scenes never deal with screen pixels.
+struct Pointer {
+    int   id = -1;
+    float x = 0, y = 0;
+    bool  down = false;
+};
+
 struct InputState {
     float mouseX = 0, mouseY = 0;  // canvas units
     bool  mouseDown = false, mousePressed = false, mouseReleased = false;
+    Pointer ptr[5];                // live pointers; ptr[0] mirrors the mouse on desktop
+    int  ptrCount = 0;
 };
 
 // ---------------------------------------------------------------- Assets
@@ -214,6 +224,7 @@ public:
     void Frame();                       // call once per OS loop iteration
     void OnResize(uint32_t w, uint32_t h);
     void OnMouse(float px, float py, bool down);   // pixel coords
+    void OnPointer(int id, float px, float py, bool down);   // touch pointer, pixel coords
     void Shutdown();
 private:
     JobSystem jobs_;
