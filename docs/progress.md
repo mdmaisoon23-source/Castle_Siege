@@ -1138,8 +1138,8 @@ without `FlushBatch` is not.
 
 ## Dec 19, 20:00 - The locked-hero padlock reads as a padlock
 
-Sweeping the remaining screens with `CS_SHOT` (BUILD, HERO SELECT, BATTLE LOG, SETTINGS, and a level-9
-battle castle) turned up one thing worth changing. In HERO SELECT the locked cells drew their padlock
+Sweeping the remaining screens with `CS_SHOT` (BUILD, HERO SELECT, BATTLE LOG, SETTINGS, and battle
+castles) turned up one thing worth changing. In HERO SELECT the locked cells drew their padlock
 as an 18x13 gold rectangle with a 3px dark arc above it, sitting on the portrait's face: at cell size
 it read as a plain gold square, which is what it looked like in the first screenshot of that screen.
 
@@ -1148,9 +1148,17 @@ Redrawn as a badge: a soft dark disc for contrast, a shackle drawn twice (a 5px 
 bottom shade, and a keyhole. Checked at cell size and at 3x zoom in `sc4_hero.png` - it now reads as a
 lock at the 100px cell the screen uses, and it no longer looks like a missing icon.
 
-Everything else on those four screens was clean: BUILD's right-hand panel already skips zero costs and
+Everything else on those screens was clean: BUILD's right-hand panel already skips zero costs and
 shows only what the selected building actually needs, the battle HUD and troop bar are aligned, the
 log and settings screens have no clipped or overlapping text.
+
+Correction to the line above, found while photographing battle castles properly: `CS_TEST_LEVEL` was
+being ignored by the shot harness. That variable is read in `LoadingScene`, which sets
+`Game().campaignLevel` before opening the battle, and going straight to the battle scene skipped it -
+so the first "level 9" shot was actually the default castle, the same one for every level. The harness
+now sets `campaignLevel` itself when `CS_SHOT_SCENE=battle`, and the levels do differ: level 1 is a
+single-gate fort with one keep, level 9 is the two-gate "High Walls" castle with crossbow towers,
+trebuchets and catapult emplacements. Checked all three (`sc6_battle1`, `sc5_battle5`, `sc6_battle9`).
 
 Still open from the art list, unchanged: painted Crossbowman and Battering Ram portraits (the hue
 recolour ships), a painted troop sheet, and building animation frames - all three need hand-painted or

@@ -121,8 +121,19 @@ bool Application::Init(void* wnd, uint32_t w, uint32_t h, const std::string& roo
             { "settings", CreateSettingsScene }, { "goals", CreateObjectivesScene },
             { "battle", CreateVillageScene },
         };
-        for (const Ent& e : kScenes)
-            if (!std::strcmp(sc, e.name)) { scene_ = e.make(); break; }
+        if (!std::strcmp(sc, "battle")) {
+            // A battle castle is chosen by Game().campaignLevel, which LoadingScene normally sets from
+            // CS_TEST_LEVEL. Going straight to the scene skips that, so set it here too - without it
+            // every "level N" shot is the same default castle.
+            if (const char* lv = std::getenv("CS_TEST_LEVEL")) {
+                const int n = std::atoi(lv);
+                if (n >= 1 && n <= 10) Game().campaignLevel = n - 1;
+            }
+            scene_ = CreateVillageScene();
+        } else {
+            for (const Ent& e : kScenes)
+                if (!std::strcmp(sc, e.name)) { scene_ = e.make(); break; }
+        }
     }
     scene_->OnEnter(svc_);
     last_ = NowSec();
