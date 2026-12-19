@@ -548,3 +548,21 @@ restart (the training entry is in the save).
 
 Repair flow checked too: the Guard House's Repair button spends the listed food/wood/stone and the
 wrecked flag clears in the save.
+
+## Dec 19 - the defence battle fields all nine kinds
+
+The last stand-in is gone: your Crossbowmen defend as Crossbowmen and the Battering Ram as itself,
+instead of being folded into the archer and catapult slots. That meant taking the two units into the
+generated troop tables (scripts/gen_troop_stats.py now reads their wiki sections out of
+docs/spec/troops.md, so `kCross` and `kRam` are real kinds), giving them defence-battle stats (crossbow
+2.5 range, ram melee and slow), and widening the garrison record to nine numbers
+(RaidResult::garrison, SavedRaid::garrison, the raid line in Save.cpp, and the replay).
+
+Old saves still load: an older raid line carries 24 tokens, so only its seven garrison numbers fit and
+the rest stay zero - checked by replaying a record written before this change. A fresh raid writes 27
+tokens (header, six raider kinds, seed, nine garrison) and replays too.
+
+While in there: a defender at a level past the end of its wiki table was spawned with 0 hp - archers at
+building level 9, templars at level 6, the ram at its blank levels 4 and 7. `SpecTroopHpCarry` /
+`SpecTroopAtkCarry` now walk down to the nearest real cell, and VillageScene's duplicate crossbow/ram
+tables are gone (they read the generated ones).

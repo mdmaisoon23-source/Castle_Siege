@@ -54,7 +54,7 @@ class DefenceBattle {
 public:
     static constexpr int kHeroKind = 5;
 
-    void Init(const std::vector<DefBldIn>& castle, const int raiderArmy[6], const int garrison[7],
+    void Init(const std::vector<DefBldIn>& castle, const int raiderArmy[6], const int garrison[9],
               int raiderLevel, int garrisonLevel, unsigned seed);
     void Step(float dt);
     void RunToEnd(float maxSeconds);

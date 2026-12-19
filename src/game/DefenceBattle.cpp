@@ -57,8 +57,9 @@ float BldHp(char c, int level) {
 }
 
 int GarrisonKind(int slot) {                     // SaveData::army order (see VillageScene's troop bar)
-    static const int k[7] = { kInfantry, kArcher, kCavalry, kTemplar, kOnager, DefenceBattle::kHeroKind, DefenceBattle::kHeroKind };
-    return k[std::clamp(slot, 0, 6)];
+    static const int k[9] = { kInfantry, kArcher, kCavalry, kTemplar, kOnager,
+                              DefenceBattle::kHeroKind, DefenceBattle::kHeroKind, kCross, kRam };
+    return k[std::clamp(slot, 0, 8)];
 }
 
 int RaiderKind(int slot) {
@@ -72,10 +73,14 @@ void UnitStats(int kind, int level, float& hp, float& dmg, float& range, float& 
         dmg = 70.f; range = 1.0f; speed = 1.9f; cd = 0.8f;
         return;
     }
-    hp = SpecTroopHp(kind, std::clamp(level, 1, 10));
-    dmg = SpecTroopAtk(kind, std::clamp(level, 1, 10));
+    // Carry: the wiki tables stop early (archer level 9, templar level 6) and the ram has no
+    // health cell at 4 and 7. A defender at those levels used to be spawned with 0 hp.
+    hp = SpecTroopHpCarry(kind, std::clamp(level, 1, 10));
+    dmg = SpecTroopAtkCarry(kind, std::clamp(level, 1, 10));
     switch (kind) {
     case kArcher:  range = 2.6f; speed = 1.5f; cd = 1.6f; break;
+    case kCross:   range = 2.5f; speed = 1.6f; cd = 1.6f; break;
+    case kRam:     range = 0.9f; speed = 1.0f; cd = 2.0f; break;
     case kOnager:  range = 3.0f; speed = 1.0f; cd = 2.4f; break;
     case kCavalry: range = 0.9f; speed = 2.7f; cd = 1.0f; break;
     case kTemplar: range = 0.9f; speed = 1.6f; cd = 1.0f; break;
@@ -92,7 +97,7 @@ float DefenceBattle::Rnd() {
     return (float)((rng_ >> 8) & 0xFFFFFF) / 16777216.f;
 }
 
-void DefenceBattle::Init(const std::vector<DefBldIn>& castle, const int raiderArmy[6], const int garrison[7],
+void DefenceBattle::Init(const std::vector<DefBldIn>& castle, const int raiderArmy[6], const int garrison[9],
                          int raiderLevel, int garrisonLevel, unsigned seed) {
     units_.clear(); blds_.clear(); shots_.clear(); wrecked_.clear();
     for (int i = 0; i < 6; ++i) queue_[i] = 0;
@@ -119,7 +124,7 @@ void DefenceBattle::Init(const std::vector<DefBldIn>& castle, const int raiderAr
     const float cy = keep >= 0 ? blds_[keep].gy + 0.5f : 4.f;
 
     int budget = 44;                                  // the garrison you own, capped so a fight stays readable
-    for (int slot = 0; slot < 7 && budget > 0; ++slot) {
+    for (int slot = 0; slot < 9 && budget > 0; ++slot) {
         int n = std::min(std::max(0, garrison[slot]), budget);
         budget -= n;
         for (int k = 0; k < n; ++k) {

@@ -20,7 +20,7 @@ struct RaidResult {
     int attackerIdx = 0;     // index into the raider name table
     const char* attacker = "Raider";
     unsigned seed = 0;       // seed of the fight: the replay re-runs it and gets the same result
-    int garrison[7] = {};    // the garrison that stood the watch, so the replay fields the same troops
+    int garrison[9] = {};    // the garrison that stood the watch, so the replay fields the same troops
     std::vector<int> wrecked; // cell handles of the buildings the raiders brought down
 };
 

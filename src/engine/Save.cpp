@@ -254,7 +254,7 @@ bool LoadGame(SaveData& out, const std::string& path) {
             if (got > 16) {                      // newer saves carry the fight seed and the garrison
                 long long sd = 0;
                 if (ParseInt(tok[16], sd)) r.seed = static_cast<unsigned>(std::clamp<long long>(sd, 0, 4294967295LL));
-                for (int i = 0; i < 7 && 17 + i < got; ++i) {
+                for (int i = 0; i < 9 && 17 + i < got; ++i) {   // older records carry 7 of the 9
                     long long v = 0;
                     if (ParseInt(tok[17 + i], v)) r.garrison[i] = static_cast<int>(std::clamp<long long>(v, 0, 100000));
                 }
@@ -343,7 +343,7 @@ bool SaveGame(const SaveData& data, const std::string& path) {
                 << ' ' << r.gold << ' ' << r.troopsLost << ' ' << r.attacker;
             for (int i = 0; i < 6; ++i) out << ' ' << r.army[i];
             out << ' ' << r.seed;
-            for (int i = 0; i < 7; ++i) out << ' ' << r.garrison[i];
+            for (int i = 0; i < 9; ++i) out << ' ' << r.garrison[i];
             out << "\n";
         }
         out << "training " << data.training.size() << "\n";

@@ -55,10 +55,8 @@ RaidResult SimulateRaid(const SaveData& save, unsigned seed) {
         const int lv = (t == 1) ? bldLevel[1] : bldLevel[0];
         def += (float)std::max(0, save.army[t]) * TroopPower(kTroopKind[t], lv);
     }
-    // The two units added on Dec 19 have no defence slot of their own yet (the defence battle still
-    // fields seven types): they stand in the archer and catapult slots so they still defend the castle.
-    def += (float)std::max(0, save.army[7]) * TroopPower(kArcher, bldLevel[1]);
-    def += (float)std::max(0, save.army[8]) * TroopPower(kOnager, bldLevel[0]);
+    def += (float)std::max(0, save.army[7]) * TroopPower(kCross, bldLevel[1]);
+    def += (float)std::max(0, save.army[8]) * TroopPower(kRam, bldLevel[0]);
     def += (float)towers * (30.f + 9.f * (float)towerLv);
     def += 25.f * (float)keepLv;
     if (def <= 1.f) return r;                     // an empty castle is not raided, it is ignored
@@ -86,11 +84,9 @@ RaidResult SimulateRaid(const SaveData& save, unsigned seed) {
 
     // ---- the fight itself: their squads against the castle you actually own. The result is
     // whatever the battle produced - destruction, stars and the men you lost are all measured.
-    int garrison[7];
-    for (int i = 0; i < 7; ++i) garrison[i] = std::max(0, save.army[i]);
+    int garrison[9];
+    for (int i = 0; i < 9; ++i) garrison[i] = std::max(0, save.army[i]);
     garrison[5] = garrison[6] = 0;                // wiki: heroes cannot be used in defence
-    garrison[1] += std::max(0, save.army[7]);     // crossbowmen stand with the archers
-    garrison[4] += std::max(0, save.army[8]);     // the ram stands with the siege engines
     const int garrisonLevel = std::clamp((bldLevel[0] + bldLevel[1] + bldLevel[2]) / 3, 1, 10);
     DefenceBattle battle;
     battle.Init(castle, r.army, garrison, raiderLevel, garrisonLevel, seed);
@@ -104,7 +100,7 @@ RaidResult SimulateRaid(const SaveData& save, unsigned seed) {
     r.stars = o.stars;
     r.troopsLost = o.troopsLost;
     r.seed = seed;
-    for (int i = 0; i < 7; ++i) r.garrison[i] = garrison[i];
+    for (int i = 0; i < 9; ++i) r.garrison[i] = garrison[i];
     r.wrecked = battle.wrecked();
 
     // ---- what walks away with them: a capped share of the stockpiles
@@ -142,7 +138,7 @@ bool ApplyRaid(const RaidResult& r, const std::string& path) {
     rec.attacker = r.attackerIdx;
     for (int i = 0; i < 6; ++i) rec.army[i] = r.army[i];
     rec.seed = r.seed;
-    for (int i = 0; i < 7; ++i) rec.garrison[i] = r.garrison[i];
+    for (int i = 0; i < 9; ++i) rec.garrison[i] = r.garrison[i];
     save.raids.insert(save.raids.begin(), rec);
     if ((int)save.raids.size() > kMaxRaids) save.raids.resize(kMaxRaids);
 

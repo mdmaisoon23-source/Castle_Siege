@@ -1040,28 +1040,17 @@ private:
         }
         return 0.f;
     }
-    // Wiki per-level tables for the two units the generated TroopStats.h does not cover yet.
-    static float CrossbowHp(int lv)  { static const float v[8] = { 140, 150, 195, 255, 333, 400, 480, 552 }; return v[std::clamp(lv, 1, 8) - 1]; }
-    static float CrossbowAtk(int lv) { static const float v[8] = { 7, 9, 12, 15, 19, 22, 26, 30 }; return v[std::clamp(lv, 1, 8) - 1]; }
-    // Battering Ram: the wiki table has no health cell for levels 4 and 7, so those take the level below.
-    static float RamHp(int lv) {
-        static const float v[8] = { 7440, 9600, 12600, 0, 19500, 23400, 0, 0 };
-        for (int l = std::clamp(lv, 1, 8); l >= 1; --l) if (v[l - 1] > 0.f) return v[l - 1];
-        return v[0];
-    }
-    static float RamAtk(int lv) {
-        static const float v[8] = { 225, 295, 355, 425, 510, 612, 735, 809 };
-        return v[std::clamp(lv, 1, 8) - 1];
-    }
+    // The two Dec 19 units live in the generated tables now (TroopStats.h, kCross and kRam); the
+    // carry helpers cover the wiki's blank cells (the ram has no health at levels 4 and 7).
     float UnitHp(int t) const {
-        if (t == kCross) return CrossbowHp(troopLvl_[t]);
-        if (t == kRam) return RamHp(troopLvl_[t]);
+        if (t == kCross) return SpecTroopHpCarry(kCross, troopLvl_[t]);
+        if (t == kRam) return SpecTroopHpCarry(kRam, troopLvl_[t]);
         if (t >= kSword && t <= kCata) { const float v = SpecOr(t - kSword, troopLvl_[t], 0); if (v > 0.f) return v; }
         return St(t).hp;
     }
     float UnitDmg(int t) const {
-        if (t == kCross) return CrossbowAtk(troopLvl_[t]);
-        if (t == kRam) return RamAtk(troopLvl_[t]);
+        if (t == kCross) return SpecTroopAtkCarry(kCross, troopLvl_[t]);
+        if (t == kRam) return SpecTroopAtkCarry(kRam, troopLvl_[t]);
         if (t >= kSword && t <= kCata) { const float v = SpecOr(t - kSword, troopLvl_[t], 1); if (v > 0.f) return v; }
         return St(t).dmg;
     }

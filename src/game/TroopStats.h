@@ -3,7 +3,7 @@
 
 namespace cs {
 
-enum TroopKind { kInfantry, kArcher, kCavalry, kTemplar, kOnager, kTroopKindCount };
+enum TroopKind { kInfantry, kArcher, kCavalry, kTemplar, kOnager, kCross, kRam, kTroopKindCount };
 
 // Real health per level (1-10). 0 means the wiki table had no row.
 inline float SpecTroopHp(int kind, int level) {
@@ -15,6 +15,8 @@ inline float SpecTroopHp(int kind, int level) {
         { 1200.f, 1440.f, 1728.f, 1987.f, 2235.f, 2514.f, 2828.f, 3111.f, 0.f, 0.f },   // Cavalry
         { 1750.f, 2100.f, 2520.f, 2898.f, 3333.f, 0.f, 0.f, 0.f, 0.f, 0.f },   // Knight Templar
         { 2400.f, 3120.f, 4056.f, 4865.f, 5838.f, 6715.f, 7722.f, 8494.f, 0.f, 0.f },   // Onager
+        { 140.f, 150.f, 195.f, 255.f, 333.f, 400.f, 480.f, 552.f, 0.f, 0.f },   // Crossbowman
+        { 7440.f, 9600.f, 12600.f, 0.f, 19500.f, 23400.f, 0.f, 0.f, 0.f, 0.f },   // Battering Ram
     };
     return kTab[kind][level - 1];
 }
@@ -29,6 +31,8 @@ inline float SpecTroopAtk(int kind, int level) {
         { 150.f, 172.f, 198.f, 228.f, 256.f, 288.f, 324.f, 356.f, 0.f, 0.f },   // Cavalry
         { 83.f, 100.f, 120.f, 138.f, 159.f, 0.f, 0.f, 0.f, 0.f, 0.f },   // Knight Templar
         { 280.f, 364.f, 473.f, 568.f, 681.f, 784.f, 899.f, 990.f, 0.f, 0.f },   // Onager
+        { 7.f, 9.f, 12.f, 15.f, 19.f, 22.f, 26.f, 30.f, 0.f, 0.f },   // Crossbowman
+        { 225.f, 295.f, 355.f, 425.f, 510.f, 612.f, 735.f, 809.f, 0.f, 0.f },   // Battering Ram
     };
     return kTab[kind][level - 1];
 }
@@ -43,8 +47,22 @@ inline float SpecTroopDps(int kind, int level) {
         { 150.f, 172.f, 198.f, 228.f, 256.f, 288.f, 324.f, 356.f, 0.f, 0.f },   // Cavalry
         { 83.f, 100.f, 120.f, 138.f, 159.f, 0.f, 0.f, 0.f, 0.f, 0.f },   // Knight Templar
         { 92.f, 119.f, 155.f, 186.f, 224.f, 258.f, 296.f, 326.f, 0.f, 0.f },   // Onager
+        { 7.f, 9.f, 12.f, 15.f, 19.f, 22.f, 26.f, 30.f, 0.f, 0.f },   // Crossbowman
+        { 225.f, 295.f, 355.f, 425.f, 510.f, 612.f, 735.f, 809.f, 0.f, 0.f },   // Battering Ram
     };
     return kTab[kind][level - 1];
+}
+
+// Nearest real health at or below this level (0 only if the table is empty).
+inline float SpecTroopHpCarry(int kind, int level) {
+    for (int l = level; l >= 1; --l) { const float v = SpecTroopHp(kind, l); if (v > 0.f) return v; }
+    return 0.f;
+}
+
+// Nearest real attack at or below this level (0 only if the table is empty).
+inline float SpecTroopAtkCarry(int kind, int level) {
+    for (int l = level; l >= 1; --l) { const float v = SpecTroopAtk(kind, l); if (v > 0.f) return v; }
+    return 0.f;
 }
 
 } // namespace cs

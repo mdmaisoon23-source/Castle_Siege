@@ -1205,7 +1205,7 @@ private:
         for (int i = 0; i < 3; ++i) raid_.lost[i] = r.lost[i];
         raid_.gold = r.gold; raid_.troopsLost = r.troopsLost;
         for (int i = 0; i < 6; ++i) raid_.army[i] = r.army[i];
-        for (int i = 0; i < 7; ++i) raid_.garrison[i] = r.garrison[i];
+        for (int i = 0; i < 9; ++i) raid_.garrison[i] = r.garrison[i];
         raid_.attackerIdx = r.attacker;
         raid_.attacker = cs::RaiderName(r.attacker);
         raid_.seed = r.seed;
