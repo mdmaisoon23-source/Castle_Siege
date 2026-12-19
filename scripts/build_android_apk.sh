@@ -82,13 +82,21 @@ echo "== 6/7 align"
 "$BT/zipalign" -f 4 "$WORK/base.apk" "$WORK/aligned.apk"
 
 echo "== 7/7 sign"
-# A stable key, committed to the repo, so a new APK installs OVER the previous one. Regenerating a
-# key per build makes every update fail with INSTALL_FAILED_UPDATE_INCOMPATIBLE and forces an
-# uninstall (and wipes nothing but is a nuisance for anyone testing).
-KS="$ROOT/android/debug.keystore"
-[ -f "$KS" ] || "$KEYTOOL" -genkeypair -keystore "$KS" -storepass android -keypass android \
-    -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" > /dev/null 2>&1
-"$BT/apksigner" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
+# Signed with the user's PRIVATE release key, kept outside the repository. Never sign with a key
+# that is in the repo (or in its history): Castle_Siege is public, so such a key is public and
+# anyone could forge an update. Every build from here on uses this same key, so each APK installs
+# over the previous one.
+KS="${CASTLE_KS:-/home/sandbox/.vault/castle-release/castle-release.keystore}"
+KSPASSFILE="${CASTLE_KS_PASS_FILE:-/home/sandbox/.vault/castle-release/password}"
+if [ ! -f "$KS" ] || [ ! -f "$KSPASSFILE" ]; then
+    echo "ERROR: private release keystore or password file missing ($KS / $KSPASSFILE)" >&2
+    echo "Refusing to sign. Do not fall back to a repo keystore or a generated key." >&2
+    exit 1
+fi
+KSPASS="$(cat "$KSPASSFILE")"
+"$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$KSPASS" --key-pass "pass:$KSPASS" \
     --out "$WORK/CastleSiege.apk" "$WORK/aligned.apk"
 "$BT/apksigner" verify "$WORK/CastleSiege.apk" && echo "signature ok"
+echo "== signing certificate"
+"$BT/apksigner" verify --print-certs "$WORK/CastleSiege.apk" | grep -E "SHA-256 digest" | head -1
 ls -l "$WORK/CastleSiege.apk"

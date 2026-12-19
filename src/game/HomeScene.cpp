@@ -187,6 +187,10 @@ public:
         if (moveMode_) {
             if (in.mousePressed && drag_ < 0 && hover_ >= 0) {         // pick up
                 drag_ = hover_; dragStartGx_ = cells_[drag_].gx; dragStartGy_ = cells_[drag_].gy; sel_ = -1;
+                float fgx = 0, fgy = 0; FingerGrid(fgx, fgy);
+                grabOffX_ = fgx - (float)cells_[drag_].gx; grabOffY_ = fgy - (float)cells_[drag_].gy;
+                if (std::getenv("CS_DEBUG_DRAG")) std::fprintf(stderr, "[drag] pick %c at %d,%d finger %.2f,%.2f off %.2f,%.2f\n",
+                    cells_[drag_].c, cells_[drag_].gx, cells_[drag_].gy, fgx, fgy, grabOffX_, grabOffY_);
             }
             if (drag_ >= 0) UpdateDrag();
             if (in.mouseReleased && drag_ >= 0) { DropDrag(); return; }
@@ -226,6 +230,11 @@ public:
         if (drag_ >= 0) {                                              // show the carried building on its target tile
             Cell& c = cells_[drag_]; sgx = c.gx; sgy = c.gy; sdepth = c.depth;
             c.gx = dragTx_; c.gy = dragTy_; c.depth = 1000.f;
+            {   // the sprite follows the finger between tiles, the snap and the outline stay on the grid
+                float fgx = 0, fgy = 0; FingerGrid(fgx, fgy);
+                c.fx = std::clamp(fgx - grabOffX_ - (float)dragTx_, -0.5f, 0.5f);
+                c.fy = std::clamp(fgy - grabOffY_ - (float)dragTy_, -0.5f, 0.5f);
+            }
         }
         items_.clear();
         for (int i = 0; i < (int)cells_.size(); ++i) items_.push_back({ cells_[i].depth, [=, this, &p] { DrawCell(p, i); } });
@@ -239,7 +248,7 @@ public:
         }
         std::stable_sort(items_.begin(), items_.end(), [](const Item& a, const Item& b) { return a.depth < b.depth; });
         for (auto& it : items_) it.fn();
-        if (drag_ >= 0) { Cell& c = cells_[drag_]; c.gx = sgx; c.gy = sgy; c.depth = sdepth; }
+        if (drag_ >= 0) { Cell& c = cells_[drag_]; c.gx = sgx; c.gy = sgy; c.depth = sdepth; c.fx = c.fy = 0.f; }
         DrawGateTorches(p);
         DrawVillagers(p);
         DrawSmoke(p);
@@ -262,7 +271,7 @@ public:
 
 private:
     struct Item { float depth; std::function<void()> fn; };
-    struct Cell { char c; int gx, gy, n; Sp sp; float mult; bool flip; int level; float depth; float vs = 1.f; int type = -1; float construction_remaining = 0.f; float construction_total = 0.f; bool is_upgrade = false; bool damaged = false; };
+    struct Cell { char c; int gx, gy, n; Sp sp; float mult; bool flip; int level; float depth; float vs = 1.f; float fx = 0.f, fy = 0.f; int type = -1; float construction_remaining = 0.f; float construction_total = 0.f; bool is_upgrade = false; bool damaged = false; };
     struct Dec { Sp sp; float gx, gy, w; };
 
     // ------------------------------------------------------------------ layout
@@ -528,7 +537,7 @@ private:
         s_->render->DrawSprite(atlas_, { x, y, kCell * k, kCell * k }, uv, tint);
     }
 
-    Vec2 FootCentre(const gfx::Painter& p, const Cell& c) const { return p.S(c.gx + c.n * 0.5f, c.gy + c.n * 0.5f); }
+    Vec2 FootCentre(const gfx::Painter& p, const Cell& c) const { return p.S(c.gx + c.fx + c.n * 0.5f, c.gy + c.fy + c.n * 0.5f); }
 
     void DrawCell(gfx::Painter& p, int i) {
         const Cell& c = cells_[i];
@@ -543,14 +552,22 @@ private:
             p.Quad(a, b, d, e, RGB(1.f, 1.f, 1.f, hot ? 0.28f : 0.10f));
         }
         if (i == drag_) {
-            Vec2 a = p.S((float)c.gx, (float)c.gy), b = p.S(c.gx + (float)c.n, (float)c.gy), d = p.S(c.gx + (float)c.n, c.gy + (float)c.n), e = p.S((float)c.gx, c.gy + (float)c.n);
-            p.Quad(a, b, d, e, dragOk_ ? RGB(0.3f, 1.f, 0.3f, 0.5f) : RGB(1.f, 0.25f, 0.2f, 0.5f));
-            bob = 6.f;
+            bob = 6.f;                 // the footprint tint is drawn over the sprite, below
         } else if (hot || sel) {   // footprint highlight
             Vec2 a = p.S((float)c.gx, (float)c.gy), b = p.S(c.gx + (float)c.n, (float)c.gy), d = p.S(c.gx + (float)c.n, c.gy + (float)c.n), e = p.S((float)c.gx, c.gy + (float)c.n);
             p.Quad(a, b, d, e, sel ? RGB(1.f, 0.9f, 0.3f, 0.45f) : RGB(1.f, 1.f, 1.f, 0.25f));
         }
-        DrawFoot(c.sp, f.x, f.y - bob, c.n * kTH * 0.5f, w, c.flip, (hot && !sel) ? RGB(1.12f, 1.12f, 1.12f) : RGB(1, 1, 1), c.vs);
+        Color tint = (hot && !sel) ? RGB(1.12f, 1.12f, 1.12f) : RGB(1, 1, 1);
+        if (i == drag_) tint = dragOk_ ? RGB(0.85f, 1.15f, 0.85f) : RGB(1.2f, 0.72f, 0.7f);   // valid / invalid at a glance
+        DrawFoot(c.sp, f.x, f.y - bob, c.n * kTH * 0.5f, w, c.flip, tint, c.vs);
+        if (i == drag_) {          // the placement tile, over the sprite so it always reads
+            Vec2 a = p.S((float)c.gx, (float)c.gy), b = p.S(c.gx + (float)c.n, (float)c.gy), d = p.S(c.gx + (float)c.n, c.gy + (float)c.n), e = p.S((float)c.gx, c.gy + (float)c.n);
+            p.Quad(a, b, d, e, dragOk_ ? RGB(0.25f, 1.f, 0.3f, 0.30f) : RGB(1.f, 0.2f, 0.15f, 0.38f));
+            p.Line(a, b, 3.f, dragOk_ ? RGB(0.4f, 1.f, 0.4f, 0.9f) : RGB(1.f, 0.3f, 0.25f, 0.95f));
+            p.Line(b, d, 3.f, dragOk_ ? RGB(0.4f, 1.f, 0.4f, 0.9f) : RGB(1.f, 0.3f, 0.25f, 0.95f));
+            p.Line(d, e, 3.f, dragOk_ ? RGB(0.4f, 1.f, 0.4f, 0.9f) : RGB(1.f, 0.3f, 0.25f, 0.95f));
+            p.Line(e, a, 3.f, dragOk_ ? RGB(0.4f, 1.f, 0.4f, 0.9f) : RGB(1.f, 0.3f, 0.25f, 0.95f));
+        }
         if (c.damaged) {                        // wrecked by the last raid: scorch, rubble and smoke
             const float hh = w * 0.62f;
             {   // a dark smoke stain over the whole footprint, so a wrecked building reads at a glance
@@ -624,14 +641,23 @@ private:
         const Cell& o = cells_[b];
         return b != a && ax < o.gx + o.n && ax + cells_[a].n > o.gx && ay < o.gy + o.n && ay + cells_[a].n > o.gy;
     }
+    // Where the finger is, in grid coordinates, undoing the camera and the zoom.
+    void FingerGrid(float& gx, float& gy) const {
+        float dx = (mx_ - (kOX + camX_)) / zoom_ / (kTW * 0.5f);
+        float dy = ((my_ + kTH * 0.6f - (kOY + camY_)) / zoom_) / (kTH * 0.5f);
+        gx = (dx + dy) * 0.5f; gy = (dy - dx) * 0.5f;
+    }
     void UpdateDrag() {
         const Cell& c = cells_[drag_];
-        float dx = (mx_ - (kOX + camX_)) / (kTW * 0.5f), dy = (my_ + kTH * 0.6f - (kOY + camY_)) / (kTH * 0.5f);   // grab point is on the building body
-        float gx = (dx + dy) * 0.5f, gy = (dy - dx) * 0.5f;
-        dragTx_ = std::clamp((int)std::lround(gx - c.n * 0.5f), 0, N - c.n);
-        dragTy_ = std::clamp((int)std::lround(gy - c.n * 0.5f), 0, N - c.n);
-        dragOk_ = true;
-        for (int i = 0; i < (int)cells_.size(); ++i) if (Overlaps(drag_, dragTx_, dragTy_, i)) { dragOk_ = false; break; }
+        float gx = 0, gy = 0; FingerGrid(gx, gy);
+        // The building keeps the grab point under the finger: no jump to the finger or to its centre.
+        int tx = (int)std::lround(gx - grabOffX_), ty = (int)std::lround(gy - grabOffY_);
+        // Left as-is (not clamped) so a drop outside the island is visibly refused instead of sliding in.
+        dragTx_ = tx; dragTy_ = ty;
+        dragOk_ = tx >= 0 && ty >= 0 && tx + c.n <= N && ty + c.n <= N;   // the buildable square only
+        if (dragOk_) for (int i = 0; i < (int)cells_.size(); ++i) if (Overlaps(drag_, dragTx_, dragTy_, i)) { dragOk_ = false; break; }
+        static float dbgT = 0.f;
+        if (std::getenv("CS_DEBUG_DRAG") && t_ - dbgT > 0.3f) { dbgT = t_; std::fprintf(stderr, "[drag] update %c target %d,%d ok=%d finger %.2f,%.2f mouse %.0f,%.0f zoom %.2f\n", c.c, dragTx_, dragTy_, (int)dragOk_, gx, gy, mx_, my_, zoom_); }
         dragSwap_ = -1;                                                  // 1x1 piece dropped on another 1x1 piece -> swap
         if (!dragOk_ && c.n == 1) {
             int hit = -1, cnt = 0;
@@ -707,19 +733,54 @@ private:
 
     // ------------------------------------------------------------------ ground
     void DrawGround(gfx::Painter& p) {
-        p.VGrad(0, 0, kCanvasW, kCanvasH, RGB(0.40f, 0.70f, 0.24f), RGB(0.52f, 0.80f, 0.30f));
-        for (int i = 0; i < 260; ++i) {
-            float x = gfx::Hash01(i * 3) * kCanvasW, y = gfx::Hash01(i * 3 + 1) * kCanvasH;
-            float sway = std::sin(t_ * 1.6f + i) * 1.5f;
-            Color c = (i & 1) ? RGB(0.30f, 0.56f, 0.16f, 0.65f) : RGB(0.62f, 0.85f, 0.38f, 0.6f);
-            p.Tri({ x - 3, y }, { x + 3, y }, { x + sway, y - 7 }, c);
+        // Water everywhere, then a sand shore, then the square buildable island. The square is the
+        // only place anything can stand; beyond it the map is sea, the way the real game reads.
+        p.VGrad(0, 0, kCanvasW, kCanvasH, RGB(0.12f, 0.42f, 0.62f), RGB(0.09f, 0.34f, 0.55f));
+        for (int i = 0; i < 26; ++i) {                       // slow swell lines, screen space
+            float y = std::fmod(gfx::Hash01(i * 7) * kCanvasH + t_ * (5.f + (i % 4) * 2.f), kCanvasH + 40.f) - 20.f;
+            float x = gfx::Hash01(i * 7 + 3) * kCanvasW + std::sin(t_ * 0.6f + i) * 18.f;
+            p.Fill(x, y, 90.f + (i % 3) * 40.f, 3.f, RGB(0.55f, 0.80f, 0.92f, 0.16f));
         }
-        // castle courtyard
+        // a soft white surf ring just outside the shore
+        for (int k = 0; k < 2; ++k) {
+            float o = 3.9f + k * 0.55f;
+            float a = 0.10f - k * 0.04f;
+            p.Quad(p.S(-o, -o), p.S(N + o, -o), p.S(N + o, N + o), p.S(-o, N + o), RGB(0.85f, 0.95f, 1.f, a));
+        }
+        // sand shore, then a ring of plain meadow around the buildable square, so the trees outside
+        // the walls stand on land instead of in the sea
+        for (int gy = -3; gy < N + 3; ++gy)
+            for (int gx = -3; gx < N + 3; ++gx) {
+                if (gx >= -2 && gx < N + 2 && gy >= -2 && gy < N + 2) continue;
+                Color col = ((gx + gy) & 1) ? RGB(0.86f, 0.78f, 0.55f) : RGB(0.83f, 0.74f, 0.50f);
+                p.Quad(p.S((float)gx, (float)gy), p.S(gx + 1.f, (float)gy), p.S(gx + 1.f, gy + 1.f), p.S((float)gx, gy + 1.f), col);
+            }
+        for (int gy = -2; gy < N + 2; ++gy)
+            for (int gx = -2; gx < N + 2; ++gx) {
+                if (gx >= 0 && gx < N && gy >= 0 && gy < N) continue;
+                Color col = ((gx + gy) & 1) ? RGB(0.35f, 0.59f, 0.20f) : RGB(0.33f, 0.56f, 0.19f);
+                p.Quad(p.S((float)gx, (float)gy), p.S(gx + 1.f, (float)gy), p.S(gx + 1.f, gy + 1.f), p.S((float)gx, gy + 1.f), col);
+            }
+        // the buildable square itself
         for (int gy = 0; gy < N; ++gy)
             for (int gx = 0; gx < N; ++gx) {
                 Color col = ((gx + gy) & 1) ? RGB(0.46f, 0.74f, 0.27f) : RGB(0.42f, 0.70f, 0.24f);
                 p.Quad(p.S((float)gx, (float)gy), p.S(gx + 1.f, (float)gy), p.S(gx + 1.f, gy + 1.f), p.S((float)gx, gy + 1.f), col);
             }
+        // a darker lip along the four edges, so the boundary is unmistakable
+        Color lip = RGB(0.30f, 0.52f, 0.16f, 0.85f);
+        p.Line(p.S(0, 0), p.S(N, 0), 4.f, lip);
+        p.Line(p.S(N, 0), p.S(N, N), 4.f, lip);
+        p.Line(p.S(N, N), p.S(0, N), 4.f, lip);
+        p.Line(p.S(0, N), p.S(0, 0), 4.f, lip);
+        // grass tufts, only on the island
+        for (int i = 0; i < 260; ++i) {
+            float gx = gfx::Hash01(i * 3) * (N + 4.f) - 2.f, gy = gfx::Hash01(i * 3 + 1) * (N + 4.f) - 2.f;
+            Vec2 q = p.S(gx, gy);
+            float sway = std::sin(t_ * 1.6f + i) * 1.5f;
+            Color c = (i & 1) ? RGB(0.30f, 0.56f, 0.16f, 0.65f) : RGB(0.62f, 0.85f, 0.38f, 0.6f);
+            p.Tri({ q.x - 3, q.y }, { q.x + 3, q.y }, { q.x + sway, q.y - 7 }, c);
+        }
         for (int i = 0; i < 3; ++i) {
             float x = std::fmod(t_ * (12.f + i * 5.f) + i * 500.f, kCanvasW + 600.f) - 300.f;
             p.Ellipse(x, 230.f + i * 170.f, 230, 64, RGB(0.05f, 0.18f, 0.05f, 0.09f), 16);
@@ -798,7 +859,7 @@ private:
         const bool held = in.ptrCount > 0 || in.mouseDown;
         if (held && wasDown_ && !gesturing_) {
             float dx = in.mouseX - panPrevX_, dy = in.mouseY - panPrevY_;
-            if (!OverUi() && !(moveMode_ && hover_ >= 0)) {          // a finger on a building picks it up
+            if (!OverUi() && !(moveMode_ && (hover_ >= 0 || drag_ >= 0))) {   // a finger on a building picks it up
                 camX_ += dx; camY_ += dy; ClampCamera();
                 panMoved_ += std::fabs(dx) + std::fabs(dy);
             }
@@ -1510,6 +1571,7 @@ private:
     float researchRemaining_ = 0.f, researchTotal_ = 0.f;
     Rect logR_{}, moveR_{}, shopR_{}, researchR_{}, campaignR_{}, goalsR_{};    bool logHot_ = false, moveHot_ = false, shopHot_ = false, researchHot_ = false, campaignHot_ = false, goalsHot_ = false, nextHot_ = false, moveMode_ = false, dragOk_ = false;
     int drag_ = -1, dragSwap_ = -1, dragTx_ = 0, dragTy_ = 0, dragStartGx_ = 0, dragStartGy_ = 0;
+    float grabOffX_ = 0.f, grabOffY_ = 0.f;   // where inside the footprint the finger grabbed it
     Rect attackR_{}, builderR_{}, upgradeBtnR_{}, armyR_{}, backR_{}, upgradeR_{}, settingsR_{};
     bool attackHot_ = false, builderHot_ = false, upgradeBtnHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false, settingsHot_ = false;
     std::vector<Vill> villagers_;

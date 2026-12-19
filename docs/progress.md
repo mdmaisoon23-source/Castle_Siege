@@ -947,3 +947,24 @@ effect, its level, its gold cost, its time and a footer saying research runs whi
   shifted by exactly (-150, -75) px, which is the clamp limit (`kCamMaxX/kCamMaxY`), and no
   selection card appeared. Pinch zoom is implemented but could not be verified on the emulator -
   `adb shell input` cannot inject two fingers.
+
+## 2026-12-19 13:58 - touch items 3 and 4, private signing key, one release build
+- Item 3 (moving a building): the carried piece keeps the grab offset, so it no longer jumps to the
+  finger or its centre; it snaps to the tile grid, the sprite follows the finger smoothly between
+  tiles (fractional offset, clamped to half a tile) while the placement tile stays on the grid, and
+  the target tile is tinted green with a green outline when valid, red when not, drawn over the
+  sprite so it always reads. Dragging no longer pans the camera at the same time (that bug made the
+  building look like it was not moving).
+- Item 4 (map boundary): the world is now water with a sand shore, a ring of meadow and the 8x8
+  buildable square in the middle, with a darker lip along the square's four edges. Placement is
+  refused outside the square: the target tile is not clamped any more, it is marked invalid, drawn
+  red and refused on drop with "Can't place it there".
+- Signing: scripts/build_android_apk.sh now signs with the user's private key kept outside the repo
+  (/home/sandbox/.vault/castle-release/), never with a repo keystore, and prints the certificate it
+  signed with. Verified: cert SHA-256 99e63b9c...0914322. A vault entry records the path and
+  fingerprint, no secret.
+- Verified on the x86_64 emulator with touch (adb shell input swipe): a building dragged from the
+  village into the courtyard moved there, and a drag out over the water was refused with the toast.
+  Verified on the desktop build with the mouse: the green valid preview and the red invalid preview.
+  NOT verified: pinch zoom (adb cannot inject two fingers), and the arm64 APK has still never run on
+  a real phone.
