@@ -1157,11 +1157,11 @@ private:
             const float w = c.n * kTW * c.mult;
             for (int k = 0; k < 3; ++k) {
                 const float ph = t_ * 0.55f + (float)k * 2.1f;
-                const float a = 0.30f + 0.30f * std::sin(ph * 1.7f);
-                const float dx = std::sin(ph) * w * 0.11f;
-                const float dy = std::cos(ph * 0.8f) * w * 0.03f;
-                p.Ellipse(f.x + dx, f.y - w * 0.30f + dy, w * 0.085f, w * 0.030f,
-                          RGB(0.85f, 0.95f, 1.f, a * 0.55f), 10);
+                const float a = 0.35f + 0.45f * std::sin(ph * 1.7f);
+                const float dx = std::sin(ph) * w * 0.055f;
+                const float dy = std::cos(ph * 0.8f) * w * 0.018f;
+                p.Ellipse(f.x + dx, f.y + w * 0.17f + dy, w * 0.050f, w * 0.020f,
+                          RGB(0.90f, 0.97f, 1.f, a * 0.60f), 10);
             }
         }
     }

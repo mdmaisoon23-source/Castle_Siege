@@ -708,3 +708,12 @@ ability per battle. Mid army (38 units at troop level 3: 9/12/4/2/0/0/0/8/3):
 Strong army at level 10 (56 units at troop level 5: 15/18/8/4/0/0/0/8/3): win, 3 stars,
 **18 of 56 lost (32%)** - still the quarter to a third the brief asked for, so no adjustment was
 made. Level 10 lost the same 23 men with the mid army as before the change.
+
+## Dec 19 - well water glints moved onto the basin
+
+The well's drifting water highlights were drawn about 20px too high, which put them over the foliage
+above the well instead of in the water. Found by temporarily painting them solid red and reading the
+screenshot: the marks sat on the leaves. Offset corrected to the basin (`+0.17 * footprint width`
+below the cell centre) and tightened so three glints drift inside the pool rather than across it.
+Confirmed on screen at 10x zoom: a pale highlight rides the right of the pool. Still subtle at the
+1x the game is played at - it fixes a stray artefact more than it adds visible motion.
