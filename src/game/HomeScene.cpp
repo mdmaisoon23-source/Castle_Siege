@@ -75,10 +75,53 @@ public:
         if (const char* pn = std::getenv("CS_PAN")) { float x = 0, y = 0; if (std::sscanf(pn, "%f,%f", &x, &y) == 2) { camX_ = x; camY_ = y; ClampCamera(); } }
         if (const char* sl = std::getenv("CS_TEST_SELECT")) { int i = std::atoi(sl); if (i >= 0 && i < (int)cells_.size()) sel_ = i; }   // dev: open a building panel
         if (std::getenv("CS_TEST_MOVE")) { moveMode_ = true; Toast("Move mode: drag buildings and walls. Tap a wall to turn it."); }   // dev: show the move overlay
+        if (const char* rd = std::getenv("CS_TEST_RAID")) {   // dev: show the raid report card without touching the save
+            const bool held = std::string(rd) == "held";
+            raid_ = cs::RaidResult{};
+            raid_.valid = true;
+            raid_.held = held;
+            raid_.percent = held ? 21 : 34;
+            raid_.stars = held ? 1 : 2;
+            raid_.lost[0] = held ? 240 : 1280;
+            raid_.lost[1] = held ? 160 : 860;
+            raid_.lost[2] = held ? 0 : 310;
+            raid_.troopsLost = held ? 1 : 4;
+            raid_.attacker = "Sir Aldric";
+            damagedCount_ = held ? 1 : 3;
+            raidOpen_ = true;
+        }
         SettleObjectives();
         RefreshNextObjective();
+        LayoutHud();                                      // the card can be up from the very first frame
         std::string civ = CivName(Game().hero);
         s.audio->PlayMusic({ civ + " - Build 1", civ + " - Build 2" }, true);
+    }
+
+    // Every HUD rect lives here, and it is called from OnEnter as well as Update. A raid that resolves
+    // on the first Home visit opens the report card in OnEnter, and Update then returns early for as long
+    // as the card is up - so the HUD used to draw its buttons and the NEXT strip from zero rects, piled
+    // into the top-left corner over the player's name.
+    void LayoutHud() {
+        attackR_ = { 24, 596, 108, 108 };
+        builderR_ = { 1160, 616, 86, 86 };
+        upgradeBtnR_ = { 1160, 520, 86, 86 };
+        armyR_ = { 24, 420, 78, 78 };
+        backR_ = { 24, 96, 70, 70 };
+        upgradeR_ = { 744, 636, 124, 52 };
+        logR_ = { 24, 200, 78, 78 };
+        moveR_ = { 24, 310, 78, 78 };
+        shopR_ = { 1160, 420, 86, 86 };
+        researchR_ = { 1160, 296, 86, 86 };
+        campaignR_ = { 24, 496, 78, 68 };
+        settingsR_ = { 106, 96, 56, 56 };
+        goalsR_ = { 1160, 186, 86, 86 };
+        nextR_ = { 348, 86, 584, 30 };
+        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_); shopHot_ = Hit(shopR_); researchHot_ = Hit(researchR_); campaignHot_ = Hit(campaignR_);
+        attackHot_ = Hit(attackR_); builderHot_ = Hit(builderR_); upgradeBtnHot_ = Hit(upgradeBtnR_); armyHot_ = Hit(armyR_); backHot_ = Hit(backR_);
+        settingsHot_ = Hit(settingsR_);
+        goalsHot_ = Hit(goalsR_);
+        nextHot_ = nextObj_ >= 0 && Hit(nextR_);
+        upgradeHot_ = sel_ >= 0 && !moveMode_ && Hit(upgradeR_);
     }
 
     void Update(float dt, const InputState& in) override {
@@ -164,25 +207,7 @@ public:
             }
         }
 
-        attackR_ = { 24, 596, 108, 108 };
-        builderR_ = { 1160, 616, 86, 86 };
-        upgradeBtnR_ = { 1160, 520, 86, 86 };
-        armyR_ = { 24, 420, 78, 78 };
-        backR_ = { 24, 96, 70, 70 };
-        upgradeR_ = { 744, 636, 124, 52 };
-        logR_ = { 24, 200, 78, 78 };
-        moveR_ = { 24, 310, 78, 78 };
-        shopR_ = { 1160, 420, 86, 86 };
-        researchR_ = { 1160, 296, 86, 86 };
-        campaignR_ = { 24, 496, 78, 68 };
-        settingsR_ = { 106, 96, 56, 56 };
-        goalsR_ = { 1160, 186, 86, 86 };
-        nextR_ = { 348, 86, 584, 30 };        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_); shopHot_ = Hit(shopR_); researchHot_ = Hit(researchR_); campaignHot_ = Hit(campaignR_);
-        attackHot_ = Hit(attackR_); builderHot_ = Hit(builderR_); upgradeBtnHot_ = Hit(upgradeBtnR_); armyHot_ = Hit(armyR_); backHot_ = Hit(backR_);
-        settingsHot_ = Hit(settingsR_);
-        goalsHot_ = Hit(goalsR_);
-        nextHot_ = nextObj_ >= 0 && Hit(nextR_);
-        upgradeHot_ = sel_ >= 0 && !moveMode_ && Hit(upgradeR_);
+        LayoutHud();
         hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
         if (!moveMode_ && !touchSeen_) UpdateCamera(dt);   // touch pans by finger instead
 
@@ -1167,12 +1192,20 @@ private:
         gfx::DrawTextCentered(p, x + w / 2, y + 176, 24, "Castle destroyed: " + std::to_string(raid_.percent) + "%", RGB(1, 1, 1));
         gfx::DrawTextCentered(p, x + w / 2, y + 214, 22, "Taken from your stores", RGB(0.85f, 0.8f, 0.7f));
         static const char* kRes[3] = { "Food", "Wood", "Stone" };
+        // A store the raiders did not touch is left out: the row used to read "Stone  -0", which looks
+        // like a loss of nothing rather than a store they never reached.
+        int shown = 0;
         for (int i = 0; i < 3; ++i)
-            gfx::DrawTextCentered(p, x + w / 2, y + 244 + i * 26, 20,
-                                  std::string(kRes[i]) + "  -" + std::to_string(raid_.lost[i]), RGB(0.95f, 0.6f, 0.45f));
+            if (raid_.lost[i] > 0)
+                gfx::DrawTextCentered(p, x + w / 2, y + 244 + shown++ * 26, 20,
+                                      std::string(kRes[i]) + "  -" + std::to_string(raid_.lost[i]), RGB(0.95f, 0.6f, 0.45f));
+        if (shown == 0)
+            gfx::DrawTextCentered(p, x + w / 2, y + 244, 20, "nothing - your stores were untouched", RGB(0.7f, 0.92f, 0.7f));
         if (damagedCount_ > 0)
             gfx::DrawTextCentered(p, x + w / 2, y + 348, 20,
-                                  std::to_string(damagedCount_) + " buildings wrecked - tap them to repair", RGB(1.f, 0.72f, 0.45f));
+                                  std::to_string(damagedCount_) +
+                                      (damagedCount_ == 1 ? " building wrecked - tap it to repair" : " buildings wrecked - tap them to repair"),
+                                  RGB(1.f, 0.72f, 0.45f));
         if (raid_.troopsLost > 0)
             gfx::DrawTextCentered(p, x + w / 2, y + 244 + 78, 20, "Garrison losses: " + std::to_string(raid_.troopsLost) + " infantry", RGB(0.95f, 0.6f, 0.45f));
         Rect r = ReplayRect();

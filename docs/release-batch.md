@@ -64,6 +64,14 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
+- Home: the raid report card ("YOUR CASTLE WAS RAIDED" / "YOUR DEFENCE HELD") opens over a laid-out HUD.
+  It used to open before the first frame laid the buttons out, so the whole HUD drew piled into the top-left
+  corner, ATTACK and CAMPAIGN clipped at the edge and the NEXT strip over the player's name.
+- Raid card: "1 building wrecked - tap it to repair" instead of "1 buildings", and a store the raiders never
+  reached is left out instead of reading "Stone -0".
+- Battle result: the "Battle ends in:" clock no longer draws behind the result panel (it showed a stranded
+  label with its value hidden).
+- Home: the toast line sits over the field (y=500) instead of across the resource bars at the top.
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new
 "In the published APK now" heading with the new sha, move the pending lines under it, and empty the

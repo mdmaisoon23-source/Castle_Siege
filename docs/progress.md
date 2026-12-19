@@ -1411,3 +1411,18 @@ w62_research_1600x720.png, crops z_resfoot_1280.png, z_resfoot_1600.png.
 - Home: the toast line moved from the top strip (y=158) to mid-field (y=500). A long line such as the move-mode hint ran across the resource bars on the right; over the field it is clear of the HUD, and the raid card still draws over it.
 - Dev hooks: CS_TEST_LOGTAB=1 opens the Attack Log tab, CS_TEST_MOVE=1 opens move mode with its hint, CS_TEST_RESULT=win forces a 3-star victory panel. Screenshots only.
 - Swept with no defect found this round: Attack Log tab at 1280x720 and 1600x720 (three real entries, scrolling hint, replay buttons), the leave-battle dialog at 1600x720, the victory result panel at 1600x720, move mode at 1600x720.
+
+## 2026-12-20 01:05 IST - the raid report card no longer sits over a garbage HUD
+- Real defect found by adding a `CS_TEST_RAID=1` hook (and `=held`) that opens the report card with a fixed
+  result, so the screen could finally be photographed: a raid resolves inside `OnEnter` (`MaybeRaid`), which
+  sets `raidOpen_` before the first `Update` ever runs, and `Update` returns early for as long as the card is
+  up. Every HUD rect (the left and right rails, the NEXT strip, the back and settings buttons) is assigned
+  inside `Update`, so with the card open they were still zero: the whole HUD drew piled into the top-left
+  corner, ATTACK and CAMPAIGN captions clipped at the screen edge, the NEXT strip over the player's name,
+  and the village drawn before the camera had ever been clamped. The rects now live in `LayoutHud()`, called
+  from `OnEnter` as well as `Update`.
+- Raid card text: a store the raiders never reached is left out instead of printing "Stone -0", and one
+  wrecked building reads "1 building wrecked - tap it to repair" instead of "1 buildings".
+- Verified: card at 1280x720 and 1600x720, both the raided and the held variant, with the full HUD laid out
+  behind it. Shots: w86_raid_fixed_1280x720.png, w87_raidheld_fixed_1600x720.png, w88_raidheld_1600x720.png.
+- Dev hooks added this round: CS_TEST_RAID=1 (raided card), CS_TEST_RAID=held (held card). Screenshots only.
