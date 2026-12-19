@@ -75,3 +75,22 @@ rows of the castle, so the shadow falls under the roofs of the buildings drawn a
 with a debug colour and a fixed angle - nothing on screen. Rule that came out of it: on this layout
 animation has to be above the roofline (smoke, dust, birds) or drawn on top of the buildings (gate
 torches), never on the ground between them.
+
+## Attempt: troop sheet judged at the size units are actually seen (Dec 19, rejected)
+
+The two earlier attempts were judged at the size the *icons* are shown (44-74px), where flat shapes
+read as cartoon next to painted art. That was the wrong test for battlefield units, so this pass
+targeted the real one: a soldier is about 18-22px tall in battle. `scripts/gen_troop_sprites.py` was
+rewritten to draw at 4x supersample and downsample twice (so the display sees anti-aliased shading
+rather than polygon edges), with a dark keyline, three tones per surface and a rim light - nine types
+x six frames.
+
+To judge it, the current game was screenshotted mid-battle with archers deployed (`battle_crop.png`)
+and put beside the generated cells at the same scale. The generated figures do not win: at 20px the
+procedural figures already read better, because their silhouettes are more distinct (the archer's
+hood, the knight's horse, the king's crown are all legible) while the generated bodies compress into
+coloured blobs with a heavy outline.
+
+Conclusion: **the procedural battle units are not a defect at the size they are drawn.** The troop
+sprite sheet only becomes worth doing with hand-painted art, and it is dropped from the list until
+that exists. The generator is kept for that day; the PNG is not in the tree.

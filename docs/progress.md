@@ -717,3 +717,11 @@ screenshot: the marks sat on the leaves. Offset corrected to the basin (`+0.17 *
 below the cell centre) and tightened so three glints drift inside the pool rather than across it.
 Confirmed on screen at 10x zoom: a pale highlight rides the right of the pool. Still subtle at the
 1x the game is played at - it fixes a stray artefact more than it adds visible motion.
+
+## Dec 19 - troop sprite sheet tried a third time at true display size, and dropped
+
+The battle units are procedural and were the last "real gap" on the art list. This time the sheet was
+judged at the size units are actually drawn (about 20px) instead of at icon size, with 4x supersampled
+shading and a keyline. Screenshotted a live battle with archers on the field for the comparison: the
+procedural figures read at least as well, so the sheet is not wired in and the item is off the list
+until there is hand-painted art. Details and the rule in docs/art-plan.md.
