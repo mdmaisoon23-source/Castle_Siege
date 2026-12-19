@@ -1569,3 +1569,12 @@ frame (12,432 px changed, all animation); after it the view had moved (665,437 p
 deploy test had the same shape - ValidDeploy rejected anything outside 8..1272 - and its corner-panel test
 swallowed the extra strip (x<262 / x>1018 with no upper bound). All three now measure from the window's own
 edges in design space. CS_TEST_CURSOR="px,py" was added to the harness to park the mouse for these shots.
+
+Move mode on a real touch screen, checked on the API 24 emulator (x86_64 build of 4920a7e): tapped MOVE, dragged
+the left round tower from (275,375) to (470,300) with one finger, tapped DONE, force-stopped and relaunched the
+app - the tower was still in its new place and the old spot was empty (emu_d_move.png -> emu_e_dragged.png ->
+emu_h_after_restart.png). The village and the HUD did not shift, so the drag picked up the building instead of
+panning the camera, and the drop wrote the layout to the save.
+Emulator recipe that works on this box (no KVM): ANDROID_I_WANT_MY_TCG=yes ... emulator -avd siege -no-audio
+-no-snapshot -no-window -gpu swiftshader_indirect -no-boot-anim -accel off. The env var alone is not enough and
+-accel off alone is refused; both together are what starts the software CPU.
