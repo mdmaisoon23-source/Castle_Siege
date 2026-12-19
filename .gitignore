@@ -4,3 +4,9 @@ save/
 *.sav
 build-android/
 build-android-apk/
+
+# signing keys must never be committed
+*.keystore
+*.jks
+key.properties
+android/debug.keystore
