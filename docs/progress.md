@@ -1559,3 +1559,13 @@ Checked on the API 24 emulator after the fix: the phone Settings row now reads S
 aligned with MUSIC and SOUND (emu_settings_save_label.png). The first attempt used "SAVE FILE", which at 26px
 ran into the EXPORT SAVE button (emu_settings.png shows the collision); "SAVE" is inside the same gap the
 WINDOW row uses.
+
+Found a real one on a wide window: the mouse-edge camera only pushed inside the 1280-wide design column.
+On a canvas wider than 16:9 the design space runs past 0..1280 by uiShift on each side, and the pan zones
+were hard-coded to 112..1152 (home) and 268..1014 (battle), so the strip of open field outside that column
+was inert - with the window maximised the view stopped panning while the cursor was still over the village.
+Proof at 1920x720 with the cursor parked at the far right pixel: before the fix the frame was the centre
+frame (12,432 px changed, all animation); after it the view had moved (665,437 px changed). The battle's
+deploy test had the same shape - ValidDeploy rejected anything outside 8..1272 - and its corner-panel test
+swallowed the extra strip (x<262 / x>1018 with no upper bound). All three now measure from the window's own
+edges in design space. CS_TEST_CURSOR="px,py" was added to the harness to park the mouse for these shots.

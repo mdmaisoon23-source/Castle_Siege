@@ -947,12 +947,16 @@ private:
     // direction. Nothing scrolls while the cursor is over the HUD, so reaching for a
     // button never moves the view out from under you.
     void UpdateCamera(float dt) {
-        const float fx0 = 112.f, fx1 = 1152.f, fy0 = 100.f, fy1 = 592.f;   // the open field between the button columns
-        const float band = 70.f;
+        // The push zones sit on the window's own edges. On a canvas wider than 16:9 the design space
+        // runs past 0..1280 by uiShift on each side, and the old fixed 112..1152 rect left the whole
+        // strip of open field outside it inert: with the window maximised the view stopped panning
+        // while the cursor was still over the village. Over the HUD nothing pushes (OverUi below).
+        const float fy0 = 100.f, fy1 = 592.f, band = 70.f;
+        const float fx0 = -s_->uiShift, fx1 = kCanvasW + s_->uiShift;
         float tx = 0.f, ty = 0.f;
-        if (mx_ > fx0 && mx_ < fx1 && my_ > fy0 && my_ < fy1) {
-            if (mx_ < fx0 + band) tx = 1.f - (mx_ - fx0) / band;            // how hard the cursor pushes the edge
-            else if (mx_ > fx1 - band) tx = -1.f + (fx1 - mx_) / band;
+        if (!OverUi() && my_ > fy0 && my_ < fy1) {
+            if (mx_ < fx0 + band) tx = std::clamp(1.f - (mx_ - fx0) / band, -1.f, 1.f);   // how hard the cursor pushes the edge
+            else if (mx_ > fx1 - band) tx = std::clamp(-1.f + (fx1 - mx_) / band, -1.f, 1.f);
             if (my_ < fy0 + band) ty = 1.f - (my_ - fy0) / band;
             else if (my_ > fy1 - band) ty = -1.f + (fy1 - my_) / band;
         }

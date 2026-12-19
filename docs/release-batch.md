@@ -107,4 +107,10 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-(nothing yet - the next fix goes here)
+- Wider-than-16:9 windows: the mouse-edge camera pans all the way to the window edge again, on the village
+  and in battle. It used to stop at the old 1280 column, so with the window maximised the view froze while
+  the cursor was still over open ground.
+- Battle on a wide window: a tap in the extra field strip outside the 1280 column now sends troops; before,
+  that strip was rejected as "can't send troops there".
+- Phone Settings: the save row reads SAVE | EXPORT SAVE | IMPORT SAVE with the label clear of the buttons
+  (verified on the emulator, emu_settings_save_label.png).

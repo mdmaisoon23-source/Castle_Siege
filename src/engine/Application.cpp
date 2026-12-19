@@ -222,6 +222,14 @@ void Application::Frame() {
     assets_.PumpMainThread();
     audio_->Update();
 
+    // Dev harness: CS_TEST_CURSOR="px,py" parks the mouse at that window pixel every frame, so
+    // mouse-edge camera behaviour can be photographed without a window manager.
+    static const char* cursorEnv = std::getenv("CS_TEST_CURSOR");
+    if (cursorEnv) {
+        float px = 0, py = 0;
+        if (std::sscanf(cursorEnv, "%f,%f", &px, &py) == 2) OnMouse(px, py, false);
+    }
+
     const double step = 1.0 / 60.0;
     acc_ += dt;
     while (acc_ >= step) {

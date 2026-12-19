@@ -818,8 +818,10 @@ private:
 
     bool OverUi(float x, float y) const {
         if (y >= 606.f) return true;
-        if (x < 262 && y < 300) return true;
-        if (x > 1018 && y < 300) return true;
+        // The corner panels, not everything left/right of them: on a wide canvas the field continues
+        // past the 1280 column, and a blanket x<262 also swallowed that strip of open ground.
+        if (x > 10.f && x < 262.f && y < 300) return true;
+        if (x > 1018.f && x < kCanvasW - 10.f && y < 300) return true;
         if (y < 150) return true;
         return false;
     }
@@ -827,12 +829,14 @@ private:
     // Mouse-edge camera: the battlefield slides so you can look around and pick where to
     // attack. Over the HUD it does nothing, so reaching for a troop slot never scrolls.
     void UpdateCamera(float dt) {
-        const float fx0 = 268.f, fx1 = 1014.f, fy0 = 154.f, fy1 = 600.f;   // the open field
-        const float band = 70.f;
+        // The push zones sit on the window's own edges: on a canvas wider than 16:9 the field runs
+        // past 0..1280 by uiShift, and a fixed 268..1014 rect left that strip of battlefield inert.
+        const float fy0 = 154.f, fy1 = 600.f, band = 70.f;
+        const float fx0 = -s_->uiShift, fx1 = kCanvasW + s_->uiShift;
         float tx = 0.f, ty = 0.f;
-        if (mx_ > fx0 && mx_ < fx1 && my_ > fy0 && my_ < fy1) {
-            if (mx_ < fx0 + band) tx = 1.f - (mx_ - fx0) / band;
-            else if (mx_ > fx1 - band) tx = -1.f + (fx1 - mx_) / band;
+        if (!OverUi(mx_, my_) && my_ > fy0 && my_ < fy1) {
+            if (mx_ < fx0 + band) tx = std::clamp(1.f - (mx_ - fx0) / band, -1.f, 1.f);
+            else if (mx_ > fx1 - band) tx = std::clamp(-1.f + (fx1 - mx_) / band, -1.f, 1.f);
             if (my_ < fy0 + band) ty = 1.f - (my_ - fy0) / band;
             else if (my_ > fy1 - band) ty = -1.f + (fy1 - my_) / band;
         }
@@ -860,7 +864,7 @@ private:
     }
 
     bool ValidDeploy(float sx, float sy) const {
-        if (OverUi(sx, sy) || sx < 8 || sx > kCanvasW - 8) return false;
+        if (OverUi(sx, sy) || sx < -s_->uiShift + 8 || sx > kCanvasW + s_->uiShift - 8) return false;
         Vec2 g = ToGrid(sx, sy);
         int cx = (int)std::floor(g.x), cy = (int)std::floor(g.y);
         if (cx >= 0 && cx < N && cy >= 0 && cy < N) {
