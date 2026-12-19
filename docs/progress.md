@@ -929,3 +929,10 @@ effect, its level, its gold cost, its time and a footer saying research runs whi
 - Build script now compiles and links `android/app/src/main/res` (`aapt2 compile` + `-R`), which it never did before - that is why the launcher showed the default Android robot.
 - Verified: `aapt2 dump badging` reports label "Castle Siege" and the adaptive icon; on the API 24 x86_64 emulator the app drawer shows the real icon and the app launches to the title screen (/downloads/android_drawer2.png, /downloads/android_launch_icon.png).
 - Signing: builds used to generate a throwaway debug key inside the throwaway work dir, so every rebuild was signed with a different key and could not install over the last one. `android/debug.keystore` is now committed and the script uses it, so updates install over each other from this build on. The APK he already has was signed with one of the old keys, so this one still needs one uninstall first.
+
+## 2026-12-19 12:58 IST - Touch work item 1: edge-to-edge canvas (in progress)
+- Renderers no longer letterbox to 16:9: the canvas keeps height 720 and widens to the screen's real aspect (`CanvasSize().x`), set in Init as well as Resize because Android never sends a resize.
+- Design space stays 1280 wide; `Services::uiShift` and `Painter::shiftX` move every scene's drawing into place, and full-canvas backdrops (x<=0, w>=1280) are stretched over the whole canvas instead of being shifted, so no bare strip is left at an edge. Input is converted back to design space in `Application::OnMouse`.
+- MainActivity: immersive sticky (status + nav bars hidden, return on an edge swipe), draw into the display cutout, keep screen on. Settings prints "Pinch to zoom, drag to pan the village" on Android instead of the F11 line.
+- Verified on the desktop build at 1600x720: the grass, HUD and village fill the whole width with no side bars (/downloads/wide_1600.png).
+- NOT verified yet: the Android side. The emulator run at 12:56 still showed the status bar and side bars because that APK was built before the Init fix; the rebuild and re-check are next.

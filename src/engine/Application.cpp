@@ -104,7 +104,8 @@ bool Application::Init(void* wnd, uint32_t w, uint32_t h, const std::string& roo
 
     assets_.Init(render_.get(), &jobs_, root);
 
-    svc_ = { render_.get(), audio_.get(), &assets_, &jobs_, {} };
+    svc_ = { render_.get(), audio_.get(), &assets_, &jobs_, {}, {} };
+    svc_.uiShift = (render_->CanvasSize().x - 1280.f) * 0.5f;
     svc_.changeScene = [this](std::unique_ptr<IScene> next) { pending_ = std::move(next); };
     scene_ = CreateTitleScene();
     scene_->OnEnter(svc_);
@@ -116,14 +117,15 @@ void Application::OnResize(uint32_t w, uint32_t h) {
     if (!w || !h || !render_) return;
     pw_ = w; ph_ = h;
     render_->Resize(w, h);
+    svc_.uiShift = (render_->CanvasSize().x - 1280.f) * 0.5f;   // design space stays 1280 wide
 }
 
 void Application::OnMouse(float px, float py, bool down) {
     Vec2 c = render_->CanvasSize();
-    // map window pixels -> letterboxed canvas coordinates
+    // window pixels -> canvas coordinates, then canvas -> the 1280-wide design space
     float scale = std::min(pw_ / c.x, ph_ / c.y);
     float ox = (pw_ - c.x * scale) * 0.5f, oy = (ph_ - c.y * scale) * 0.5f;
-    input_.mouseX = (px - ox) / scale;
+    input_.mouseX = (px - ox) / scale - svc_.uiShift;
     input_.mouseY = (py - oy) / scale;
     if (down && !input_.mouseDown) input_.mousePressed = true;
     if (!down && input_.mouseDown) input_.mouseReleased = true;

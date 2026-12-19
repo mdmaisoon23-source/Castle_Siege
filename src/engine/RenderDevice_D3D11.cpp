@@ -82,10 +82,10 @@ public:
         float clr[4] = { c.r, c.g, c.b, c.a };
         ctx_->OMSetRenderTargets(1, rtv_.GetAddressOf(), nullptr);
         ctx_->ClearRenderTargetView(rtv_.Get(), clr);
-        // letterbox viewport preserving 16:9
-        float scale = std::min(bbW_ / kCW, bbH_ / kCH);
-        D3D11_VIEWPORT vp{ (bbW_ - kCW * scale) * 0.5f, (bbH_ - kCH * scale) * 0.5f,
-                           kCW * scale, kCH * scale, 0, 1 };
+        // height-locked canvas: wider screens get a wider canvas instead of side bars
+        float scale = std::min(bbW_ / cw_, bbH_ / kCH);
+        D3D11_VIEWPORT vp{ (bbW_ - cw_ * scale) * 0.5f, (bbH_ - kCH * scale) * 0.5f,
+                           cw_ * scale, kCH * scale, 0, 1 };
         ctx_->RSSetViewports(1, &vp);
         verts_.clear(); currentTex_ = 0;
     }
@@ -113,11 +113,12 @@ public:
     }
 
     void EndFrame() override { Flush(); swap_->Present(1, 0); }
-    Vec2 CanvasSize() const override { return { kCW, kCH }; }
+    Vec2 CanvasSize() const override { return { cw_, kCH }; }
     void Shutdown() override { textures_.clear(); rtv_.Reset(); ctx_.Reset(); swap_.Reset(); dev_.Reset(); }
 
 private:
     static constexpr float kCW = 1280.f, kCH = 720.f;
+    float cw_ = kCW;
     static constexpr size_t kMaxVerts = 6 * 4096;
 
     bool CreatePipeline() {
@@ -138,7 +139,7 @@ private:
         bd.BindFlags = D3D11_BIND_VERTEX_BUFFER; bd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
         dev_->CreateBuffer(&bd, nullptr, &vb_);
 
-        float cb[4] = { kCW, kCH, 0, 0 };
+        float cb[4] = { cw_, kCH, 0, 0 };
         D3D11_BUFFER_DESC cbd{ 16, D3D11_USAGE_IMMUTABLE, D3D11_BIND_CONSTANT_BUFFER, 0, 0, 0 };
         D3D11_SUBRESOURCE_DATA cbs{ cb, 0, 0 };
         dev_->CreateBuffer(&cbd, &cbs, &cbuf_);
@@ -163,6 +164,7 @@ private:
 
     void CreateBackbuffer(uint32_t w, uint32_t h) {
         bbW_ = (float)w; bbH_ = (float)h;
+        cw_ = std::max(kCW, kCH * (bbW_ / std::max(1.f, bbH_)));   // wider screens widen the canvas
         ComPtr<ID3D11Texture2D> bb;
         swap_->GetBuffer(0, IID_PPV_ARGS(&bb));
         dev_->CreateRenderTargetView(bb.Get(), nullptr, &rtv_);

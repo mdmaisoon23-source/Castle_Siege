@@ -96,7 +96,11 @@ public:
         p.Bevel(w.x, w.y, w.w, w.h, window_ ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.34f, 0.40f, 0.60f));
         gfx::DrawTextCentered(p, w.x + w.w / 2, w.y + 14, 24, g.fullscreen ? "FULLSCREEN" : "WINDOWED", RGB(1, 1, 1));
 
+#ifdef __ANDROID__
+        gfx::DrawTextCentered(p, 640, 520, 18, "Pinch to zoom, drag to pan the village", RGB(0.85f, 0.88f, 0.8f));
+#else
         gfx::DrawTextCentered(p, 640, 520, 18, "F11 switches fullscreen at any time", RGB(0.85f, 0.88f, 0.8f));
+#endif
         gfx::DrawTextCentered(p, 640, 620, 20, "Changes are saved as you make them", RGB(0.9f, 0.88f, 0.8f));
     }
 

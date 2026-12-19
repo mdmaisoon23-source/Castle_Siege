@@ -36,16 +36,28 @@ struct Painter {
     bool fontOk = false;
     // isometric projection: grid (gx, gy, z) -> screen
     float ox = 640, oy = 150, tw = 92, th = 46;
+    // On a screen wider than 16:9 the canvas grows sideways (RenderDevice::CanvasSize) and the
+    // 1280x720 design space is centred in it. Scenes keep drawing at their old coordinates; this
+    // offset moves them into place. Full-canvas backdrops (x<=0 and w>=1280) are stretched over
+    // the whole canvas instead of being shifted, so nothing leaves a bare strip at the edge.
+    float shiftX = 0;
     const Rect full{ 0, 0, 1, 1 };
 
     Vec2 S(float gx, float gy, float z = 0) const {
-        return { ox + (gx - gy) * tw / 2, oy + (gx + gy) * th / 2 - z };
+        return { ox + shiftX + (gx - gy) * tw / 2, oy + (gx + gy) * th / 2 - z };
     }
 
     // ------------------------------------------------ basic shapes
-    void Fill(float x, float y, float w, float h, Color c) { r->DrawSprite(white, { x, y, w, h }, full, c); }
+    void Fill(float x, float y, float w, float h, Color c) {
+        if (shiftX != 0.f && x <= 0.5f && w >= 1279.f) { x -= shiftX; w += 2.f * shiftX; }   // backdrop
+        else x += shiftX;
+        r->DrawSprite(white, { x, y, w, h }, full, c);
+    }
     void Fill(const Rect& d, Color c) { r->DrawSprite(white, d, full, c); }
-    void Quad(Vec2 a, Vec2 b, Vec2 c, Vec2 d, Color col) { Vec2 p[4] = { a, b, c, d }; r->DrawQuad(white, p, full, col); }
+    void Quad(Vec2 a, Vec2 b, Vec2 c, Vec2 d, Color col) {
+        Vec2 p[4] = { { a.x + shiftX, a.y }, { b.x + shiftX, b.y }, { c.x + shiftX, c.y }, { d.x + shiftX, d.y } };
+        r->DrawQuad(white, p, full, col);
+    }
     void Tri(Vec2 a, Vec2 b, Vec2 c, Color col) { Quad(a, b, c, c, col); }
 
     void Line(Vec2 a, Vec2 b, float thick, Color col) {
@@ -321,6 +333,7 @@ inline const Glyph* FindGlyph(char c) {
 // Create a painter and bind the smooth font if assets/ui/font.png has been loaded.
 inline Painter MakePainter(Services& s) {
     Painter p{ s.render, s.assets->White() };
+    p.shiftX = s.uiShift;
     TextureHandle f = s.assets->LoadTexture("ui/font.png");
     p.fontOk = s.assets->TextureSize("ui/font.png").x > 0;
     p.font = f;
@@ -330,6 +343,7 @@ inline Painter MakePainter(Services& s) {
 // y = top of capital letters, x = left edge. size = font size in pixels.
 inline void DrawText(Painter& p, float x, float y, float size, const std::string& s, Color col) {
     if (p.fontOk) {
+        x += p.shiftX;
         const float scale = size / kFontPx;
         const float atlasW = (float)(kFontCellW * kFontCols), atlasH = (float)(kFontCellH * 6);
         float cx = x;
@@ -343,7 +357,7 @@ inline void DrawText(Painter& p, float x, float y, float size, const std::string
         }
     } else {
         const float sc = size * 0.104f;
-        float cx = x;
+        float cx = x - p.shiftX;      // the bitmap path draws through Fill, which shifts again
         for (char ch : s) {
             if (const Glyph* g = FindGlyph(ch))
                 for (int row = 0; row < 7; ++row)

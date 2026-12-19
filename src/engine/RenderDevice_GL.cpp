@@ -70,6 +70,7 @@ public:
 #endif
         window_ = (SDL_Window*)wnd;
         bbW_ = (float)w; bbH_ = (float)h;
+        cw_ = std::max(kCW, kCH * (bbW_ / std::max(1.f, bbH_)));   // Android never resizes: set it here too
 
         GLuint vs = Compile(GL_VERTEX_SHADER, kVS), fs = Compile(GL_FRAGMENT_SHADER, kFS);
         prog_ = glCreateProgram();
@@ -98,7 +99,12 @@ public:
         return true;
     }
 
-    void Resize(uint32_t w, uint32_t h) override { bbW_ = (float)w; bbH_ = (float)h; }
+    void Resize(uint32_t w, uint32_t h) override {
+        bbW_ = (float)w; bbH_ = (float)h;
+        // Height stays 720; on a screen wider than 16:9 the canvas grows sideways instead of
+        // being letterboxed, so a phone in landscape fills its whole display.
+        cw_ = std::max(kCW, kCH * (bbW_ / std::max(1.f, bbH_)));
+    }
 
     TextureHandle CreateTextureRGBA8(uint32_t w, uint32_t h, const void* px) override {
         GLuint t; glGenTextures(1, &t);
@@ -116,9 +122,9 @@ public:
         glViewport(0, 0, (GLsizei)bbW_, (GLsizei)bbH_);
         glClearColor(c.r, c.g, c.b, c.a);
         glClear(GL_COLOR_BUFFER_BIT);
-        float scale = std::min(bbW_ / kCW, bbH_ / kCH);
-        glViewport((GLint)((bbW_ - kCW * scale) * 0.5f), (GLint)((bbH_ - kCH * scale) * 0.5f),
-                   (GLsizei)(kCW * scale), (GLsizei)(kCH * scale));
+        float scale = std::min(bbW_ / cw_, bbH_ / kCH);
+        glViewport((GLint)((bbW_ - cw_ * scale) * 0.5f), (GLint)((bbH_ - kCH * scale) * 0.5f),
+                   (GLsizei)(cw_ * scale), (GLsizei)(kCH * scale));
         verts_.clear(); currentTex_ = 0;
     }
 
@@ -145,7 +151,7 @@ public:
     }
 
     void EndFrame() override { Flush(); SDL_GL_SwapWindow(window_); }
-    Vec2 CanvasSize() const override { return { kCW, kCH }; }
+    Vec2 CanvasSize() const override { return { cw_, kCH }; }
     void Shutdown() override {
         for (GLuint t : textures_) glDeleteTextures(1, &t);
         textures_.clear();
@@ -153,11 +159,12 @@ public:
 
 private:
     static constexpr float kCW = 1280.f, kCH = 720.f;
+    float cw_ = kCW;
 
     void Flush() {
         if (verts_.empty()) return;
         glUseProgram(prog_);
-        glUniform2f(locCanvas_, kCW, kCH);
+        glUniform2f(locCanvas_, cw_, kCH);
         glUniform1i(locTex_, 0);
         glActiveTexture(GL_TEXTURE0);
         if (currentTex_ && currentTex_ <= textures_.size()) glBindTexture(GL_TEXTURE_2D, textures_[currentTex_ - 1]);

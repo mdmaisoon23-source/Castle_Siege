@@ -138,6 +138,7 @@ public:
 
 struct Services {
     IRenderDevice* render; IAudio* audio; AssetManager* assets; JobSystem* jobs;
+    float uiShift = 0.f;   // design-space -> canvas offset on screens wider than 16:9
     // Ask the application to switch scenes (applied safely at the start of the next frame).
     std::function<void(std::unique_ptr<IScene>)> changeScene;
 };
