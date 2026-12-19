@@ -157,6 +157,10 @@ private:
     }
 
     void DrawList(gfx::Painter& p) {
+        // A row reads "name, price in gold, then what you get", and nothing said which was which - the
+        // first thing a new player asked of this screen. Two labels settle it.
+        gfx::DrawText(p, 300, 124, 16, "Cost", RGB(0.92f, 0.94f, 0.98f, 0.85f));
+        gfx::DrawText(p, 390, 124, 16, "You get", RGB(0.92f, 0.94f, 0.98f, 0.85f));
         p.Bevel(24, 150, 840, 532, RGB(0.52f, 0.48f, 0.42f));
         static const Color cc[3] = { RGB(0.95f, 0.3f, 0.25f), RGB(1.f, 0.72f, 0.22f), RGB(0.4f, 0.65f, 1.f) };
         const Color goldCol = RGB(1.f, 0.82f, 0.25f);

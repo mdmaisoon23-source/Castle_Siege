@@ -899,3 +899,12 @@ The same pass caught a bug in the peace treaty added earlier today: the "this sa
 field" sentinel was written as -1 and then clamped to 0 when read back, so any older save lost its
 protection the first time it was saved. A negative value now stays negative, and a save carrying
 `peace -1.000` comes back under a full 14h 38m treaty instead of none.
+## Dec 19 - the Shop says which number is the price
+
+A Shop row read "Food Crate, 100 gold, 5,000 food" with no words on it, so the first thing the row asked
+a new player was which of the two numbers they were paying. Two labels above the list, "Cost" over the
+gold column and "You get" over the resources, settle it without touching the rows.
+
+Checked on screen at 1280x720: the labels sit above the panel, clear of the title and of every row.
+The University screen was checked in the same pass and needs nothing - each line already carries its
+effect, its level, its gold cost, its time and a footer saying research runs while you play.
