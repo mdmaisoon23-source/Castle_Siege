@@ -55,6 +55,10 @@ build-tools 34.0.0, JDK 17 and the SDK's own emulator:
   SDL running `SDL_main` out of `libmain.so`, the GLES 3.0 context and shaders, the first-launch
   asset unpack into internal storage, the `chdir`, and touch arriving as mouse events.
 
+Re-verified again at commit 4eb55e0 (after the save-recovery, gate-torch and campaign-replay
+changes): installed, launched, tapped through to the home village with the torches burning at the
+gates, touch working. The published arm64 APK is built from that commit.
+
 Re-verified after the save-recovery change (commit 3fc9484): the x86_64 build was installed again,
 launched, tapped through to the home village (the raid card from the earlier session came up with
 its "Watch replay" button, so the save loaded and the defence record survived), and the process
