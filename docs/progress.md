@@ -1482,3 +1482,12 @@ level 1, and still find the slot reading NONE with the ability unreachable. The 
 from `herolvl`: a trained hero is a hero you own, one unit, which also repairs saves made before this fix.
 Verified at 1600x720 and 1280x720 with `herolvl 2 1` in the save: both slots read HERO with lit portraits
 (w108_battle_hero_1600x720.png, crop z_heroslots.png) where they read NONE before.
+
+## Army Camp: the hero rows tell the truth
+The list sold the King (150F/100W/80S) and the Sultan (200F/120W/100S) for resources as well as levelling them
+with pennants at the Hall of Heroes, and it showed "King x 0" for a hero the player had already paid for - which
+contradicted the battle bar. The two rows now read "x 1 - Level 2 / 5" (or "not recruited"), "pennants", their
+army space, and "TRAIN IN SHOP" instead of a TRAIN button; the button is no longer a hotspot, so a tap cannot
+queue them for food. Verified at 1600x720 and 1280x720 (w114_army_1600x720.png, crop z_army_heroes3.png) with
+`herolvl 2 0` in the save. The test save had picked up a queued Archer from an earlier CS_TEST_TRAIN run; it is
+cleared.

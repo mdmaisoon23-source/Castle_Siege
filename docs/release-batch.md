@@ -87,3 +87,5 @@ Publish when the batch is worth installing, not after each fix.
   it says "No loot taken", and a five-figure haul now fits inside the panel instead of running off its edge.
 - Battle: a hero trained at the Hall of Heroes can actually be deployed. The slot used to read NONE forever
   because training never granted the hero, so the ability could not be reached.
+- Army Camp: the King and Sultan rows show the hero's level and "pennants" instead of selling them for food,
+  and "King x 0" no longer contradicts a trained hero.

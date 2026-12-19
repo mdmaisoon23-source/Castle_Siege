@@ -33,6 +33,7 @@ public:
             for (int i = 0; i < kSaveTroopTypes; ++i) army_[i] = save.army[i];
             training_ = save.training;
             gold_ = save.hasGold ? save.gold : 500;
+            heroLvl_[0] = save.heroLvl[0]; heroLvl_[1] = save.heroLvl[1];
         } else {
             for (int i = 0; i < 3; ++i) res_[i] = 1000.f;
             for (int i = 0; i < kSaveTroopTypes; ++i) army_[i] = 0;
@@ -61,7 +62,7 @@ public:
         mx_ = in.mouseX;
         my_ = in.mouseY;
         backHot_ = Hit(backR_);
-        for (int i = 0; i < kTroopN; ++i) trainHot_[i] = Hit(TrainRect(i));
+        for (int i = 0; i < kTroopN; ++i) trainHot_[i] = !HeroRow(i) && Hit(TrainRect(i));
         finishHot_ = !training_.empty() && Hit(FinishRect());
 
         if (!training_.empty()) training_.front().remaining -= dt;
@@ -108,6 +109,14 @@ public:
 
 private:
     static Rect RowRect(int i) { return Rect{ 32.f, 162.f + i * 56.f, 824.f, 54.f }; }   // nine rows now
+    // The King and the Sultan are not trained here: they are levelled with pennants at the Hall of Heroes
+    // in the Shop. This screen used to sell them for food as well, which disagreed with the battle bar
+    // (which read NONE for a hero the player had already paid pennants for).
+    static bool HeroRow(int i) { return i == (int)Troop::King || i == (int)Troop::Sultan; }
+    int OwnedCount(int i) const {
+        if (!HeroRow(i)) return army_[i];
+        return std::max(army_[i], heroLvl_[i - (int)Troop::King] > 0 ? 1 : 0);
+    }
     static Rect TrainRect(int i) { return Rect{ 736.f, 162.f + i * 56.f + 7.f, 110.f, 40.f }; }
     static Rect FinishRect() { return Rect{ 908.f, 318.f, 324.f, 34.f }; }
 
@@ -139,6 +148,7 @@ private:
     }
 
     bool CanTrain(int i) const {
+        if (HeroRow(i)) return false;
         const TroopDef& d = kTroops[i];
         return res_[0] >= d.costFood && res_[1] >= d.costWood && res_[2] >= d.costStone &&
                UsedHousing() + d.housing <= kCampCapacity;
@@ -275,11 +285,27 @@ private:
             DrawPortrait(p, i, row.x + 32, row.y + 27, 48);
             const TroopDef& d = kTroops[i];
             gfx::DrawTextOutlined(p, row.x + 66, row.y + 6, 22, d.name, RGB(1, 1, 1));
-            gfx::DrawTextOutlined(p, row.x + 66, row.y + 29, 17, "x " + std::to_string(army_[i]), RGB(0.85f, 0.9f, 1.f));
-            gfx::DrawTextOutlined(p, row.x + 268, row.y + 16, 19, CostStr(d), RGB(1.f, 0.92f, 0.62f));
-            gfx::DrawTextOutlined(p, row.x + 492, row.y + 16, 19, std::to_string(d.trainSeconds) + "s", RGB(0.9f, 0.95f, 1.f));
-            gfx::DrawTextOutlined(p, row.x + 570, row.y + 16, 19, std::to_string(d.housing) + (d.housing == 1 ? " space" : " spaces"), RGB(0.8f, 0.9f, 0.8f));
-            TrainButton(p, TrainRect(i), CanTrain(i), trainHot_[i]);
+            const bool hero = HeroRow(i);
+            const int lvl = hero ? heroLvl_[i - (int)Troop::King] : 0;
+            std::string sub = "x " + std::to_string(OwnedCount(i));
+            if (hero) sub += lvl > 0 ? "  -  Level " + std::to_string(lvl) + " / 5" : "  -  not recruited";
+            gfx::DrawTextOutlined(p, row.x + 66, row.y + 29, 17, sub, RGB(0.85f, 0.9f, 1.f));
+            if (hero) {
+                // Not trained here: the King and the Sultan are levelled with pennants at the Hall of Heroes
+                // in the Shop. This row says so instead of selling them for food, which disagreed with the
+                // battle bar (it read NONE for a hero the player had already paid pennants for).
+                gfx::DrawTextOutlined(p, row.x + 268, row.y + 16, 19, "pennants", RGB(1.f, 0.92f, 0.62f));
+                gfx::DrawTextOutlined(p, row.x + 570, row.y + 16, 19,
+                                      std::to_string(d.housing) + (d.housing == 1 ? " space" : " spaces"), RGB(0.8f, 0.9f, 0.8f));
+                gfx::DrawTextCentered(p, TrainRect(i).x + TrainRect(i).w / 2, TrainRect(i).y + 12, 13, "TRAIN IN SHOP",
+                                      RGB(0.82f, 0.86f, 0.95f));
+            } else {
+                gfx::DrawTextOutlined(p, row.x + 268, row.y + 16, 19, CostStr(d), RGB(1.f, 0.92f, 0.62f));
+                gfx::DrawTextOutlined(p, row.x + 492, row.y + 16, 19, std::to_string(d.trainSeconds) + "s", RGB(0.9f, 0.95f, 1.f));
+                gfx::DrawTextOutlined(p, row.x + 570, row.y + 16, 19,
+                                      std::to_string(d.housing) + (d.housing == 1 ? " space" : " spaces"), RGB(0.8f, 0.9f, 0.8f));
+                TrainButton(p, TrainRect(i), CanTrain(i), trainHot_[i]);
+            }
         }
     }
 
@@ -356,6 +382,7 @@ private:
     std::string toast_;
     float res_[3] = {};
     int army_[kSaveTroopTypes] = {};
+    int heroLvl_[2] = {};
     std::vector<SavedTraining> training_;
     int gold_ = 500;
     bool finishHot_ = false;

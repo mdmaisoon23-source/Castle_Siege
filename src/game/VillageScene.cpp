@@ -790,6 +790,10 @@ private:
         timeLeft_ = 4 * 60 + 40; keepDead_ = false;   // real game: ~4m 21s left about 20s into a fight
         pctDisp_ = 0.f; starT_[0] = starT_[1] = starT_[2] = -1.f;
         fast_ = false;
+        if (const char* hq = std::getenv("CS_TEST_HERO")) {   // dev: drop a hero so its ability slot can be seen
+            const int h = std::atoi(hq) - 1;
+            if (h >= 0 && h < 2 && counts_[kKing + h] > 0) Deploy(kKing + h, 7.f, 12.5f);
+        }
         if (const char* rq = std::getenv("CS_TEST_RESULT")) {   // dev: show the result panel at once
             if (std::string(rq) == "win") {
                 for (Bld& b : blds_) b.hp = 0.f; keepDead_ = true;     // ...or as a 3-star win
