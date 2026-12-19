@@ -1313,4 +1313,11 @@ level goes up and the builder is freed exactly as if it had run out. `CS_TEST_FI
 building put under construction, and `CS_TEST_FINISH_DO=1` also pays for it and prints the arithmetic.
 Proved: Guard House lv 2 -> lv 3, gold 1008 -> 1005, remaining 0.000; panel and button checked at 1280x720
 (w39_finish_1280.png, w40_finish_1280x720.png) and 1600x720 (w43_finish_1600.png). The button first read
-"Finish now" and ran off its 124px plate; it says Finish now.
+"Finish now" and ran off its 124px plate, so it now says Finish.
+
+## Dec 19, 22:41 - The same gold speed-up reaches the University
+A running study's button said STUDYING and tapping it only complained "One research at a time". It now reads
+"Finish 3g" (same price rule as the building panel: one gold per two real minutes left, floor of three) and pays
+the gold to complete the study on the next frame. Other lines stay disabled while one study runs, as before.
+Proved with `CS_TEST_RESEARCH=1` (starts one study) and `CS_TEST_RESEARCH_DO=1` (also finishes it): cost 3,
+gold 855 -> 852, level 0 -> 1, remaining 0.0000. Shots: w44_research_finish_1280.png, w44_research_finish_1600.png.

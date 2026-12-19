@@ -30,10 +30,39 @@ public:
         remaining_ = hasSave_ ? save_.research_remaining : 0.f;
         total_ = hasSave_ ? save_.research_total : 0.f;
         if (active_ >= 0 && remaining_ <= 0.f) { active_ = -1; }
+        if (std::getenv("CS_TEST_RESEARCH") && active_ < 0) {
+            Start(0);   // put one study on the clock so the Finish button can be seen
+            if (std::getenv("CS_TEST_RESEARCH_DO")) {
+                const int g0 = gold_, lv0 = level(0);
+                const int cost = FinishGold(0);
+                FinishNow();
+                InputState idle{};
+                for (int k = 0; k < 4; ++k) Update(0.016f, idle);
+                std::printf("[research] finish cost %d, gold %d -> %d, lv %d -> %d, remaining %.4f\n",
+                            cost, g0, gold_, lv0, level(0), remaining_);
+                std::fflush(stdout);
+            }
+        }
+    }
+
+    // Same speed-up as the building panel: gold buys the rest of a running study. One gold per two real
+    // minutes left, never less than three.
+    int FinishGold(int i) const {
+        const float realSecs = (active_ == i && remaining_ > 0.f) ? remaining_ / kSpecToReal : 0.f;
+        return std::max(3, (int)std::ceil(realSecs / 120.f));
+    }
+    void FinishNow() {
+        const int cost = FinishGold(active_);
+        if (gold_ < cost) { msg_ = "Not enough gold"; msgT_ = 2.f; return; }
+        s_->audio->PlayEvent("ui/click");
+        gold_ -= cost;
+        remaining_ = 0.0001f;   // the tick below completes it on the next frame
+        Persist();
     }
 
     void Start(int i) {
         if (i < 0 || i >= kResearchN) return;
+        if (active_ == i) { FinishNow(); return; }
         const int lv = level(i);
         if (lv >= kMaxResearchLevel) { msg_ = std::string(kResearch[i].name) + " is already maxed"; msgT_ = 2.f; return; }
         if (active_ >= 0) { msg_ = "One research at a time"; msgT_ = 2.f; return; }
@@ -173,10 +202,10 @@ private:
             }
 
             Rect b = BtnRect(i);
-            bool ok = !maxed && (studying || (active_ < 0 && gold_ >= ResearchCostGold(i, lv)));
+            bool ok = maxed ? false : (studying ? (gold_ >= FinishGold(i)) : (active_ < 0 && gold_ >= ResearchCostGold(i, lv)));
             bool hot = Hit(b);
             p.Bevel(b.x, b.y, b.w, b.h, !ok ? RGB(0.40f, 0.40f, 0.42f) : hot ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.20f, 0.62f, 0.22f));
-            std::string lbl = maxed ? "MAX" : studying ? "STUDYING" : "RESEARCH";
+            std::string lbl = maxed ? "MAX" : studying ? ("Finish " + std::to_string(FinishGold(i)) + "g") : "RESEARCH";
             gfx::DrawTextCentered(p, b.x + b.w / 2, b.y + 6, 18, lbl, ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
         }
         const float footY = 150.f + listH + 14.f;

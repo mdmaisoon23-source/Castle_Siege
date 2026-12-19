@@ -12,6 +12,8 @@ Publish when the batch is worth installing, not after each fix.
 - Battle: the deploy hint sits clear of the troop bar (it overlapped a selected card at 16:9).
 - Gold can finish a build or upgrade from the building panel ("Finish", one gold per two minutes left); before,
   that button only said "Already under construction".
+- The same gold speed-up works on a University study: the running line's button reads "Finish 3g" instead of
+  refusing with "One research at a time".
 
 ### Earlier batch (sha 31b08319, asset 906748596, built from ccadca1)
 - Locked-hero padlock reads as a padlock (dark disc, shackle, keyhole).
