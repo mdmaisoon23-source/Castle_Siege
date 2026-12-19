@@ -538,3 +538,13 @@ it is right-aligned against the food column now.
 Screens checked clean in this pass: Settings from the castle, University (rows, costs, timers),
 Shop (disabled BUY on the unaffordable cart, hero training), Battle Log with the two tabs and a
 raid entry, the defence replay, and the raid repair panel on a wrecked building.
+
+## Dec 19 - QA sweep: the training queue label
+
+The Army Camp's training panel drew the troop name at a fixed 24px next to a right-aligned timer, so
+"Crossbowman" ran straight into "35s" ("Crossbowma35s"). The name now shrinks until it clears the
+timer. Verified with a Crossbowman in the queue: name and timer separated, and the queue survives a
+restart (the training entry is in the save).
+
+Repair flow checked too: the Guard House's Repair button spends the listed food/wood/stone and the
+wrecked flag clears in the save.

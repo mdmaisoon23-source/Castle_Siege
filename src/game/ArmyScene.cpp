@@ -251,10 +251,15 @@ private:
         const SavedTraining& a = training_.front();
         int tr = std::clamp(a.troop, 0, kTroopN - 1);
         DrawPortrait(p, tr, 936, 250, 56);
-        gfx::DrawTextOutlined(p, 976, 222, 24, kTroops[tr].name, RGB(1, 1, 1));
         int sec = (int)std::ceil(std::max(0.f, a.remaining));
         std::string secs = std::to_string(sec) + "s";
-        gfx::DrawTextOutlined(p, 1196 - p.TextWidth(secs, 24), 222, 24, secs, RGB(1.f, 0.9f, 0.5f));
+        const float secW = p.TextWidth(secs, 24);
+        // Long names ("Crossbowman") ran into the timer: shrink to the room left of it.
+        const float room = (1196.f - secW - 8.f) - 976.f;
+        float nameSize = 24.f;
+        while (nameSize > 15.f && p.TextWidth(kTroops[tr].name, nameSize) > room) nameSize -= 1.f;
+        gfx::DrawTextOutlined(p, 976, 222 + (24.f - nameSize) * 0.5f, nameSize, kTroops[tr].name, RGB(1, 1, 1));
+        gfx::DrawTextOutlined(p, 1196 - secW, 222, 24, secs, RGB(1.f, 0.9f, 0.5f));
         Rect bar{ 908, 288, 324, 22 };
         p.Fill(bar.x - 2, bar.y - 2, bar.w + 4, bar.h + 4, RGB(0.08f, 0.09f, 0.11f));
         p.Fill(bar.x, bar.y, bar.w, bar.h, RGB(0.22f, 0.24f, 0.28f));
