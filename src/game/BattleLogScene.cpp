@@ -104,7 +104,12 @@ public:
         std::vector<Entry> rows = Rows();
         if (rows.empty()) gfx::DrawTextCentered(p, 640, 360, 28, tab_ == 1 ? "No battles yet - go fight!" : "No raids yet - nobody has attacked your castle", RGB(1, 1, 1));
         for (int r = 0; r < (int)rows.size(); ++r) DrawEntry(p, rows[r], RowY(r), r);
-        if (MaxScroll() > 0.f) gfx::DrawTextCentered(p, 640, kCanvasH - 22, 19, "drag the list to scroll", RGB(1, 1, 1, 0.6f));
+        if (MaxScroll() > 0.f) {                       // the list scrolls by drag; say so, on its own strip
+            const char* hint = "drag the list to scroll";
+            float hw = p.TextWidth(hint, 19) + 36;
+            p.Fill(640 - hw / 2, kCanvasH - 40, hw, 32, RGB(0.05f, 0.06f, 0.10f, 0.82f));
+            gfx::DrawTextCentered(p, 640, kCanvasH - 34, 19, hint, RGB(1, 1, 1, 0.85f));
+        }
 
         // header strip + stone tabs (drawn on top so the list scrolls under them)
         p.Fill(150, 0, 980, 172, RGB(0.08f, 0.10f, 0.18f));

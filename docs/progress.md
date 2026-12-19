@@ -912,5 +912,5 @@ effect, its level, its gold cost, its time and a footer saying research runs whi
 ## 2026-12-19 12:30 IST - Battle Log audit: no invented raid history
 - Audited the Battle Log (both tabs) on a real save and on a wiped save.
 - Found: with no real raids the Defense Log fell back to three fabricated entries ("Your defense lost!", 50,001 food taken, 15m ago). A brand-new player was being told strangers had already looted the castle. Removed the sample set; the tab now shows "No raids yet - nobody has attacked your castle".
-- Added a "drag the list to scroll" hint when more rows exist than fit (the list was already drag-scrollable, but nothing said so and the third row was silently clipped).
+- Added a "drag the list to scroll" strip when more rows exist than fit (the list was already drag-scrollable, but nothing said so and the third row was silently clipped). First placement overlaid the third row's troop labels; it now sits on its own dark strip and reads cleanly (/downloads/lgJ.png).
 - Verified on screen: fresh save shows the empty state (/downloads/lgG.png); Attack Log empty state on the same save.
