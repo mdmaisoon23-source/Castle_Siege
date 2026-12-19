@@ -1340,3 +1340,20 @@ both bevels, so the label is 20px now and clears them.
 Proved by screenshot with `CS_TEST_QUIT=1` at 1280x720 (w49_quit_1280.png) and 1600x720 (w49_quit_1600.png);
 the dialog is centred and the copy legible at both. Not proved: the X tap that raises it was exercised by the
 hook, not by a click, and the LEAVE path was not run to the result screen.
+
+## Dec 19, 23:02 - Home rail captions belong to their own buttons
+Every caption on the left rail sat one button away from it: LOG was drawn 24px above the scroll, which put it
+under the settings gear, MOVE under the scroll, and ATTACK under the campaign tent - so the gear read as LOG and
+the tent as ATTACK. LOG, MOVE and ATTACK now caption inside their own plates like SHOP, RESEARCH, BUILD and
+UPGRADE on the right rail, with the icons raised to make room; CAMPAIGN drops to 10px because "CAMPAIGN" at 12px
+ran onto both bevels. Shots: w54_home_1280x720.png, w54_home_1600x720.png, crops z_rail1280.png, z_rail1600b.png.
+
+## Dec 19, 23:02 - The pennant balance on Home is the same pennant as everywhere else
+Top centre carried an unlabelled red triangle and a pink count wedged against the peace treaty block, so the
+number read as part of that treaty. It is now the shop's and campaign's light-blue pennant with a "Pennants"
+caption, and the count is the same light blue those screens use. Shots: crop z_pennant3.png from
+w54_home_1600x720.png.
+
+## Dec 19, 23:02 - "Heroes Selected" is centred
+The hero page drew the label at a fixed x=500 and the count at x=700, so at 1280 the line sat 75px right of the
+scroll's centre. It is one centred string now. Shot: crop z_herosel1280.png from w52_hero_1280x720.png.

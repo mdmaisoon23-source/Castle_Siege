@@ -934,8 +934,12 @@ private:
         gfx::DrawTextOutlined(p, 58, 40, 24, "102", RGB(1.f, 0.9f, 0.4f));
         DrawIconSp(GOLD, 146, 52, 26);
         gfx::DrawTextOutlined(p, 164, 40, 24, gfx::FmtInt(gold_), RGB(1.f, 0.85f, 0.35f));
-        p.Tri({ 706, 52 }, { 726, 52 }, { 716, 24 }, RGB(0.85f, 0.25f, 0.3f));
-        gfx::DrawTextOutlined(p, 730, 30, 20, gfx::FmtInt(pennants_), RGB(1.f, 0.72f, 0.72f));
+        // the same light-blue pennant the shop and campaign headers draw, captioned: unlabelled and red
+        // it read as part of the peace treaty block sitting next to it
+        p.Tri({ 646, 46 }, { 666, 46 }, { 656, 22 }, RGB(0.55f, 0.85f, 1.f));
+        p.Fill(654, 44, 4, 12, RGB(0.40f, 0.30f, 0.20f));
+        gfx::DrawTextOutlined(p, 674, 12, 14, "Pennants", RGB(1, 1, 1));
+        gfx::DrawTextOutlined(p, 674, 36, 22, gfx::FmtInt(pennants_), RGB(0.7f, 0.92f, 1.f));
 
         // top-centre: build capacity + peace treaty
         DrawIconSp(BUILDING, 360, 34, 34);
@@ -1000,16 +1004,18 @@ private:
         DrawIconSp(ARMY, armyR_.x + armyR_.w / 2, armyR_.y + armyR_.h / 2, 56);
         // battle log (scroll icon) and move-mode (four arrows) buttons
         StoneButton(p, logR_, logHot_);
-        { float lx = logR_.x + logR_.w / 2, ly = logR_.y + logR_.h / 2;
-          p.Fill(lx - 18, ly - 22, 36, 44, RGB(0.96f, 0.88f, 0.66f)); p.Fill(lx - 22, ly - 26, 44, 8, RGB(0.7f, 0.45f, 0.2f)); p.Fill(lx - 22, ly + 18, 44, 8, RGB(0.7f, 0.45f, 0.2f));
-          for (int i = 0; i < 3; ++i) p.Fill(lx - 12, ly - 10 + i * 10, 24, 3, RGB(0.45f, 0.3f, 0.15f));
-          gfx::DrawTextCentered(p, lx, logR_.y - 24, 18, "LOG", RGB(1, 1, 1)); }
+        { // captioned inside the plate like the right rail: above the plate, the caption sat under the
+          // gear and read as that button's label
+          float lx = logR_.x + logR_.w / 2, ly = logR_.y + 28;
+          p.Fill(lx - 18, ly - 18, 36, 36, RGB(0.96f, 0.88f, 0.66f)); p.Fill(lx - 22, ly - 22, 44, 7, RGB(0.7f, 0.45f, 0.2f)); p.Fill(lx - 22, ly + 15, 44, 7, RGB(0.7f, 0.45f, 0.2f));
+          for (int i = 0; i < 3; ++i) p.Fill(lx - 12, ly - 8 + i * 8, 24, 3, RGB(0.45f, 0.3f, 0.15f));
+          gfx::DrawTextCentered(p, lx, logR_.y + 60, 14, "LOG", RGB(1, 1, 1)); }
         StoneButton(p, moveR_, moveHot_ || moveMode_);
-        { float mx = moveR_.x + moveR_.w / 2, my = moveR_.y + moveR_.h / 2; Color ac = moveMode_ ? RGB(0.2f, 0.85f, 0.2f) : RGB(0.95f, 0.75f, 0.2f);
-          p.RotRect(mx, my, 6, 44, 0, ac); p.RotRect(mx, my, 44, 6, 0, ac);
-          p.Tri({ mx - 7, my - 22 }, { mx + 7, my - 22 }, { mx, my - 33 }, ac); p.Tri({ mx - 7, my + 22 }, { mx + 7, my + 22 }, { mx, my + 33 }, ac);
-          p.Tri({ mx - 22, my - 7 }, { mx - 22, my + 7 }, { mx - 33, my }, ac); p.Tri({ mx + 22, my - 7 }, { mx + 22, my + 7 }, { mx + 33, my }, ac);
-          gfx::DrawTextCentered(p, mx, moveR_.y - 24, 18, moveMode_ ? "DONE" : "MOVE", RGB(1, 1, 1)); }
+        { float mx = moveR_.x + moveR_.w / 2, my = moveR_.y + 28; Color ac = moveMode_ ? RGB(0.2f, 0.85f, 0.2f) : RGB(0.95f, 0.75f, 0.2f);
+          p.RotRect(mx, my, 6, 36, 0, ac); p.RotRect(mx, my, 36, 6, 0, ac);
+          p.Tri({ mx - 7, my - 18 }, { mx + 7, my - 18 }, { mx, my - 28 }, ac); p.Tri({ mx - 7, my + 18 }, { mx + 7, my + 18 }, { mx, my + 28 }, ac);
+          p.Tri({ mx - 18, my - 7 }, { mx - 18, my + 7 }, { mx - 28, my }, ac); p.Tri({ mx + 18, my - 7 }, { mx + 18, my + 7 }, { mx + 28, my }, ac);
+          gfx::DrawTextCentered(p, mx, moveR_.y + 60, 14, moveMode_ ? "DONE" : "MOVE", RGB(1, 1, 1)); }
         StoneButton(p, shopR_, shopHot_);
         DrawIconSp(GOLD, shopR_.x + shopR_.w / 2, shopR_.y + 32, 40);
         gfx::DrawTextCentered(p, shopR_.x + shopR_.w / 2, shopR_.y + 60, 17, "SHOP", RGB(1, 1, 1));
@@ -1018,7 +1024,7 @@ private:
         gfx::DrawTextCentered(p, researchR_.x + researchR_.w / 2, researchR_.y + 60, 15, "RESEARCH", RGB(1, 1, 1));   // 16px ran onto the bevel
         StoneButton(p, campaignR_, campaignHot_);
         DrawIconSp(CAMP, campaignR_.x + campaignR_.w / 2, campaignR_.y + 20, 30);   // icon up, caption clear of it
-        gfx::DrawTextCentered(p, campaignR_.x + campaignR_.w / 2, campaignR_.y + 46, 12, "CAMPAIGN", RGB(1, 1, 1));
+        gfx::DrawTextCentered(p, campaignR_.x + campaignR_.w / 2, campaignR_.y + 46, 10, "CAMPAIGN", RGB(1, 1, 1));
         if (moveMode_) {                    // own strip: at y=96 this sat on top of the NEXT tracker's text
             const char* hint = "MOVE MODE - drag to rearrange";
             float hw = p.TextWidth(hint, 22) + 40;
@@ -1040,8 +1046,8 @@ private:
         // big Attack button
         StoneButton(p, attackR_, attackHot_);
         float pulse = 1.f + 0.04f * std::sin(t_ * 4.f);
-        DrawIconSp(ATTACK, attackR_.x + attackR_.w / 2, attackR_.y + attackR_.h / 2 - 4, 82 * pulse);
-        gfx::DrawTextCentered(p, attackR_.x + attackR_.w / 2, attackR_.y - 26, 20, "ATTACK", RGB(1, 1, 1));
+        DrawIconSp(ATTACK, attackR_.x + attackR_.w / 2, attackR_.y + 44, 70 * pulse);
+        gfx::DrawTextCentered(p, attackR_.x + attackR_.w / 2, attackR_.y + 82, 18, "ATTACK", RGB(1, 1, 1));
 
         // next objective: one line, clickable, so the goal list is not something you have to find
         if (nextObj_ >= 0) {
