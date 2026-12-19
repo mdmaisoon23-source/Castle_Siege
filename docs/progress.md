@@ -799,3 +799,17 @@ in the mask. Then aged the newest raid past the three-hour gate with a weak raid
 the defence held at 0%, `raidswon` went to 1 and Castle Defender's first tier paid on the next entry.
 Screen checked at 1280x720: no overlap in the compact rows, and the loot rows show real progress
 (21017 / 30000, 54805 / 100000, 25440 / 60000), 12 of 30 complete.
+
+## Dec 19 - the next objective, on Home
+
+Objectives were only reachable by tapping GOALS, so a player who never opened it got no direction
+from the feature at all - which is the reason the feature exists. Home now carries a one-line tracker
+under the top bar: "NEXT  Advance the Keep to level 2   1 / 2  [2 gold]".
+
+It shows the first objective that is not met, its live progress and its reward, refreshes from the
+save every two seconds, and tapping it opens the Objectives screen. Objectives that are already met
+but not yet paid are skipped, so the line never shows something the player has already done.
+
+Checked on screen at 1280x720: the line reads cleanly over the castle with no text collision (the
+first attempt had the label touching the objective name and the progress running into it - the pill
+was widened and the label given room), and clicking it lands on Objectives.

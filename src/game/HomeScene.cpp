@@ -72,6 +72,7 @@ public:
         if (Game().replayRaid >= 0) { StartLogReplay(Game().replayRaid); Game().replayRaid = -1; }
         else { MaybeRaid(); RepairTestHook(); }
         SettleObjectives();
+        RefreshNextObjective();
         std::string civ = CivName(Game().hero);
         s.audio->PlayMusic({ civ + " - Build 1", civ + " - Build 2" }, true);
     }
@@ -107,6 +108,8 @@ public:
         UpdateVillagers(dt);
         peace_ = std::max(0.f, peace_ - dt);
         toastT_ = std::max(0.f, toastT_ - dt);
+        nextT_ -= dt;
+        if (nextT_ <= 0.f) { nextT_ = 2.f; RefreshNextObjective(); }
         mx_ = in.mouseX; my_ = in.mouseY;
         // resources trickle in from farms / mills / quarries (spec-driven per building level)
         for (int i = 0; i < 3; ++i) res_[i] = std::min(resMax_[i], res_[i] + dt * prod_[i]);
@@ -168,10 +171,12 @@ public:
         researchR_ = { 1160, 296, 86, 86 };
         campaignR_ = { 24, 496, 78, 68 };
         settingsR_ = { 106, 96, 56, 56 };
-        goalsR_ = { 1160, 186, 86, 86 };        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_); shopHot_ = Hit(shopR_); researchHot_ = Hit(researchR_); campaignHot_ = Hit(campaignR_);
+        goalsR_ = { 1160, 186, 86, 86 };
+        nextR_ = { 348, 86, 584, 30 };        logHot_ = Hit(logR_); moveHot_ = Hit(moveR_); shopHot_ = Hit(shopR_); researchHot_ = Hit(researchR_); campaignHot_ = Hit(campaignR_);
         attackHot_ = Hit(attackR_); builderHot_ = Hit(builderR_); upgradeBtnHot_ = Hit(upgradeBtnR_); armyHot_ = Hit(armyR_); backHot_ = Hit(backR_);
         settingsHot_ = Hit(settingsR_);
         goalsHot_ = Hit(goalsR_);
+        nextHot_ = nextObj_ >= 0 && Hit(nextR_);
         upgradeHot_ = sel_ >= 0 && !moveMode_ && Hit(upgradeR_);
         hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
         if (!moveMode_) UpdateCamera(dt);
@@ -185,7 +190,7 @@ public:
         }
         if (in.mouseReleased) {
             if (logHot_) { s_->changeScene(CreateBattleLogScene()); return; }
-            if (goalsHot_) { s_->changeScene(CreateObjectivesScene()); return; }
+            if (goalsHot_ || nextHot_) { s_->changeScene(CreateObjectivesScene()); return; }
             if (moveHot_) { moveMode_ = !moveMode_; drag_ = -1; sel_ = -1; Toast(moveMode_ ? "Move mode: drag buildings and walls. Tap a wall to turn it." : "Layout saved"); return; }
             if (moveMode_) return;
             if (attackHot_) s_->changeScene(CreateHeroSelectScene());
@@ -711,13 +716,29 @@ private:
     // ------------------------------------------------------------------ HUD
     bool Hit(const Rect& r) const { return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h; }
     bool OverUi() const {
-        return Hit(attackR_) || Hit(builderR_) || Hit(upgradeBtnR_) || Hit(armyR_) || Hit(backR_) || Hit(settingsR_) || Hit(logR_) || Hit(moveR_) || Hit(shopR_) || Hit(researchR_) || Hit(campaignR_) || (sel_ >= 0 && Hit({ 420, 606, 460, 100 })) || my_ < 82 || (mx_ > 960 && my_ < 190);
+        return Hit(attackR_) || Hit(builderR_) || Hit(upgradeBtnR_) || Hit(armyR_) || Hit(backR_) || Hit(settingsR_) || Hit(logR_) || Hit(moveR_) || Hit(shopR_) || Hit(researchR_) || Hit(campaignR_) || (sel_ >= 0 && Hit({ 420, 606, 460, 100 })) || my_ < 82 || (mx_ > 960 && my_ < 190) || (nextObj_ >= 0 && Hit(nextR_));
     }
     void Toast(const std::string& s) { toast_ = s; toastT_ = 2.2f; }
 
     // Objectives pay out as soon as they are met, the way the real game's do. Home is the one screen
     // the player always comes back to, so the check lives here: every entry (from a battle, an
     // upgrade, a research finishing) settles whatever is now true and tells them what paid.
+    // The one line of direction a player gets without opening GOALS: the first objective still
+    // unmet, with its progress. Recomputed from the save every couple of seconds, so it is always
+    // the same list the screen shows.
+    void RefreshNextObjective() {
+        cs::SaveData d;
+        nextObj_ = -1;
+        if (!cs::LoadGame(d) || !d.exists) return;
+        for (int i = 0; i < cs::kObjectiveCount; ++i) {
+            if (d.objectives & (1 << i)) continue;
+            int have = 0, need = 0;
+            if (cs::ObjectiveProgress(d, i, &have, &need)) continue;   // already met, waiting to pay
+            nextObj_ = i; nextHave_ = have; nextNeed_ = need;
+            return;
+        }
+    }
+
     void SettleObjectives() {
         cs::SaveData d;
         if (!cs::LoadGame(d) || !d.exists) return;
@@ -867,6 +888,20 @@ private:
         float pulse = 1.f + 0.04f * std::sin(t_ * 4.f);
         DrawIconSp(ATTACK, attackR_.x + attackR_.w / 2, attackR_.y + attackR_.h / 2 - 4, 82 * pulse);
         gfx::DrawTextCentered(p, attackR_.x + attackR_.w / 2, attackR_.y - 26, 20, "ATTACK", RGB(1, 1, 1));
+
+        // next objective: one line, clickable, so the goal list is not something you have to find
+        if (nextObj_ >= 0) {
+            const cs::ObjectiveDef& o = cs::ObjectiveAt(nextObj_);
+            const std::string prog = gfx::FmtInt(nextHave_) + " / " + gfx::FmtInt(nextNeed_);
+            const float w = nextR_.w, x = nextR_.x, y = nextR_.y;
+            p.Fill(x, y, w, nextR_.h, nextHot_ ? RGB(0.10f, 0.16f, 0.10f, 0.78f) : RGB(0.05f, 0.07f, 0.10f, 0.62f));
+            p.Fill(x, y, 4, nextR_.h, RGB(1.f, 0.85f, 0.3f, 0.9f));
+            gfx::DrawText(p, x + 12, y + 6, 15, "NEXT", RGB(1.f, 0.88f, 0.45f));
+            gfx::DrawTextOutlined(p, x + 72, y + 5, 17, o.text, RGB(1, 1, 1));
+            gfx::DrawText(p, x + w - 118 - p.TextWidth(prog, 15), y + 6, 15, prog, RGB(0.92f, 0.95f, 1.f, 0.85f));
+            p.Diamond(x + w - 104, y + 15, 15, 15, RGB(1.f, 0.82f, 0.25f));
+            gfx::DrawTextOutlined(p, x + w - 91, y + 5, 16, gfx::FmtInt(o.gold), RGB(1.f, 0.92f, 0.62f));
+        }
     }
 
     // One raid per launch: defence is automatic in the real game, so this resolves the fight
@@ -1372,6 +1407,10 @@ private:
         } else gfx::DrawText(p, 560, 668, 16, "Max level", RGB(1.f, 0.95f, 0.8f));
     }
 
+    Rect nextR_{};
+    int nextObj_ = -1, nextHave_ = 0, nextNeed_ = 0;
+    float nextT_ = 0.f;
+
     Services* s_ = nullptr;
     float t_ = 0, mx_ = 0, my_ = 0, peace_ = 0, toastT_ = 0, saveT_ = 0;
     std::string toast_;
@@ -1386,7 +1425,7 @@ private:
     int researchLv_[kResearchN] = {};
     int researchActive_ = -1;
     float researchRemaining_ = 0.f, researchTotal_ = 0.f;
-    Rect logR_{}, moveR_{}, shopR_{}, researchR_{}, campaignR_{}, goalsR_{};    bool logHot_ = false, moveHot_ = false, shopHot_ = false, researchHot_ = false, campaignHot_ = false, goalsHot_ = false, moveMode_ = false, dragOk_ = false;
+    Rect logR_{}, moveR_{}, shopR_{}, researchR_{}, campaignR_{}, goalsR_{};    bool logHot_ = false, moveHot_ = false, shopHot_ = false, researchHot_ = false, campaignHot_ = false, goalsHot_ = false, nextHot_ = false, moveMode_ = false, dragOk_ = false;
     int drag_ = -1, dragSwap_ = -1, dragTx_ = 0, dragTy_ = 0, dragStartGx_ = 0, dragStartGy_ = 0;
     Rect attackR_{}, builderR_{}, upgradeBtnR_{}, armyR_{}, backR_{}, upgradeR_{}, settingsR_{};
     bool attackHot_ = false, builderHot_ = false, upgradeBtnHot_ = false, armyHot_ = false, backHot_ = false, upgradeHot_ = false, settingsHot_ = false;
