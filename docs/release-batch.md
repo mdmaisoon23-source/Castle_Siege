@@ -3,7 +3,15 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha 55f7a4ef, asset 906950067, built from a1fdb38)
+## In the published APK now (sha 61ec6582, asset 906984252, built from 02d9c51)
+- Battle: the X now asks "Leave the battle?" before it ends the raid and loses the deployed squads.
+- Home: every left-rail caption sits inside its own button. LOG, MOVE and ATTACK used to be captioned above
+  the plate, which put LOG under the settings gear and ATTACK under the campaign tent.
+- Home: the pennant balance is the shop's light-blue pennant with a "Pennants" caption; it was an unlabelled
+  red triangle crowding the peace treaty block.
+- Hero page: "Heroes Selected: n/1" is centred on the scroll (it sat 75px right of centre at 16:9).
+
+### Earlier batch (sha 55f7a4ef, asset 906950067, built from a1fdb38)
 - Gold can finish a build or upgrade from the building panel ("Finish", one gold per two minutes left); before,
   that button only said "Already under construction".
 - The same gold speed-up works on a University study: the running line's button reads "Finish 3g" instead of
@@ -37,12 +45,6 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- Battle: the X now asks "Leave the battle?" before it ends the raid and loses the deployed squads.
-- Home: every left-rail caption sits inside its own button. LOG, MOVE and ATTACK used to be captioned above
-  the plate, which put LOG under the settings gear and ATTACK under the campaign tent.
-- Home: the pennant balance is the shop's light-blue pennant with a "Pennants" caption; it was an unlabelled
-  red triangle crowding the peace treaty block.
-- Hero page: "Heroes Selected: n/1" is centred on the scroll (it sat 75px right of centre at 16:9).
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new
 "In the published APK now" heading with the new sha, move the pending lines under it, and empty the
