@@ -3,7 +3,17 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha 31b08319, asset 906748596, built from ccadca1)
+## In the published APK now (sha c438fcb2, asset 906869717, built from 5d0dc88)
+- Home: the build button is captioned BUILD like the rest of the rail, and RESEARCH no longer runs onto
+  its button's bevel.
+- Campaign: a level that holds stars is always replayable, even if the save is missing the clear before it.
+- Pennants are drawn the same way everywhere (shop header, hero price, campaign header); before, the
+  same currency was a blue diamond, a red triangle and a light-blue flag on three screens.
+- Battle: the deploy hint sits clear of the troop bar (it overlapped a selected card at 16:9).
+- Upgrade and University: the list sits in a centred column instead of hugging the left edge with a third of
+  the screen left empty; the University panel is no longer a mostly empty box.
+
+### Earlier batch (sha 31b08319, asset 906748596, built from ccadca1)
 - Locked-hero padlock reads as a padlock (dark disc, shackle, keyhole).
 - Title screen PLAY is a gold plate in a bronze bevel, with a slow breath.
 - Battle result panel reports troop losses ("Lost: Infantry x3, Archer x1" / "No troops lost" in green).
@@ -20,15 +30,6 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- Home: the build button is captioned BUILD like the rest of the rail, and RESEARCH no longer runs onto
-  its button's bevel.
-- Campaign: a level that holds stars is always replayable, even if the save is missing the clear before it.
-- Pennants are drawn the same way everywhere (shop header, hero price, campaign header); before, the
-  same currency was a blue diamond, a red triangle and a light-blue flag on three screens.
-- Battle: the deploy hint sits clear of the troop bar (it overlapped a selected card at 16:9).
-- Upgrade and University: the list sits in a centred column instead of hugging the left edge with a third of
-  the screen left empty; the University panel is no longer a mostly empty box.
-
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new
 "In the published APK now" heading with the new sha, move the pending lines under it, and empty the
