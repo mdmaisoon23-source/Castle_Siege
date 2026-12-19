@@ -1578,3 +1578,9 @@ panning the camera, and the drop wrote the layout to the save.
 Emulator recipe that works on this box (no KVM): ANDROID_I_WANT_MY_TCG=yes ... emulator -avd siege -no-audio
 -no-snapshot -no-window -gpu swiftshader_indirect -no-boot-anim -accel off. The env var alone is not enough and
 -accel off alone is refused; both together are what starts the software CPU.
+
+Battle on a touch screen, same emulator run: home ATTACK opens hero select (Battle! at the foot), and in the
+battle a tap on the field deploys the selected squad - Infantry went 9 -> 0 and the men appeared outside the
+wall, then Cavalry went 12 -> 6 for its squad of six, the loot counters dropped and the hint changed to "Tap a
+wall or building to send your next squad at it" (emu_j_battle.png -> emu_l_deploy2.png). Troop slots take the
+tap that selects them. So the whole touch path in battle works; nothing to fix here.
