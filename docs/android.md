@@ -144,3 +144,40 @@ Measured certificate SHA-256 of the shipped APKs:
 
 Consequence: installing any post-931e7f5 APK over the pre-931e7f5 copy fails with a signature
 mismatch; uninstall once, then every later build installs over the previous one.
+
+## The release signing key: where it lives and how to restore it
+
+Every APK from 13:39 on Dec 19 is signed with the user's private release key, so each one installs over the
+previous one. If that key is lost, the next build cannot update over the copy on his phone and the village
+starts again, which is why it is backed up in two places rather than one.
+
+**On this machine** (the working copy the build reads):
+
+    /home/sandbox/.vault/castle-release/castle-release.keystore   the keystore
+    /home/sandbox/.vault/castle-release/password                  its password, one line, no trailing newline needed
+
+`scripts/build_android_apk.sh` reads them through `CASTLE_KS` and `CASTLE_KS_PASS_FILE`, which default to those
+paths, and refuses to sign at all if either is missing - there is no fallback key, deliberately.
+
+**In the vault** (encrypted, off this machine - the backup that survives losing this disk):
+
+- `Castle Siege release signing key` - the password, stored as the entry's password.
+- `Castle Siege release keystore (base64 backup)` - the keystore itself, base64 in the entry's username field.
+
+**Restore recipe** (no secret ever goes on a command line):
+
+    base64 -d <the base64 text from the vault entry> > /tmp/restore/castle-release.keystore
+    # write the password to /tmp/restore/password, one line
+    CASTLE_KS=/tmp/restore/castle-release.keystore CASTLE_KS_PASS_FILE=/tmp/restore/password \
+        bash scripts/build_android_apk.sh
+    apksigner verify --print-certs build-android-apk/CastleSiege.apk | grep 'SHA-256 digest'
+
+The certificate must match the published APK's. Two traps, both hit while proving this on Dec 19:
+
+- the password file must be ONE line: the script does `KSPASS="$(cat "$KSPASSFILE")"` and passes
+  `--ks-pass "pass:$KSPASS"`, so a two-line file silently becomes a wrong password;
+- `apksigner --ks-pass file:PATH` wants one password per line and errors with "end of file reached" on a
+  one-line file when `--key-pass file:` points at the same path - give it two lines for that form.
+
+Proved Dec 19: the base64 from the vault decodes to bytes identical to the live keystore, a full build signed
+with the restored copy passes `apksigner verify`, and its certificate matches the published APK.
