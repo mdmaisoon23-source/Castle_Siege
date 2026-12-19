@@ -1108,3 +1108,28 @@ Verified: the home village renders complete with atlas art, HUD and villagers, o
 about 15 seconds end to end. This does not make the battle harness (`CS_SIM_LEVEL`) work - that
 needs the game loop to run a full fight and still dies here - but every visual check is now cheap,
 which is what the art pass needs.
+
+## Dec 19, 19:45 - Screen sweep with the new camera, and one real defect
+
+With `CS_SHOT`/`CS_SHOT_SCENE` in place every screen can be photographed in seconds, so all six
+screens that do not need a click were walked: ARMY CAMP, SHOP, UNIVERSITY, CAMPAIGN, UPGRADE and
+GOALS (screenshots `sc_army`, `sc_shop`, `sc_research`, `sc_campaign`, `sc_upgrade`, `sc_goals`).
+Five of them are clean - no clipped text, no overlapping labels, costs and rewards lined up.
+
+**Defect found, not yet fixed: the last objective's gold reward does not paint.** In GOALS, the
+bottom-right row ("Hold off 50 raids", 0 / 50) shows its tick box, its progress and its gold diamond,
+but no reward number; every other row shows one. What has been ruled out by experiment:
+
+- The data is right: a debug print of every row shows `i=29 gold=30 x=1202 y=618 w=572`, so the
+  string, its position and the row geometry are all correct and inside the panel (which ends at
+  y=656, x=1256).
+- It is not an overlap: moving that one reward number 40px to the left still paints nothing.
+- It is order-dependent: drawing the 30 rows in reverse (`for (i = 29; i >= 0; --i)`) makes the "30"
+  appear, with no other change. So the last text draw of the natural pass is being lost somewhere in
+  the painter's batching, not in this screen's maths.
+- The flush path in `RenderDevice_GL::Flush()` looks correct on reading (it binds `currentTex_` and
+  clears the buffer), and `gfx::DrawTextOutlined` has no early-out, so the cause is not yet found.
+
+Left as an open defect rather than papered over with a reorder, because a lost final text draw could
+hit other screens too and deserves a proper look at the batching rather than a local workaround. The
+debug hooks used for the experiments were removed; the tree carries only the `CS_SHOT` harness.

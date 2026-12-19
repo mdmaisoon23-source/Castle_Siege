@@ -109,10 +109,21 @@ bool Application::Init(void* wnd, uint32_t w, uint32_t h, const std::string& roo
     svc_.uiShift = (render_->CanvasSize().x - 1280.f) * 0.5f;
     svc_.changeScene = [this](std::unique_ptr<IScene> next) { pending_ = std::move(next); };
     scene_ = CreateTitleScene();
-    // Dev harness: CS_SHOT_SCENE=home opens the castle directly, so a screen can be photographed
-    // without clicking through the title (clicks are only possible on the emulator).
-    if (const char* sc = std::getenv("CS_SHOT_SCENE"))
-        if (!std::strcmp(sc, "home")) scene_ = CreateHomeScene();
+    // Dev harness: CS_SHOT_SCENE=<name> opens that screen directly, so any screen can be
+    // photographed without clicking through the title (clicks are only possible on a device).
+    if (const char* sc = std::getenv("CS_SHOT_SCENE")) {
+        struct Ent { const char* name; std::unique_ptr<IScene> (*make)(); };
+        static const Ent kScenes[] = {
+            { "home", CreateHomeScene }, { "army", CreateArmyScene }, { "build", CreateBuildScene },
+            { "shop", CreateShopScene }, { "research", CreateResearchScene },
+            { "campaign", CreateCampaignScene }, { "upgrade", CreateUpgradeScene },
+            { "hero", CreateHeroSelectScene }, { "log", CreateBattleLogScene },
+            { "settings", CreateSettingsScene }, { "goals", CreateObjectivesScene },
+            { "battle", CreateVillageScene },
+        };
+        for (const Ent& e : kScenes)
+            if (!std::strcmp(sc, e.name)) { scene_ = e.make(); break; }
+    }
     scene_->OnEnter(svc_);
     last_ = NowSec();
     return true;
