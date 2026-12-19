@@ -3,7 +3,15 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha e476b525, asset 907805988, built from 6413a95)
+## In the published APK now (sha b3c5da41, asset 907947184, built from 2 changes after 6413a95)
+- Settings: the WINDOW row sits on the same grid as MUSIC and SOUND (its label was indented 20px and its
+  button started 60px right of the volume controls), so the three rows read as one column.
+- Settings on the phone: the export/import save buttons had no label and floated above the row grid. The row
+  now reads SAVE with EXPORT SAVE and IMPORT SAVE inside the same control column as the volume rows.
+- Shop: a hero at the top level said MAX three ways at once (Level 5 / 5, a green MAX, and a grey MAXED
+  plate). The duplicate green MAX is gone; the plate says it.
+
+### Earlier batch (sha e476b525, asset 907805988, built from 6413a95)
 - Attack Log: the row button says "Fight again" and goes to hero select. It said "Replay" but started a new
   battle against a new opponent from a single tap.
 - Building panel: an upgrade you cannot buy yet is no longer a green button. At max level it is a grey "Max"

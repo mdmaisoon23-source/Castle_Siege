@@ -121,6 +121,15 @@ keeps the previous ABI and the link then fails with "incompatible with elf_x86_6
   insets for notched phones).
 - App icon is the default; the label is "Castle Siege".
 
+### Rebuilt again (20 Dec 2026, 03:50 IST)
+
+The settings, save-file and Shop changes above, same asset and filename: 13,455,458 bytes, sha256
+`b3c5da41...c1dedec`, asset id 907947184, certificate still `99e63b9c...b0914322`, arm64 only, downloaded
+back and re-hashed. Verified on the API 24 emulator with the x86_64 build of the same source: it boots,
+PLAY opens the village, the home gear opens Settings, and EXPORT SAVE writes a timestamped .sav. On API 24
+that export lands in the app's external files folder (the API 29+ branch writes to Downloads); the screen
+says which path it used.
+
 ### Rebuilt from 6413a95 (20 Dec 2026, 03:05 IST)
 
 Rebuilt the arm64 APK from `6413a95` and replaced the asset on the `windows-latest` release under the same

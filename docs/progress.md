@@ -1534,3 +1534,23 @@ emulator, launched to the title screen, PLAY opened the village with its HUD int
 opened its panel with a live green "Upgrade" and its 100/100/50 cost line (emu_6413a95_a.png,
 emu_6413a95_home.png, emu_6413a95_panel.png). The arm64 APK that is published is the same source, but it
 still has not run on a real phone - no arm64 device here.
+
+## Dec 20, 3:50am - three layout defects, and the first look at the phone's Settings screen
+Swept the screens that had no shot from this week at 1600x720 (University, Objectives, Campaign, Shop, Build,
+Settings, Army Camp with a live training queue, hero select with a max-level hero, a battle with the hero
+bar) and found three real ones.
+- Settings (desktop): the WINDOW row was off the grid the two volume rows use - label indented 20px, button
+  at x=560 instead of the control column, row at y=430 instead of 450. Now label 360, button 500..914, row
+  450, and the F11 hint moved to 530 to keep its gap. (w140_settings_1600.png, w141_settings_1280.png.)
+- Settings (Android): EXPORT SAVE / IMPORT SAVE were the only unlabelled controls on the screen and sat at
+  y=430 above the row grid. They now carry a SAVE label and sit at 500..914 on row 450. First time this
+  branch has been photographed at all (it is `#ifdef __ANDROID__`, so the desktop harness cannot show it):
+  emu_settings.png shows the two mystery buttons, emu_export_tap.png proves EXPORT SAVE works (it wrote
+  castle-siege-20261220-0339.sav and reported the path).
+- Shop: a maxed hero drew "Level 5 / 5", a green "MAX" in the price column and a grey "MAXED" plate. The
+  green MAX is gone (w148_shop_max.png, crop z_shop_max.png); the plate carries the state, the same rule the
+  building panel follows.
+Checked and NOT defects: the University greys every RESEARCH button it cannot afford (gold 95 against costs
+of 150+); the Army Camp greys TRAIN when the camp is full; the Campaign list only locks levels whose
+predecessor is unplayed and still offers a cleared level for a replay; the battle loss line already fits
+itself with "+N more".

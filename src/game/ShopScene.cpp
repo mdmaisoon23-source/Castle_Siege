@@ -206,7 +206,7 @@ private:
                 Pennant(p, row.x + 310, row.y + 20, 26);
                 gfx::DrawTextOutlined(p, row.x + 328, row.y + 12, 20, gfx::FmtInt(HeroCost(lvl)), RGB(1.f, 0.92f, 0.62f));
             }
-            else gfx::DrawText(p, row.x + 300, row.y + 17, 17, "MAX", RGB(0.7f, 1.f, 0.7f));
+            // a maxed hero needs no price column and no second "MAX" label: the plate on the right says MAXED
             Rect b = HeroBtnRect(i);
             const bool ok = lvl < kHeroMax && pennants_ >= HeroCost(lvl);
             p.Bevel(b.x, b.y, b.w, b.h, !ok ? RGB(0.40f, 0.40f, 0.42f) : Hit(b) ? RGB(0.30f, 0.70f, 0.90f) : RGB(0.18f, 0.50f, 0.72f));

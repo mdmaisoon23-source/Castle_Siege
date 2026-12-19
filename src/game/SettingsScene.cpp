@@ -109,6 +109,9 @@ public:
 
 #ifdef __ANDROID__
         // Save file: export a copy the player can send anywhere, and import one back.
+        // labelled and on the same grid as the volume rows: without the label the two buttons were
+        // the only unlabelled controls on the screen and read as a mystery pair
+        gfx::DrawTextOutlined(p, 360, 464, 26, "SAVE", RGB(1, 1, 1));
         for (int i = 0; i < 2; ++i) {
             Rect r = i == 0 ? ExportRect() : ImportRect();
             bool hot = i == 0 ? exportHot_ : importHot_;
@@ -116,7 +119,8 @@ public:
             gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 14, 24, i == 0 ? "EXPORT SAVE" : "IMPORT SAVE", RGB(1, 1, 1));
         }
 #else
-        gfx::DrawTextOutlined(p, 380, 436, 26, "WINDOW", RGB(1, 1, 1));
+        // on the same grid as the two volume rows: label column 360, control column 500, rows 120 apart
+        gfx::DrawTextOutlined(p, 360, 464, 26, "WINDOW", RGB(1, 1, 1));
         Rect w = WindowRect();
         p.Bevel(w.x, w.y, w.w, w.h, window_ ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.34f, 0.40f, 0.60f));
         gfx::DrawTextCentered(p, w.x + w.w / 2, w.y + 14, 24, g.fullscreen ? "FULLSCREEN" : "WINDOWED", RGB(1, 1, 1));
@@ -133,7 +137,7 @@ public:
         } else
             gfx::DrawTextCentered(p, 640, 520, 18, "Pinch to zoom, drag to pan the village", RGB(0.85f, 0.88f, 0.8f));
 #else
-        gfx::DrawTextCentered(p, 640, 520, 18, "F11 switches fullscreen at any time", RGB(0.85f, 0.88f, 0.8f));
+        gfx::DrawTextCentered(p, 640, 530, 18, "F11 switches fullscreen at any time", RGB(0.85f, 0.88f, 0.8f));
 #endif
         gfx::DrawTextCentered(p, 640, 620, 20, "Changes are saved as you make them", RGB(0.9f, 0.88f, 0.8f));
     }
@@ -144,10 +148,10 @@ private:
     static Rect MusicUpRect()   { return { 858, 226, 56, 52 }; }
     static Rect SfxDownRect()   { return { 500, 346, 56, 52 }; }
     static Rect SfxUpRect()     { return { 858, 346, 56, 52 }; }
-    static Rect WindowRect()    { return { 560, 430, 300, 52 }; }
+    static Rect WindowRect()    { return { 500, 450, 414, 52 }; }
 #ifdef __ANDROID__
-    static Rect ExportRect()    { return { 380, 430, 260, 52 }; }
-    static Rect ImportRect()    { return { 660, 430, 260, 52 }; }
+    static Rect ExportRect()    { return { 500, 450, 200, 52 }; }
+    static Rect ImportRect()    { return { 714, 450, 200, 52 }; }
 #endif
 
     bool Hit(const Rect& r) const { return mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h; }
