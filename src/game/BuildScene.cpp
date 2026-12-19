@@ -96,6 +96,7 @@ public:
         DrawGround(p);
         DrawTop(p);
         DrawList(p);
+        DrawInfo(p);
         if (msgT_ > 0.f) gfx::DrawTextCentered(p, 450, 112, 26, msg_, RGB(1.f, 0.95f, 0.6f));
     }
 
@@ -149,6 +150,95 @@ private:
     void DrawCost(gfx::Painter& p, float x, float y, int value, Color col) {
         p.Diamond(x + 9, y + 10, 16, 16, col);
         gfx::DrawTextOutlined(p, x + 22, y, 20, gfx::FmtInt(value), RGB(1.f, 0.92f, 0.62f));
+    }
+
+
+    // What each building is for. The list only has room for a name and a price, so a new player had no
+    // way to tell a Mill from a Lumber Camp; the right-hand panel says it, and also shows the price and
+    // the build time of whatever the cursor is on.
+    static const char* Blurb(int i) {
+        static const char* k[10] = {
+            "Trains infantry, the backbone of an attack.",
+            "Trains archers, who shoot from behind the front line.",
+            "Trains cavalry, fast riders that break a gate.",
+            "Needed to reach the higher ages of your castle.",
+            "Adds wood to your stores every second.",
+            "Adds food to your stores every second.",
+            "Raises how much wood you can hold.",
+            "Adds stone to your stores every second.",
+            "Raises how much stone you can hold.",
+            "Shoots at raiders who reach your walls.",
+        };
+        return (i >= 0 && i < 10) ? k[i] : "";
+    }
+
+    // Greedy word wrap at the panel's inner width, so no blurb can run off the panel.
+    void WrapLines(gfx::Painter& p, const std::string& text, float size, float width,
+                   std::vector<std::string>& out) const {
+        std::string line;
+        size_t i = 0;
+        while (i < text.size()) {
+            size_t j = text.find(' ', i);
+            if (j == std::string::npos) j = text.size();
+            const std::string word = text.substr(i, j - i);
+            const std::string tryLine = line.empty() ? word : line + " " + word;
+            if (!line.empty() && p.TextWidth(tryLine, size) > width) { out.push_back(line); line = word; }
+            else line = tryLine;
+            i = j + 1;
+        }
+        if (!line.empty()) out.push_back(line);
+    }
+
+    void DrawInfo(gfx::Painter& p) {
+        p.Bevel(884, 156, 372, 520, RGB(0.52f, 0.48f, 0.42f));
+        int sel = -1;
+        for (int i = 0; i < kBuildingN; ++i) if (rowHot_[i]) { sel = i; break; }
+        if (sel < 0) {
+            gfx::DrawTextCentered(p, 1070, 170, 26, "BUILDING", RGB(1, 1, 1));
+            p.Fill(908, 206, 324, 2, RGB(0.1f, 0.1f, 0.12f, 0.5f));
+            std::vector<std::string> lines;
+            WrapLines(p, "Point at a building to see what it does and what it costs.", 17, 324, lines);
+            float y = 250.f;
+            for (auto& l : lines) { gfx::DrawTextCentered(p, 1070, y, 17, l, RGB(0.92f, 0.94f, 0.98f)); y += 26.f; }
+            return;
+        }
+        const BuildingDef& d = kBuildings[sel];
+        float nameSize = 26.f;
+        while (nameSize > 16.f && p.TextWidth(d.name, nameSize) > 340.f) nameSize -= 1.f;
+        gfx::DrawTextCentered(p, 1070, 168 + (26.f - nameSize) * 0.5f, nameSize, d.name, RGB(1, 1, 1));
+        p.Fill(908, 206, 324, 2, RGB(0.1f, 0.1f, 0.12f, 0.5f));
+
+        std::vector<std::string> lines;
+        WrapLines(p, Blurb(sel), 17, 324, lines);
+        float y = 230.f;
+        for (auto& l : lines) { gfx::DrawTextCentered(p, 1070, y, 17, l, RGB(0.92f, 0.94f, 0.98f)); y += 26.f; }
+
+        // price, on its own baseline so the icons line up with the numbers
+        float cy = std::max(y + 18.f, 316.f);
+        static const Color cc[3] = { RGB(0.95f, 0.3f, 0.25f), RGB(1.f, 0.72f, 0.22f), RGB(0.4f, 0.65f, 1.f) };
+        const int cost[3] = { d.costFood, d.costWood, d.costStone };
+        const bool any = cost[0] > 0 || cost[1] > 0 || cost[2] > 0;
+        gfx::DrawTextOutlined(p, 908, cy, 17, any ? "Cost" : "Free", any ? RGB(0.9f, 0.9f, 0.95f) : RGB(0.75f, 1.f, 0.75f));
+        float x = 908.f + p.TextWidth(any ? "Cost" : "Free", 17) + 16.f;
+        for (int i = 0; i < 3; ++i) {
+            if (cost[i] <= 0) continue;
+            const std::string v = gfx::FmtInt(cost[i]);
+            p.Diamond(x + 8, cy + 9, 15, 15, cc[i]);
+            gfx::DrawTextOutlined(p, x + 20, cy, 17, v, RGB(1.f, 0.92f, 0.62f));
+            x += 26 + p.TextWidth(v, 17) + 12;
+        }
+
+        // build time
+        const int secs = BuildingUpgradeSeconds(sel, 0);
+        const std::string t = (secs >= 60) ? (std::to_string(secs / 60) + "m " + std::to_string(secs % 60) + "s")
+                                           : (std::to_string(secs) + "s");
+        gfx::DrawTextOutlined(p, 908, cy + 34, 17, "Build time", RGB(0.9f, 0.9f, 0.95f));
+        gfx::DrawTextOutlined(p, 1196 - p.TextWidth(t, 17), cy + 34, 17, t, RGB(1.f, 0.95f, 0.7f));
+        // how many you already have
+        const int have = save_.built[sel];
+        if (have > 0) {
+            gfx::DrawTextOutlined(p, 908, cy + 68, 17, std::to_string(have) + " waiting to be placed", RGB(0.7f, 1.f, 0.7f));
+        }
     }
 
     void DrawList(gfx::Painter& p) {

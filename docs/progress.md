@@ -861,3 +861,18 @@ shortened).
 Checked on screen at 1280x720 with an empty queue and with a queue running: the idle block reads
 cleanly with margins on all four sides, and a queued fight still shows the portrait, name, timer, bar
 and NEXT list as before.
+## Dec 19 - the Build screen explains itself
+
+The Build list used to fill only the left two-thirds of the canvas and said nothing about what any of
+the buildings are for - a new player had to guess the difference between a Mill, a Lumber Camp and a
+Quarry from the name and the price. The right-hand third is now a panel, laid out the same way as the
+Army Camp's: with nothing under the cursor it says to point at a building; with a row hovered it shows
+the name, one line saying what the building does, the price as icons and numbers, the build time, and
+whether any copies are already waiting to be placed.
+
+The blurbs are written against what the code actually does, not the real game's wording: the Mill
+produces wood here and the Lumber Camp stores it, so the panel says exactly that.
+
+Checked on screen at 1280x720 in all three states - nothing hovered, a paid building (Farm: cost 125
+wood, 10s) and the free tutorial Barracks ("Free", 0s). The first pass had the "Cost" label sitting on
+top of the first icon, and the free case printed "Free" over the label; both are fixed and re-checked.
