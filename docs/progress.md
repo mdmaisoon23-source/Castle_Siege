@@ -497,3 +497,7 @@ End-to-end check after the Dec 19 changes, played the way a player would (title 
 -> level 1 -> deploy -> result): 3 stars, 100% destruction, loot banked (+21,017 food, +54,805 wood,
 +25,440 stone, +150 gold), the campaign save records the three stars, and the nine-slot bar shows the
 new units with their squad badges (Crossbow 8, Templar 6).
+
+Docs correction: gaps.md item 8 said defender patrol/sally behaviour was still to do. It is in the code
+(the garrison answers at 6.5 tiles once the walls are breached, and routed defenders fall back to the
+Keep), so the line now says so.
