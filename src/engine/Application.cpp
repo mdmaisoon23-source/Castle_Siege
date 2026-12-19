@@ -237,6 +237,7 @@ void Application::Frame() {
     static const int shotFrame = std::atoi(std::getenv("CS_SHOT_FRAME") ? std::getenv("CS_SHOT_FRAME") : "45");
     static int frameNo = 0;
     if (shotPath && ++frameNo == shotFrame) {
+        render_->FlushBatch();   // the batch tail would otherwise be missing from the shot
         if (!CaptureFramebufferPpm(shotPath)) std::fprintf(stderr, "[shot] could not write %s\n", shotPath);
         if (!std::getenv("CS_SHOT_HOLD")) std::exit(0);
     }

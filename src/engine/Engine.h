@@ -72,6 +72,10 @@ public:
     // Arbitrary (rotated / skewed) quad. Corners in order: top-left, top-right, bottom-right, bottom-left.
     virtual void DrawQuad(TextureHandle tex, const Vec2 corners[4], const Rect& uv, const Color& tint) = 0;
     virtual void EndFrame() = 0;
+    // Push any geometry still batched to the back buffer without presenting it. Only the CS_SHOT
+    // harness needs this: a screenshot taken before EndFrame would otherwise miss the tail of the
+    // batch and look like missing text. Backends that draw immediately can leave it alone.
+    virtual void FlushBatch() {}
     virtual Vec2 CanvasSize() const = 0;
     virtual void Shutdown() = 0;
 };

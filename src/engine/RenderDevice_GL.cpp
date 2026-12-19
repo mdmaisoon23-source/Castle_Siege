@@ -151,6 +151,7 @@ public:
     }
 
     void EndFrame() override { Flush(); SDL_GL_SwapWindow(window_); }
+    void FlushBatch() override { Flush(); }
     Vec2 CanvasSize() const override { return { cw_, kCH }; }
     void Shutdown() override {
         for (GLuint t : textures_) glDeleteTextures(1, &t);

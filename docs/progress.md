@@ -1116,20 +1116,22 @@ screens that do not need a click were walked: ARMY CAMP, SHOP, UNIVERSITY, CAMPA
 GOALS (screenshots `sc_army`, `sc_shop`, `sc_research`, `sc_campaign`, `sc_upgrade`, `sc_goals`).
 Five of them are clean - no clipped text, no overlapping labels, costs and rewards lined up.
 
-**Defect found, not yet fixed: the last objective's gold reward does not paint.** In GOALS, the
-bottom-right row ("Hold off 50 raids", 0 / 50) shows its tick box, its progress and its gold diamond,
-but no reward number; every other row shows one. What has been ruled out by experiment:
+**First finding was a bug in the camera, not in the game.** The first pass of GOALS looked wrong:
+the bottom-right objective ("Hold off 50 raids", 0 / 50) had its tick box, its progress and its gold
+diamond but no reward number, and both footer lines were missing. Three experiments said it was not
+the screen's maths - a debug print showed the row at `i=29 gold=30 x=1202 y=618 w=572`, well inside
+the panel; moving that number 40px left still painted nothing; drawing the rows in reverse order made
+it appear. That last result was the clue: the missing pieces were whatever was still sitting in the
+renderer's vertex batch when the shot was taken, because `CS_SHOT` reads the framebuffer *before*
+`EndFrame()`, and `EndFrame()` is what flushes the batch and swaps.
 
-- The data is right: a debug print of every row shows `i=29 gold=30 x=1202 y=618 w=572`, so the
-  string, its position and the row geometry are all correct and inside the panel (which ends at
-  y=656, x=1256).
-- It is not an overlap: moving that one reward number 40px to the left still paints nothing.
-- It is order-dependent: drawing the 30 rows in reverse (`for (i = 29; i >= 0; --i)`) makes the "30"
-  appear, with no other change. So the last text draw of the natural pass is being lost somewhere in
-  the painter's batching, not in this screen's maths.
-- The flush path in `RenderDevice_GL::Flush()` looks correct on reading (it binds `currentTex_` and
-  clears the buffer), and `gfx::DrawTextOutlined` has no early-out, so the cause is not yet found.
+Fix: `IRenderDevice::FlushBatch()` (a no-op by default, `Flush()` in the GL backend) is called by the
+harness before `glReadPixels`. Re-shot, GOALS is complete: every reward number paints, the footer
+reads "Objectives pay gold the first time they are met." and "9 / 30 complete". ARMY CAMP also
+gained its "NEXT 1. Battering Ram" line, which the first pass had cut off the same way.
 
-Left as an open defect rather than papered over with a reorder, because a lost final text draw could
-hit other screens too and deserves a proper look at the batching rather than a local workaround. The
-debug hooks used for the experiments were removed; the tree carries only the `CS_SHOT` harness.
+So: no defect in the game, but the first sweep's screenshots were each missing their last few draws.
+All six were re-taken with the fix (`sc2_army`, `sc2_shop`, `sc2_research`, `sc2_campaign`,
+`sc2_upgrade`, `sc_goals2`) and are clean - no clipped text, no overlapping labels, costs and rewards
+lined up, no missing numbers. Any future screenshot from this harness is trustworthy now; one taken
+without `FlushBatch` is not.
