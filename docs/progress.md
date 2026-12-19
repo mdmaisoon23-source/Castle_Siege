@@ -670,3 +670,18 @@ without drawing over the painted ones. It works on paper but not in this layout 
 the middle rows, so their shadow lands under the neighbouring roofs and never shows. The lesson is
 in docs/art-plan.md: on this castle, animation has to happen above the roofline or on top of the
 buildings, never on the ground.
+
+## Dec 19 - Replay on a campaign result was replaying the wrong castle
+
+The Replay button on the victory/defeat panel restarted the fight, but it rebuilt the castle from
+`Game().campaignLevel` - and a campaign win had already cleared that to -1 to stop the stars being
+paid twice. So Replay dropped you into a generic skirmish castle at level 0 instead of the castle
+you had just beaten. The scene now remembers the level it was entered for (`fightLvl_`, set in
+`OnEnter`) and `InitBattle` rebuilds that one, so Replay is a true rematch; the rewards are still
+paid once, because the payout path keys off `Game().campaignLevel`, which stays cleared.
+
+Verified with the sim harness, which now has two small hooks for this: `CS_SIM_HOLD=1` keeps the
+game alive after the result line so the result panel can be screenshotted, and the fight no longer
+exits on a sim timeout while holding. Result panel seen on screen with VICTORY, three stars,
+destruction, loot, gold and both buttons; clicking Replay restarts the same level (the sim reports
+`level=1` again) with the army restored.

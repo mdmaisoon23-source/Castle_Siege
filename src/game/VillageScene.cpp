@@ -31,7 +31,13 @@ constexpr float kPiHalf = 1.5707963f;
 // All art is original and procedural. Replace with sprites later; the game logic stays the same.
 class VillageScene final : public IScene {
 public:
-    void OnEnter(Services& s) override { s_ = &s; InitBattle(); s.audio->PlayMusic({ std::string(CivName(Game().hero)) + " - Attack" }, true); }
+    void OnEnter(Services& s) override {
+        s_ = &s;
+        // Which fight this scene is showing. Remembered here, not read from Game() inside
+        // InitBattle: a campaign win clears Game().campaignLevel, and Replay must not silently
+        // turn the fight into a skirmish on a different castle.
+        fightLvl_ = Game().campaignLevel >= 0 ? Game().campaignLevel + 1 : 0;
+        InitBattle(); s.audio->PlayMusic({ std::string(CivName(Game().hero)) + " - Attack" }, true); }
 
     void Update(float dt, const InputState& in) override {
         mx_ = in.mouseX; my_ = in.mouseY;
@@ -75,7 +81,14 @@ public:
 
     void SimReport(float dt) {
         if (!over_) {
-            if (t_ > 320.f) { printf("[sim] level=%d result=timeout pct=%.1f stars=%d\n", lvl_, Pct() * 100.f, Stars()); fflush(stdout); std::exit(0); }
+            if (t_ > 320.f) {
+                static bool reported = false;
+                if (!reported) {
+                    reported = true;
+                    printf("[sim] level=%d result=timeout pct=%.1f stars=%d\n", lvl_, Pct() * 100.f, Stars()); fflush(stdout);
+                    if (!std::getenv("CS_SIM_HOLD")) std::exit(0);
+                }
+            }
             return;
         }
         if (endT_ < 1.2f) return;
@@ -94,6 +107,9 @@ public:
                sent[0], sent[1], sent[2], sent[3], sent[4],
                aliveT[0], aliveT[1], aliveT[2], aliveT[3], aliveT[4]);
         fflush(stdout);
+        // CS_SIM_HOLD keeps the game alive after the result line, so the harness can screenshot the
+        // result overlay (the Replay and Home buttons) instead of the process vanishing first.
+        if (std::getenv("CS_SIM_HOLD")) return;
         std::exit(0);
     }
 
@@ -243,6 +259,7 @@ private:
     const char* layRows_[N] = {};
     float hpScale_ = 1.f;          // per-level building toughness
     int   lvl_ = 0;                // 0 = random skirmish, 1..10 = campaign level
+    int   fightLvl_ = 0;           // the level this scene was entered for; Replay rebuilds this one
 
     const char* const* Layout() const { return layRows_; }
     char At(int x, int y) const { return (x < 0 || y < 0 || x >= N || y >= N) ? '.' : lay_[y][x]; }
@@ -580,7 +597,7 @@ private:
     void InitBattle() {
         blds_.clear(); units_.clear(); defs_.clear(); projs_.clear(); parts_.clear();
         trees_.clear(); props_.clear(); roads_.clear(); walk_.clear(); traps_.clear(); civs_.clear();
-        BuildLayout(Game().campaignLevel >= 0 ? Game().campaignLevel + 1 : 0);
+        BuildLayout(fightLvl_);
         rng_ = lvl_ ? 987654u + (unsigned)lvl_ * 137u : 987654u;
         const char* const* L = Layout();
 
