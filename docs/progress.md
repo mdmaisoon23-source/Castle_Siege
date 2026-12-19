@@ -1017,3 +1017,10 @@ effect, its level, its gold cost, its time and a footer saying research runs whi
   garrison on the way. That is the intended behaviour and it is also a real balance cost, which is
   why the curve needs measuring before the next publish. It is not visual proof: a still frame
   cannot show a unit that has already died, and I did not catch the squad mid-cross.
+- 2026-12-19 17:53 How to verify battle behaviour on Android, since two routes are dead ends: the
+  xvfb harness prints nothing in this container, and the app's own stderr does NOT reach logcat (a
+  build with an unconditional `fprintf` in the chase path logged nothing, while SDL's own messages
+  still appeared under the `SDL/APP` tag), so a debug print cannot be read off the emulator. What
+  does work is drawing the evidence on the canvas - a counter or marker in the HUD shows up in a
+  screenshot. Reverted the temporary unconditional print afterwards; the tree is clean and the log
+  is back behind `CS_DEBUG_CAV`.
