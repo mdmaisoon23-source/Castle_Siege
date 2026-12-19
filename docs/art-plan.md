@@ -56,3 +56,13 @@ and rim light. At 128px it reads as flat vector shapes - no painted texture, bla
 primitive compositing in PIL is not going to reach the sheet's painted quality. The honest options are
 a painted pass by hand, a much richer generator (texture brushes, hand-drawn face), or licensed art.
 Until then the re-tinted Archer and Catapult cells ship.
+
+Third attempt (Dec 19, **accepted**): stop drawing, recolour. `remap_hue()` in
+`scripts/gen_unit_icons.py` shifts one hue band and leaves the rest of the painted cell alone, so the
+Crossbowman is the Archer cell with its greens moved to steel blue (60-175 degrees -> 200-232), and the
+Battering Ram is the Catapult cell with its low-saturation grey stone moved to timber (a HSV stone-to-
+wood pass that skips the white smoke and the coloured iron straps, so every painted highlight and
+shadow survives). Both keep the sheet's painted texture, shading and rim light because they *are* that
+art, and both now read as a different unit at the 74px the battle bar uses and the 44px the Army Camp
+list uses - checked on screen in `bar_new.png` and `icons_army_zoom.png`. This is the placeholder that
+ships until a hand-painted pass or licensed art arrives; it is honest rather than beautiful.

@@ -631,3 +631,13 @@ men. The pair that lands on the brief is 0.15 with +4 a level from 8.
 Level 6 still costs nothing: it does not respond to the multiplier (0 lost even at 1.45x) because its
 castle is thin - 21 defenders and no towers worth the name. Making 6-7 cost men needs a castle change
 (more towers in those layouts), which is a different lever from the one approved here.
+
+## Dec 19 - portrait art: the last two placeholder cells
+
+Crossbowman and Battering Ram were the only two unit portraits still re-tinted copies of another
+unit. They are now hue-remapped copies instead of flat tints (`scripts/gen_unit_icons.py`): the
+crossbowman's greens move to steel blue, the ram's grey stone moves to timber while its smoke and iron
+straps keep their own colours. Verified on screen at both sizes the game draws them - the 74px battle
+bar and the 44px Army Camp list - where each now reads as its own unit. `docs/art-plan.md` records all
+three attempts and why the first two failed. Everything else on the art list (painted buildings, unit
+animation frames, a proper hero portrait) stays undated, as agreed.
