@@ -130,3 +130,17 @@ release under the same filename, so the download link is unchanged:
 only `lib/arm64-v8a/`). It includes the day's work: consumable troops in campaign battles, the
 peace-treaty `-1` sentinel fix, the Shop Cost/You get labels, and the Defence Log no longer
 inventing raids on a fresh save. Still not run on a real phone.
+
+## APK signing (settled 2026-12-19 13:35)
+Until commit 931e7f5 the build script generated a throwaway key inside the build folder
+(`KS="$WORK/debug.keystore"`), which is wiped on every build, so every APK up to and including the
+12:38 icon build had a different signing key. From 931e7f5 on the script signs with
+`android/debug.keystore`, committed in the repo.
+
+Measured certificate SHA-256 of the shipped APKs:
+- b52397a arm64 (the APK installed on his phone): e92a2538...0a69bf8
+- icon build, 12:38: 09ab448c...2f6011
+- 13:34 arm64 build, first with the committed key: b5162a2a...a7e82c (= the keystore's own cert)
+
+Consequence: installing any post-931e7f5 APK over the pre-931e7f5 copy fails with a signature
+mismatch; uninstall once, then every later build installs over the previous one.
