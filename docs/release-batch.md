@@ -16,6 +16,7 @@ Publish when the batch is worth installing, not after each fix.
 ## Pending in the next batch
 - Build and Upgrade lists draw only the resources a building costs; a zero column (900 / 0 / 0) is gone.
 - Objectives progress numbers use thousands commas like the rest of the game (84,142 / 100,000).
+- Title screen: the art covers the whole screen on a wide phone; before, a bare strip showed down the right side.
 
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new

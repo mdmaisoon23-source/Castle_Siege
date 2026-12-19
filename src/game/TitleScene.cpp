@@ -47,10 +47,13 @@ public:
             Vec2 sz = s_->assets->TextureSize(kBg);
             float iw = sz.x > 0 ? sz.x : kCanvasW;
             float ih = sz.y > 0 ? sz.y : kCanvasH;
-            float scale = std::max(kCanvasW / iw, kCanvasH / ih) * 1.04f;
+            // Cover the real canvas, not the 1280-wide design space: on a phone wider than 16:9 the
+            // design space is only part of the screen, and sizing to it left a bare strip down one side.
+            const Vec2 cv = s_->render->CanvasSize();
+            float scale = std::max(cv.x / iw, cv.y / ih) * 1.04f;
             float w = iw * scale, h = ih * scale;
-            float x = (kCanvasW - w) * 0.5f;
-            float y = (kCanvasH - h) * 0.5f;
+            float x = (cv.x - w) * 0.5f;
+            float y = (cv.y - h) * 0.5f;
             r.DrawSprite(tex, { x, y, w, h }, full,
                          placeholder ? Color{0.35f, 0.45f, 0.55f, 1} : Color{1, 1, 1, 1});
         }

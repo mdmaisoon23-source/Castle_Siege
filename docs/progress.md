@@ -1238,3 +1238,11 @@ all three). Shots: w24_build.png, w24_upgrade.png.
 The objective rows printed "84142 / 100000" while every other number in the game is grouped ("84,142"). The
 progress figures now go through the same formatter, so the loot objectives read at a glance. Nothing else on the
 screen moved; the column was already right-aligned against the reward diamond. Shot: w25_goals.png.
+
+## Dec 19, 21:53 - The title art covers the whole screen on a wide phone
+The title background was scaled to COVER the 1280-wide design space, not the screen. At 16:9 those are the same
+thing; at 1600x720 it left a bare strip down the right side, about a fifth of the screen, where the clear colour
+showed through with a hard seam against the art. It now covers the real canvas (and is centred on it), so the
+image fills the screen at any aspect.
+
+16:9 is unchanged - re-shot at both sizes to be sure (w26_title_1280x720.png, w26_title_1600x720.png).
