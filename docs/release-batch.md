@@ -10,6 +10,7 @@ Publish when the batch is worth installing, not after each fix.
 - Loading screen teaches one control per launch (five tips, rotated by the clock).
 
 ## Pending in the next batch
+- Phone-shaped screens (wider than 16:9): sprite icons no longer drift off their buttons. On the home screen the campaign tent, attack swords, builder hammer and currency crowns sat 160px left of their buttons.
 - Battle: a tap that sends no squad now marks the spot and says why ("Can't send troops there", "No Infantry left to send").
 
 ## How to keep it

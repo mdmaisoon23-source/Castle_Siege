@@ -43,11 +43,20 @@ int main(int, char**) {
     }) {
         SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, samples ? 1 : 0);
         SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, samples);
+        // Dev harness: CS_WINDOW=WxH opens the desktop window at another size, so a phone-shaped
+        // canvas (wider than 16:9) can be photographed without a device.
+        int ww = 1280, wh = 720;
+#ifndef __ANDROID__
+        if (const char* wsz = std::getenv("CS_WINDOW")) {
+            int a = 0, b = 0;
+            if (std::sscanf(wsz, "%dx%d", &a, &b) == 2 && a >= 320 && b >= 240) { ww = a; wh = b; }
+        }
+#endif
         win = SDL_CreateWindow("Castle Siege (dev)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
 #ifdef __ANDROID__
             1280, 720, SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN);
 #else
-            1280, 720, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+            ww, wh, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
 #endif
         if (!win) continue;
         ctx = SDL_GL_CreateContext(win);

@@ -181,7 +181,7 @@ private:
             return;
         }
         Rect uv{ i * 128.f / kTroopAtlasW, 0.f, 128.f / kTroopAtlasW, 1.f };
-        s_->render->DrawSprite(tex, { cx - size / 2, cy - size / 2, size, size }, uv, RGB(1, 1, 1));
+        s_->render->DrawSprite(tex, { cx + s_->uiShift - size / 2, cy - size / 2, size, size }, uv, RGB(1, 1, 1));
     }
 
     void TrainButton(gfx::Painter& p, const Rect& r, bool enabled, bool hot) {

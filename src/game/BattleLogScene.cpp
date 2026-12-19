@@ -195,7 +195,7 @@ private:
         float bw = (float)(d.x1 - d.x0), bh = (float)(d.y1 - d.y0), k = size / std::max(bw, bh);
         float x = cx - ((d.x0 + d.x1) * 0.5f) * k, y = cy - ((d.y0 + d.y1) * 0.5f) * k;
         Rect uv{ d.cx / 1280.f, d.cy / 640.f, 160.f / 1280.f, 160.f / 640.f };
-        s_->render->DrawSprite(atlas_, { x, y, 160.f * k, 160.f * k }, uv, RGB(1, 1, 1));
+        s_->render->DrawSprite(atlas_, { x + s_->uiShift, y, 160.f * k, 160.f * k }, uv, RGB(1, 1, 1));
     }
 
     void Bar(gfx::Painter& p, float x, float y, float w, float frac, Color a, Color b, const std::string& txt) {
@@ -236,7 +236,7 @@ private:
         // troops used
         for (int i = 0; i < 6; ++i) {
             float cx = x + 322 + i * 66.f, cy = y + 84;
-            if (troopsOk_) s_->render->DrawSprite(troops_, { cx - 30, cy - 30, 60, 60 }, { i * 128.f / 1152.f, 0.f, 128.f / 1152.f, 1.f }, RGB(1, 1, 1));
+            if (troopsOk_) s_->render->DrawSprite(troops_, { cx + s_->uiShift - 30, cy - 30, 60, 60 }, { i * 128.f / 1152.f, 0.f, 128.f / 1152.f, 1.f }, RGB(1, 1, 1));
             gfx::DrawTextOutlined(p, cx + 10, cy - 38, 18, "x" + std::to_string(e.troops[i]), RGB(1, 1, 1));
         }
         // loot

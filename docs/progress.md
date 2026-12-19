@@ -1209,3 +1209,18 @@ left to send".
 
 Nothing else changed; a tap on a building still sets the target, and a valid deploy still deploys.
 `CS_BADTAP=1` holds the marker up so the camera can photograph it (shot: sc11_badtap.png).
+
+## Dec 19, 21:03 - Icons no longer drift off their buttons on a phone-shaped screen
+Every shot until now was 16:9, and his phone is not. Adding `CS_WINDOW=WxH` to the dev harness made the difference
+visible: at 1600x720 (20:9) the painter shifts its shapes and text to centre the 1280-wide design space, but every
+icon drawn as a sprite went through `RenderDevice::DrawSprite` directly and never got the shift. On the home screen
+that put the campaign tent, the attack swords, the builder hammer and both currency crowns 160px left of their
+buttons - two of the four main buttons looked empty.
+
+Fixed at the source: `Painter::Fill(const Rect&)` was also bypassing the shift (it called the render device
+directly), and it now delegates to the float overload, plus a new `Painter::Sprite` does the same shift and zoom for
+textured draws. The icon helpers in Home, Army, BattleLog, HeroSelect and the battle troop bar shift their centre by
+`uiShift` themselves, since they draw through the render device.
+
+Nothing changes at 16:9, where the shift is zero - confirmed by re-shooting the home screen at both sizes and
+comparing the columns side by side (cmp_labels.png). Shots: w20_home.png (before), w21_home.png (after).

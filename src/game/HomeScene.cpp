@@ -529,6 +529,7 @@ private:
     }
     // Icons: fit the opaque art into a `size` box centred on (cx, cy).
     void DrawIconSp(Sp id, float cx, float cy, float size, Color tint = RGB(1, 1, 1)) {
+        cx += s_->uiShift;      // icons are sprites: the painter's shift does not reach them
         if (!atlasOk_) return;
         const SpD& d = kSp[id];
         float bw = (float)(d.x1 - d.x0), bh = (float)(d.y1 - d.y0), k = size / std::max(bw, bh);

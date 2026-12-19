@@ -2581,6 +2581,7 @@ private:
     // Real troop / hero portraits from assets/ui/troops_packed.png (7 cells of 128px: troops then the 2 heroes).
     bool TroopIcon(gfx::Painter& p, int type, float cx, float cy, float size, Color tint) {
         (void)p;
+        cx += s_->uiShift;      // sprites are not shifted by the painter
         if (type == kKing && Game().hero >= 0) {                 // the hero picked on the Hero Select page
             const char* hr = "ui/heroes_packed.png";
             TextureHandle ht = s_->assets->LoadTexture(hr);

@@ -182,7 +182,7 @@ private:
     void Cell(int col, int row, float cx, float cy, float size, Color tint) {
         if (!heroOk_) { gfx::Painter q{ s_->render, s_->assets->White() }; q.Fill(cx - size / 2, cy - size / 2, size, size, RGB(0.5f, 0.4f, 0.3f)); return; }
         Rect uv{ col * 128.f / 768.f, row * 128.f / 512.f, 128.f / 768.f, 128.f / 512.f };
-        s_->render->DrawSprite(heroTex_, { cx - size / 2, cy - size / 2, size, size }, uv, tint);
+        s_->render->DrawSprite(heroTex_, { cx + s_->uiShift - size / 2, cy - size / 2, size, size }, uv, tint);
     }
     void Icon(int civ, float cx, float cy, float size) { Cell(civ, 3, cx, cy, size, RGB(1, 1, 1)); }
 

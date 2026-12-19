@@ -63,7 +63,14 @@ struct Painter {
         }
         r->DrawSprite(white, { x, y, w, h }, full, c);
     }
-    void Fill(const Rect& d, Color c) { r->DrawSprite(white, d, full, c); }
+    void Fill(const Rect& d, Color c) { Fill(d.x, d.y, d.w, d.h, c); }
+    // Sprite draw in design space: same shift/zoom as Fill, so an icon cannot drift off its button on a
+    // screen wider than 16:9. World drawing uses RenderDevice::DrawSprite directly and is not shifted here.
+    void Sprite(TextureHandle t, Rect d, Rect uv, Color c) {
+        d.x += shiftX;
+        if (zoom != 1.f) { d.x = zpx + (d.x - zpx) * zoom; d.y = zpy + (d.y - zpy) * zoom; d.w *= zoom; d.h *= zoom; }
+        r->DrawSprite(t, d, uv, c);
+    }
     void Quad(Vec2 a, Vec2 b, Vec2 c, Vec2 d, Color col) {
         Vec2 p[4] = { { TX(a.x), TY(a.y) }, { TX(b.x), TY(b.y) }, { TX(c.x), TY(c.y) }, { TX(d.x), TY(d.y) } };
         r->DrawQuad(white, p, full, col);
