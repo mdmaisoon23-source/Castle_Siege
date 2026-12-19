@@ -70,7 +70,7 @@ public:
     void OnEnter(Services& s) override {
         s_ = &s; Build();
         if (Game().replayRaid >= 0) { StartLogReplay(Game().replayRaid); Game().replayRaid = -1; }
-        else { MaybeRaid(); RepairTestHook(); }
+        else { MaybeRaid(); RepairTestHook(); FinishTestHook(); }
         if (const char* z = std::getenv("CS_ZOOM")) zoom_ = std::clamp((float)std::atof(z), 0.85f, 1.75f);
         if (const char* pn = std::getenv("CS_PAN")) { float x = 0, y = 0; if (std::sscanf(pn, "%f,%f", &x, &y) == 2) { camX_ = x; camY_ = y; ClampCamera(); } }
         SettleObjectives();
@@ -463,6 +463,22 @@ private:
     // runs nothing raids you - the countdown used to be decoration and a fresh player was hit on
     // their first visit to Home, before they had any troops to defend with.
     static constexpr float kPeaceStart = 14 * 3600.f + 38 * 60.f + 25.f;
+    // Gold can buy a build or upgrade to its end. One gold per two real minutes left, never less
+    // than three, so finishing a long Keep upgrade costs a raid's worth of gold rather than a penny.
+    static int FinishGold(const Cell& c) {
+        const int realSecs = (int)std::ceil(c.construction_remaining / kTimeScale);
+        return std::max(3, (realSecs + 119) / 120);
+    }
+    void DoFinishNow() {
+        Cell& c = cells_[sel_];
+        const int cost = FinishGold(c);
+        if (gold_ < cost) { Toast("Not enough gold to finish this"); return; }
+        s_->audio->PlayEvent("ui/click");
+        gold_ -= cost;
+        c.construction_remaining = 0.0001f;   // the timer ticks it out on the next frame
+        SaveLayout();
+    }
+
     static void RepairCost(const Cell& c, int cost[3]) {
         const int lv = std::max(1, c.level);
         cost[0] = 30 * lv; cost[1] = 20 * lv; cost[2] = 10 * lv;
@@ -484,7 +500,7 @@ private:
         if (c.damaged) { DoRepair(); return; }
         if (c.level >= kMaxLevel) { Toast("Already at max level"); return; }
         if (builders_busy_ >= 4) { Toast("No builders free"); return; }
-        if (c.construction_remaining > 0.f) { Toast("Already under construction"); return; }
+        if (c.construction_remaining > 0.f) { DoFinishNow(); return; }
         const bool isKeep = (c.c == 'K');
         if (c.type >= 0 && Age() < BuildingAgeRequired(c.type, c.level + 1)) {
             Toast("Requires Age " + std::to_string(BuildingAgeRequired(c.type, c.level + 1)));
@@ -1060,6 +1076,34 @@ private:
         }
     }
 
+    // Debug: put a building under construction and open its panel, optionally finishing it with gold,
+    // so the "Finish now" button can be seen and its arithmetic checked from a screenshot run.
+    void FinishTestHook() {
+        if (!std::getenv("CS_TEST_FINISH")) return;
+        for (int i = 0; i < (int)cells_.size(); ++i) {
+            Cell& c = cells_[i];
+            if (c.type < 0 || c.damaged || c.construction_remaining > 0.f) continue;
+            c.construction_total = (float)BuildingUpgradeSeconds(c.type, c.level);
+            c.construction_remaining = c.construction_total;
+            c.is_upgrade = true;
+            ++builders_busy_;
+            sel_ = i;
+            const int gold0 = gold_;
+            std::printf("[finish] %s lv %d total %.0f game-secs, finish costs %d gold, have %d\n",
+                        NameOf(c.c), c.level, c.construction_total, FinishGold(c), gold_);
+            if (std::getenv("CS_TEST_FINISH_DO")) {
+                const int lv0 = c.level;
+                DoFinishNow();
+                InputState idle{};
+                for (int k = 0; k < 4; ++k) Update(0.016f, idle);   // let the timer complete it
+                std::printf("[finish] after: gold %d -> %d, level %d -> %d, remaining %.3f\n",
+                            gold0, gold_, lv0, cells_[sel_].level, cells_[sel_].construction_remaining);
+            }
+            std::fflush(stdout);
+            break;
+        }
+    }
+
     void MaybeRaid() {
         static bool done = false;                      // once per run of the game
         if (done) return;
@@ -1547,6 +1591,15 @@ private:
         p.Fill(r.x, r.y, r.w, r.h, RGB(0.18f, 0.5f, 0.18f));
         p.Fill(r.x, r.y, r.w, r.h * 0.5f, RGB(0.28f, 0.68f, 0.26f));
         const bool ageGated = c.type >= 0 && Age() < BuildingAgeRequired(c.type, c.level + 1);
+        if (c.construction_remaining > 0.f) {
+            gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 12, 24, "Finish", RGB(1, 1, 1));
+            const float frac = c.construction_total > 0.f
+                ? std::clamp(1.f - c.construction_remaining / c.construction_total, 0.f, 1.f) : 0.f;
+            gfx::DrawText(p, 444, 682, 15, std::to_string((int)std::lround(frac * 100.f)) + "% built", RGB(1.f, 0.95f, 0.8f));
+            p.Diamond(600, 691, 16, 16, RGB(1.f, 0.82f, 0.25f));
+            gfx::DrawText(p, 614, 682, 15, gfx::FmtInt(FinishGold(c)) + " gold", RGB(1.f, 0.95f, 0.8f));
+            return;
+        }
         if (c.damaged) {
             gfx::DrawTextCentered(p, r.x + r.w / 2, r.y + 10, 24, "Repair", RGB(1, 1, 1));
             int rc[3]; RepairCost(c, rc);

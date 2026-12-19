@@ -1303,3 +1303,14 @@ at 1600 it was worse. Panel, rows, scrollbar and the University caption now sit 
 (220..1060). University's panel also hugs its five rows now instead of a 532-tall box that was two thirds empty,
 and its rows no longer poke 8px past the panel's right edge.
 Shots: w38_upgrade_1280x720.png, w38_upgrade_1600x720.png, w38_research_1280x720.png, w38_research_1600x720.png.
+
+## Dec 19, 22:38 - Gold can finish a build or an upgrade
+The real game sells speed-ups. The building panel used to do nothing useful while a timer ran: its button said
+Upgrade and tapping it only complained "Already under construction". Now, on a building that is being built or
+upgraded, the panel shows "N% built" and the button reads Finish with a gold price (one gold per two real
+minutes left, never less than three). Tapping it pays the gold and the timer completes on the next frame, so the
+level goes up and the builder is freed exactly as if it had run out. `CS_TEST_FINISH=1` opens the panel on a
+building put under construction, and `CS_TEST_FINISH_DO=1` also pays for it and prints the arithmetic.
+Proved: Guard House lv 2 -> lv 3, gold 1008 -> 1005, remaining 0.000; panel and button checked at 1280x720
+(w39_finish_1280.png, w40_finish_1280x720.png) and 1600x720 (w43_finish_1600.png). The button first read
+"Finish now" and ran off its 124px plate; it says Finish now.

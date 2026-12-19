@@ -10,8 +10,8 @@ Publish when the batch is worth installing, not after each fix.
 - Pennants are drawn the same way everywhere (shop header, hero price, campaign header); before, the
   same currency was a blue diamond, a red triangle and a light-blue flag on three screens.
 - Battle: the deploy hint sits clear of the troop bar (it overlapped a selected card at 16:9).
-- Upgrade and University: the list sits in a centred column instead of hugging the left edge with a third of
-  the screen left empty; the University panel is no longer a mostly empty box.
+- Gold can finish a build or upgrade from the building panel ("Finish", one gold per two minutes left); before,
+  that button only said "Already under construction".
 
 ### Earlier batch (sha 31b08319, asset 906748596, built from ccadca1)
 - Locked-hero padlock reads as a padlock (dark disc, shackle, keyhole).
