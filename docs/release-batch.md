@@ -25,6 +25,7 @@ Publish when the batch is worth installing, not after each fix.
 - Campaign: a level that holds stars is always replayable, even if the save is missing the clear before it.
 - Pennants are drawn the same way everywhere (shop header, hero price, campaign header); before, the
   same currency was a blue diamond, a red triangle and a light-blue flag on three screens.
+- Battle: the deploy hint sits clear of the troop bar (it overlapped a selected card at 16:9).
 
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new

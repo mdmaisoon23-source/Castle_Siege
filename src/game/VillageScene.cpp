@@ -2533,10 +2533,10 @@ private:
 
         if (!started_ && !over_) {
             float a = 0.6f + 0.4f * std::sin(t_ * 4.f);
-            gfx::DrawTextCentered(p, 640, 584, 22, "Tap outside the walls to deploy your troops", RGB(1.f, 1.f, 0.8f, a));
+            gfx::DrawTextCentered(p, 640, 570, 22, "Tap outside the walls to deploy your troops", RGB(1.f, 1.f, 0.8f, a));
         } else if (started_ && !over_ && focus_ < 0) {
             float a = 0.45f + 0.25f * std::sin(t_ * 3.f);
-            gfx::DrawTextCentered(p, 640, 584, 18, "Tap a wall or building to send your next squad at it", RGB(1.f, 0.92f, 0.7f, a));
+            gfx::DrawTextCentered(p, 640, 570, 18, "Tap a wall or building to send your next squad at it", RGB(1.f, 0.92f, 0.7f, a));
         }
 
         // ---- a tap that sent nothing: a red mark where it landed and one line saying why

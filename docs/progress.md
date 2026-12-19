@@ -1291,3 +1291,8 @@ price, and a red triangle in the campaign header with the count in pink. A playe
 way to see it was the same thing as the 12 pennants at the top of the shop. One pennant glyph now (light-blue
 flag on a pole, the count in the same blue) in the shop header, the hero prices and the campaign header.
 Shots: w33_shop_1600.png, w33_campaign_1600.png, w33_shop_1280.png.
+
+## Dec 19, 22:29 - Deploy hint no longer touches the troop bar
+"Tap outside the walls to deploy your troops" sat at y=584 with the bar top at 606, so a selected card (lifted 9px)
+had its top edge under the descenders. At 16:9 the text actually overlapped the Infantry card. Lifted to y=570; both
+the deploy hint and the "send your next squad" hint. Shots: w35_battle1_1280.png, w35_battle1_1600.png.
