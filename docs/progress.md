@@ -508,3 +508,17 @@ is the two tabs that have content (Defense Log, Attack Log). Verified on screen.
 Hero Select: the third row of hero portraits was half hidden behind the "Next raid" footer strip.
 Rows now sit at 205 + 126 per row instead of 255 + 140, so all three rows clear the footer with their
 rank pips, locks and info dots inside their frames. Verified on screen.
+
+## Dec 19 - QA sweep: the new units were invisible in battle
+
+`DrawUnitSprite` still had no case for `kCross` or `kRam`, so a deployed Crossbowman or
+Battering Ram squad drew only its ground shadow: the bar and the deploy cursor looked right
+(TroopIcon) while the battlefield showed empty ellipses. Found by deploying an army of
+8 Crossbowmen and 3 Battering Rams into test level 3 and zooming in.
+
+Both sprites added in the same switch: the Crossbowman in blue-grey with a wide-brim hat and a
+level crossbow so he reads apart from the green Archer, the Ram as a wheeled frame under a
+hide roof with the log and iron head out front, lunging on each hit and with a crew soldier.
+
+Also from the same sweep, two layout defects fixed earlier in the pass: the Battle Log's blank
+third tab (`ca997b3`) and the Hero Select third row hidden behind the footer (`a7e3a17`).

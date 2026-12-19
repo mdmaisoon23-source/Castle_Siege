@@ -2163,6 +2163,28 @@ private:
             p.Line({ x - 5 * s * dir, y - 3 * s }, { x - 6 * s * dir, y - 22 * s }, 1.4f * s, A(RGB(0.45f, 0.3f, 0.15f)));
             p.Disc(x - 6 * s * dir, y - 23 * s, 3.2f * s * pulse, A(RGB(0.4f, 0.8f, 1.f)));
             break; }
+        case kCross: {
+            // Crossbowman: archer build in the Crossbowman's blue-grey, wide-brim hat and a
+            // crossbow held level so he reads apart from the green Archer at a glance.
+            p.Soldier(x, y, s * 0.86f, A(RGB(0.26f, 0.30f, 0.52f)), A(RGB(0.15f, 0.18f, 0.34f)), A(skin), phase, flip, 1);
+            p.Fill(x - 5.4f * s, y - 19.2f * s, 10.8f * s, 1.7f * s, A(RGB(0.20f, 0.23f, 0.36f)));   // brim
+            p.Quad({ x - 2.6f * s, y - 22.6f * s }, { x + 2.6f * s, y - 22.6f * s }, { x + 1.9f * s, y - 19.1f * s }, { x - 1.9f * s, y - 19.1f * s }, A(RGB(0.24f, 0.28f, 0.44f)));
+            p.Line({ x - 1 * s, y - 13.5f * s }, { x + 7 * s * dir, y - 13.5f * s }, 1.7f * s, A(RGB(0.38f, 0.24f, 0.12f)));  // stock
+            p.Line({ x + 5 * s * dir, y - 16 * s }, { x + 5 * s * dir, y - 11 * s }, 1.6f * s, A(RGB(0.52f, 0.36f, 0.18f)));  // bow limbs
+            if (atk > 0) p.Line({ x + 6 * s * dir, y - 13.5f * s }, { x + (9 + 11 * atk) * s * dir, y - 13.5f * s }, 1.1f * s, A(RGB(0.92f, 0.92f, 0.96f)));
+            break; }
+        case kRam: {
+            // Battering Ram: a wheeled frame under a hide roof with the log and iron head out
+            // front. The log lunges on each hit so the squad reads as working the gate.
+            float lunge = std::max(0.f, atk) * 6.f * dir;
+            for (float wx : { -8.f, 0.f, 8.f }) { p.Disc(x + wx * s, y - 3.f * s, 3.6f * s, A(RGB(0.26f, 0.17f, 0.10f))); p.Disc(x + wx * s, y - 3.f * s, 1.3f * s, A(RGB(0.58f, 0.42f, 0.23f))); }
+            p.RotRect(x, y - 8.f * s, 21 * s, 5.f * s, 0, A(RGB(0.50f, 0.33f, 0.16f)));            // frame
+            p.Quad({ x - 10.5f * s, y - 10.5f * s }, { x + 10.5f * s, y - 10.5f * s }, { x + 7.f * s, y - 20.f * s }, { x - 7.f * s, y - 20.f * s }, A(RGB(0.66f, 0.24f, 0.18f)));   // hide cover
+            p.Quad({ x - 7.f * s, y - 20.f * s }, { x + 7.f * s, y - 20.f * s }, { x + 4.5f * s, y - 23.f * s }, { x - 4.5f * s, y - 23.f * s }, A(RGB(0.80f, 0.34f, 0.22f)));
+            p.Line({ x - 7.f * s, y - 14.f * s }, { x + 9.f * s + lunge, y - 14.f * s }, 3.f * s, A(RGB(0.42f, 0.27f, 0.13f)));
+            p.Disc(x + 9.f * s + lunge, y - 14.f * s, 2.7f * s, A(RGB(0.58f, 0.60f, 0.64f)));
+            p.Soldier(x - 4.f * s * dir, y, s * 0.40f, A(RGB(0.18f, 0.38f, 0.92f)), A(RGB(0.30f, 0.52f, 0.98f)), A(skin), phase, flip, 6);
+            break; }
         }
     }
 
