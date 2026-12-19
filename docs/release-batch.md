@@ -3,7 +3,15 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha 74ad2862, asset 907589459, built from b58588e)
+## In the published APK now (sha 48b63ba7, asset 907622057, built from 066acca)
+- Battle: a hero trained at the Hall of Heroes can actually be deployed. The slot used to read NONE forever
+  because training never granted the hero, so the ability could not be reached.
+- Battle result: the panel no longer prints "+0" for every resource and for gold on a fight that took nothing;
+  it says "No loot taken", and a five-figure haul now fits inside the panel instead of running off its edge.
+- Army Camp: the King and Sultan rows show the hero's level and "pennants" instead of selling them for food,
+  and "King x 0" no longer contradicts a trained hero.
+
+### Earlier batch (sha 74ad2862, asset 907589459, built from b58588e)
 - Battle log: the fourth loot chip (gold) is a yellow diamond with a gold bar. It was a purple slab while
   gold is a yellow diamond on every other screen.
 - University: the line being studied carries a progress bar along the bottom of its row, instead of only
@@ -83,6 +91,7 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
+- (nothing yet)
 - Battle result: the panel no longer prints "+0" for every resource and for gold on a fight that took nothing;
   it says "No loot taken", and a five-figure haul now fits inside the panel instead of running off its edge.
 - Battle: a hero trained at the Hall of Heroes can actually be deployed. The slot used to read NONE forever

@@ -1491,3 +1491,10 @@ army space, and "TRAIN IN SHOP" instead of a TRAIN button; the button is no long
 queue them for food. Verified at 1600x720 and 1280x720 (w114_army_1600x720.png, crop z_army_heroes3.png) with
 `herolvl 2 0` in the save. The test save had picked up a queued Archer from an earlier CS_TEST_TRAIN run; it is
 cleared.
+
+## Published batch (066acca, asset 907622057)
+Replaced the APK on the `windows-latest` release with a build from `066acca` (13,455,458 bytes, sha256
+`48b63ba7...40f3c70`, release cert 99e63b9c). Download-back hashes identically and `apksigner verify` shows the
+same certificate. In it: the deployable-hero fix, the result panel's loot rows, and the Army Camp hero rows.
+Still not installed anywhere; the changed paths are draw code plus the hero-ownership derivation, all exercised
+on the desktop renderer at 1280x720 and 1600x720.
