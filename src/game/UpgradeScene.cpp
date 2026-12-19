@@ -290,9 +290,10 @@ private:
             const bool gated = AgeGated(i);
             if (!maxed) {
                 int cost[3]; UpgradeCostOf(b, cost);
-                DrawCost(p, row.x + 340, row.y + 12, cost[0], cc[0]);
-                DrawCost(p, row.x + 480, row.y + 12, cost[1], cc[1]);
-                DrawCost(p, row.x + 620, row.y + 12, cost[2], cc[2]);
+                // A zero cost column is noise: draw only what the next level actually asks for.
+                if (cost[0] > 0) DrawCost(p, row.x + 340, row.y + 12, cost[0], cc[0]);
+                if (cost[1] > 0) DrawCost(p, row.x + 480, row.y + 12, cost[1], cc[1]);
+                if (cost[2] > 0) DrawCost(p, row.x + 620, row.y + 12, cost[2], cc[2]);
             } else {
                 gfx::DrawTextOutlined(p, row.x + 340, row.y + 12, 22, "MAX LEVEL", RGB(1.f, 0.92f, 0.62f));
             }

@@ -14,7 +14,7 @@ Publish when the batch is worth installing, not after each fix.
   "No Infantry left to send").
 
 ## Pending in the next batch
-- (nothing yet)
+- Build and Upgrade lists draw only the resources a building costs; a zero column (900 / 0 / 0) is gone.
 
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new

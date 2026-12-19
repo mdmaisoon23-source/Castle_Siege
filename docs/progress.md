@@ -1224,3 +1224,12 @@ textured draws. The icon helpers in Home, Army, BattleLog, HeroSelect and the ba
 
 Nothing changes at 16:9, where the shift is zero - confirmed by re-shooting the home screen at both sizes and
 comparing the columns side by side (cmp_labels.png). Shots: w20_home.png (before), w21_home.png (after).
+
+## Dec 19, 21:22 - Zero costs are no longer drawn
+The Build list printed all three resources for every row, so most read "900 / 0 / 0" and the Barracks read
+"0 / 0 / 0" next to BUILT. A zero is not a price; it reads like data that failed to load. Both the Build and
+Upgrade lists now draw only the resources a building actually costs, in the same fixed columns, so the numbers
+still line up down the list.
+
+Checked at 16:9 and at 1600x720: Build rows now show one or two numbers, Upgrade is unchanged (every level costs
+all three). Shots: w24_build.png, w24_upgrade.png.

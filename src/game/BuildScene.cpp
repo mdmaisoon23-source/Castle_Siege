@@ -251,9 +251,10 @@ private:
             else p.Fill(row.x, row.y, row.w, row.h, RGB(0.04f, 0.05f, 0.07f, 0.18f));
             const BuildingDef& d = kBuildings[i];
             gfx::DrawTextOutlined(p, row.x + 24, row.y + 11, 24, d.name, RGB(1, 1, 1));
-            DrawCost(p, row.x + 300, row.y + 12, d.costFood, cc[0]);
-            DrawCost(p, row.x + 450, row.y + 12, d.costWood, cc[1]);
-            DrawCost(p, row.x + 600, row.y + 12, d.costStone, cc[2]);
+            // Only the resources a building actually costs: a row of "900 / 0 / 0" reads like broken data.
+            if (d.costFood > 0)  DrawCost(p, row.x + 300, row.y + 12, d.costFood, cc[0]);
+            if (d.costWood > 0)  DrawCost(p, row.x + 450, row.y + 12, d.costWood, cc[1]);
+            if (d.costStone > 0) DrawCost(p, row.x + 600, row.y + 12, d.costStone, cc[2]);
             Rect b = BtnRect(i);
             const bool locked = AgeLocked(i);
             bool ok = CanBuy(i), hot = Hit(b);
