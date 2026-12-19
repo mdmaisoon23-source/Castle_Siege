@@ -1400,3 +1400,7 @@ w62_research_1600x720.png, crops z_resfoot_1280.png, z_resfoot_1600.png.
 - Dev hooks added: CS_TEST_SELECT=n opens the home building panel for a given cell index; CS_TEST_RESULT=1 forces the battle result panel. Screenshots only, no gameplay effect.
 - Verified this run: home building panel (Wall L8, upgrade row) centred at 1280x720 and 1600x720; objectives screen at 1280 (all 30 rows, gold counter, "15 / 30 complete"); hero select at both sizes; log row at both sizes.
 - Published batch: asset 907196371, sha cc676347 (13,439,074 bytes), built from c04ad3e, signed with the release cert, download-back sha256 matches.
+
+## 2026-12-20 00:10 IST - log badge shows the hero portrait; army queue panel gets a footer
+- Battle log: the opponent marker is now the raider's own hero portrait in a small metal frame (drawn from ui/heroes_packed.png using the entry's hero index), replacing the flat green tile. A filled rectangle of any colour read as a missing texture; a face does not. Checked at 1:1 at 1280x720 and at 1600x720.
+- Army Camp: the training panel's "Army space used / capacity" bar is drawn as a footer in the busy state too (it was idle-only), so a running queue no longer leaves the lower half of the panel blank. The bar turns red when the army is over capacity, matching the OVER bar at the top of the screen.

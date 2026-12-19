@@ -17,6 +17,7 @@ using gfx::RGB;
 
 constexpr float kCanvasW = 1280.f, kCanvasH = 720.f;
 constexpr const char* kTroops = "ui/troops_packed.png";     // 7 cells of 128px
+constexpr const char* kHeroes = "ui/heroes_packed.png";     // 6 columns x 4 rows of 128px (3 hero rows per civ)
 constexpr const char* kAtlas  = "home/atlas_packed.png";     // 1280x640, 160px cells
 // atlas cells (cx, cy, x0, y0, x1, y1) for the little resource / trophy icons
 struct Ic { int cx, cy, x0, y0, x1, y1; };
@@ -93,6 +94,7 @@ public:
         gfx::Painter p = gfx::MakePainter(*s_);
         atlasOk_ = s_->assets->TextureSize(kAtlas).x > 0;  atlas_ = s_->assets->LoadTexture(kAtlas);
         troopsOk_ = s_->assets->TextureSize(kTroops).x > 0; troops_ = s_->assets->LoadTexture(kTroops);
+        heroOk_ = s_->assets->TextureSize(kHeroes).x > 0; heroTex_ = s_->assets->LoadTexture(kHeroes);
 
         // dim starry backdrop
         p.VGrad(0, 0, kCanvasW, kCanvasH, RGB(0.04f, 0.06f, 0.12f), RGB(0.10f, 0.14f, 0.24f));
@@ -224,12 +226,18 @@ private:
             gfx::DrawTextOutlined(p, x + 84, y + 154, 32, (e.delta > 0 ? "+" : "") + std::to_string(e.delta), RGB(1, 1, 1));
         }
         // opponent (green platform badge + name) and trophies
-        // opponent badge: a framed emblem tile rather than a flat green square, which read as a missing image
-        p.Fill(x + 288, y + 10, 34, 34, RGB(0.06f, 0.24f, 0.10f));
-        p.VGrad(x + 290, y + 12, 30, 30, RGB(0.26f, 0.72f, 0.32f), RGB(0.10f, 0.42f, 0.16f));
-        p.Fill(x + 290, y + 12, 30, 3, RGB(1, 1, 1, 0.22f));
-        p.Disc(x + 305, y + 28, 9, RGB(0.05f, 0.26f, 0.10f, 0.55f));
-        p.Disc(x + 305, y + 27, 8, RGB(1, 1, 1, 0.92f));
+        // opponent badge: the raider's hero portrait in a metal frame. A flat tile of any colour reads as a
+        // missing texture, so this shows the actual hero art the raid was fought with.
+        {
+            const float bs = 34.f, bx = x + 288, by = y + 8;
+            p.Fill(bx - 2, by - 2, bs + 4, bs + 4, RGB(0.10f, 0.10f, 0.13f));
+            p.Fill(bx, by, bs, bs, RGB(0.52f, 0.48f, 0.40f));
+            int hi = e.hero < 0 || e.hero > 17 ? 3 : e.hero;
+            if (heroOk_) {
+                Rect uv{ (hi / 3) * 128.f / 768.f, (hi % 3) * 128.f / 512.f, 128.f / 768.f, 128.f / 512.f };
+                s_->render->DrawSprite(heroTex_, { bx + 2 + s_->uiShift, by + 2, bs - 4, bs - 4 }, uv, RGB(1, 1, 1));
+            }
+        }
         gfx::DrawTextOutlined(p, x + 328, y + 14, 22, e.who, RGB(1, 1, 1));
         if (showTrophies) {
             std::string tr = gfx::FmtInt(e.trophies);
@@ -267,8 +275,8 @@ private:
     float t_ = 0, mx_ = 0, my_ = 0, toastT_ = 0, scroll_ = 0, dragY_ = 0, dragMoved_ = 0;
     std::string toast_;
     int tab_ = 0, actHot_ = -1, watchHot_ = -1;
-    bool tabHot_[2] = {}, closeHot_ = false, dragging_ = false, atlasOk_ = false, troopsOk_ = false;
-    TextureHandle atlas_ = 0, troops_ = 0;
+    bool tabHot_[2] = {}, closeHot_ = false, dragging_ = false, atlasOk_ = false, troopsOk_ = false, heroOk_ = false;
+    TextureHandle atlas_ = 0, troops_ = 0, heroTex_ = 0;
 };
 
 } // namespace
