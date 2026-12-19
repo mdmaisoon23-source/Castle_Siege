@@ -1399,3 +1399,4 @@ w62_research_1600x720.png, crops z_resfoot_1280.png, z_resfoot_1600.png.
 - Battle log: the opponent marker was a flat green square with a white disc, which reads as a missing image. Now a framed tile (dark border, green vertical gradient, top light line, shadowed white disc). Legible at both sizes.
 - Dev hooks added: CS_TEST_SELECT=n opens the home building panel for a given cell index; CS_TEST_RESULT=1 forces the battle result panel. Screenshots only, no gameplay effect.
 - Verified this run: home building panel (Wall L8, upgrade row) centred at 1280x720 and 1600x720; objectives screen at 1280 (all 30 rows, gold counter, "15 / 30 complete"); hero select at both sizes; log row at both sizes.
+- Published batch: asset 907196371, sha cc676347 (13,439,074 bytes), built from c04ad3e, signed with the release cert, download-back sha256 matches.

@@ -3,7 +3,13 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha 5b440186, asset 907073256, built from 4bbbba2)
+## In the published APK now (sha cc676347, asset 907196371, built from c04ad3e)
+- Campaign: the "clear a level to unlock the next one" line sits inside the panel instead of hanging below it.
+- University: the "+5% per level" footer sits inside the list panel instead of floating below it.
+- Hero page: "Heroes Selected: n/1" sits inside the scroll's top roll instead of straddling its lower edge.
+- Battle log: the opponent marker is a framed emblem tile; it was a flat green square that read as a missing image.
+
+### Earlier batch (sha 5b440186, asset 907073256, built from 4bbbba2)
 - Upgrade: the UPGRADE button label fits its plate (20px -> 16px).
 - Shop: the Hall of Heroes pennant balance is a chip under the gold purse, same plate and shade.
 - Shop: the "You have" stock strip sits inside the panel instead of hanging 30px below it.
@@ -52,8 +58,6 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- University: the "+5% per level" footer sits inside the list panel instead of floating below it.
-- Campaign: the "clear a level to unlock the next one" line sits inside the panel instead of hanging below it.
 ## How to keep it
 Add one line under "Pending" as each change is committed. On a publish, open a new
 "In the published APK now" heading with the new sha, move the pending lines under it, and empty the
