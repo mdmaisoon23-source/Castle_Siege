@@ -121,6 +121,17 @@ keeps the previous ABI and the link then fails with "incompatible with elf_x86_6
   insets for notched phones).
 - App icon is the default; the label is "Castle Siege".
 
+### Rebuilt from 6413a95 (20 Dec 2026, 03:05 IST)
+
+Rebuilt the arm64 APK from `6413a95` and replaced the asset on the `windows-latest` release under the same
+filename, so the download link is unchanged:
+`https://github.com/mdmaisoon23-source/Castle_Siege/releases/download/windows-latest/CastleSiege-android-arm64-emulator-verified-only.apk`
+(13,455,458 bytes, sha256 `e476b525...ae2089a1`, asset id 907805988; `apksigner verify` passes and the
+certificate is the release key `99e63b9c...b0914322`). Downloaded back from the release and re-hashed, so the
+published bytes are the built bytes. It carries the Attack Log "Fight again" button and the building panel's
+Max / Age N plates. Still not run on a real phone; the x86_64 build of the same commit is what the API 24
+emulator boots.
+
 ### Rebuilt from b52397a (19 Dec 2026, 12:37 IST)
 
 Rebuilt the arm64 APK from commit `b52397a` and replaced the asset on the `windows-latest`

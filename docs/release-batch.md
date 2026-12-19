@@ -3,7 +3,15 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha 48b63ba7, asset 907622057, built from 066acca)
+## In the published APK now (sha e476b525, asset 907805988, built from 6413a95)
+- Attack Log: the row button says "Fight again" and goes to hero select. It said "Replay" but started a new
+  battle against a new opponent from a single tap.
+- Building panel: an upgrade you cannot buy yet is no longer a green button. At max level it is a grey "Max"
+  plate instead of a live "Upgrade" that only says "Already at max level", and an age-locked building shows a
+  grey "Age N" plate that does nothing on a tap. The cost line also stops printing a "0" for a resource the
+  upgrade does not use ("0 / 0 / 14,500" is now just 14,500 stone).
+
+### Earlier batch (sha 48b63ba7, asset 907622057, built from 066acca)
 - Battle: a hero trained at the Hall of Heroes can actually be deployed. The slot used to read NONE forever
   because training never granted the hero, so the ability could not be reached.
 - Battle result: the panel no longer prints "+0" for every resource and for gold on a fight that took nothing;
@@ -91,15 +99,4 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- Attack Log: the row button says "Fight again" and goes to hero select. It said "Replay" but started a new
-  battle against a new opponent from a single tap.
-- Battle result: the panel no longer prints "+0" for every resource and for gold on a fight that took nothing;
-  it says "No loot taken", and a five-figure haul now fits inside the panel instead of running off its edge.
-- Battle: a hero trained at the Hall of Heroes can actually be deployed. The slot used to read NONE forever
-  because training never granted the hero, so the ability could not be reached.
-- Army Camp: the King and Sultan rows show the hero's level and "pennants" instead of selling them for food,
-  and "King x 0" no longer contradicts a trained hero.
-- Building panel: an upgrade you cannot buy yet is no longer a green button. At max level it is a grey "Max"
-  plate instead of a live "Upgrade" that only says "Already at max level", and an age-locked building shows a
-  grey "Age N" plate that does nothing on a tap. The cost line also stops printing a "0" for a resource the
-  upgrade does not use ("0 / 0 / 14,500" is now just 14,500 stone).
+(nothing yet - the next fix goes here)
