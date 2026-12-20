@@ -1756,3 +1756,10 @@ Proved by forcing a real raid (peace 0, raids 0, resources 100,000 / 100,000 / 5
   still ends at 0, so the number and the outcome now match.
 The rest of that card checked out against the save: "Food -35000 / Wood -35000 / Stone -17500" matched
 100,000 -> 65,000 exactly, and "17 buildings wrecked" matched the 17 damaged building lines.
+
+Wide-window hit tests with a real uiShift, not just a 16:9 canvas. At 2400x1080 the canvas is 1920 wide and
+uiShift is 320, so the right rail is drawn well in from the design column - the case the earlier 1600x900 test
+did not cover, because there the canvas is still exactly 1280 wide and uiShift is 0. Clicking where the buttons
+are actually drawn opened the right screens: SHOP at window (2070,700) -> the Shop (ww1_shop_click_2400.png) and
+BUILD at (2070,980) -> Build (ww2_build_click_2400.png). So OnMouse's uiShift subtraction and the scenes' hit
+rects agree at a phone-wide aspect.
