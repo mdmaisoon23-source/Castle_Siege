@@ -197,7 +197,11 @@ bool CaptureFramebufferPpm(const char* path) {
     if (w <= 0 || h <= 0) return false;
     std::vector<unsigned char> px((size_t)w * (size_t)h * 3);
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, px.data());
+    // Read the canvas viewport, not the framebuffer origin: on a window that is not the canvas
+    // aspect (narrower than 16:9, so the canvas is letterboxed) reading from (0,0) cropped the
+    // wrong region - the top of the HUD fell off and a black letterbox bar appeared at the bottom,
+    // which read as a layout bug that was not there.
+    glReadPixels(vp[0], vp[1], w, h, GL_RGB, GL_UNSIGNED_BYTE, px.data());
     FILE* f = std::fopen(path, "wb");
     if (!f) return false;
     std::fprintf(f, "P6\n%d %d\n255\n", w, h);

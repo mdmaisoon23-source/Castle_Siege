@@ -1620,3 +1620,16 @@ or stone, so the plate under-quoted wood by 4x and invented two resources the up
 now uses the same branch as the Upgrade screen (and as DoUpgrade): wood only, 400 at level 1. Photographed at
 1280x720 after repairing the fixture's Keep (the raid test had left it damaged, which swaps the plate for
 Repair): the panel reads "Cost 400" with the wood icon and nothing else - w32_keep_upgrade_cost.png.
+
+Live resize: the window was resized mid-run for the first time (new harness hook CS_TEST_RESIZE="WxH:frame",
+which calls SDL_SetWindowSize so the real SDL_WINDOWEVENT_SIZE_CHANGED -> OnResize path runs). 1280x720 ->
+1600x900 at frame 60: the HUD re-centres, both rails sit on the new edges, the resource bars stay in the
+top-right corner and the village fills the extra field (r1_resize_1600x900.png). 1280x720 -> 900x600: the
+canvas letterboxes and the whole screen scales down with nothing clipped (r3_resize_900x600.png). So F11 and
+a dragged window edge re-lay-out correctly; the keystroke itself was not injected, the resize it triggers was.
+
+The first 900x600 shot looked like a bug - the name plate and the food bar were cut off the top and a black
+bar sat at the bottom. It was the capture, not the game: CaptureFramebufferPpm read glReadPixels from (0,0)
+but asked for the canvas viewport's width and height, so on a letterboxed window it cropped the wrong region.
+It now reads from the viewport origin, and the same window photographs complete. Any earlier shot taken on a
+non-16:9 window is worth re-taking if its layout mattered.

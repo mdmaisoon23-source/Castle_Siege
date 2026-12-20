@@ -85,6 +85,16 @@ int main(int, char**) {
         px = x * (float)w2 / ww; py = y * (float)h2 / wh;
     };
 
+    // Dev harness: CS_TEST_RESIZE="WxH:frame" resizes the window mid-run, so the live re-layout
+    // (SDL_WINDOWEVENT_SIZE_CHANGED -> OnResize) can be photographed and clicked through instead of
+    // only being reached by a real user dragging the window edge or pressing F11.
+    int rsW = 0, rsH = 0, rsFrame = -1;
+    if (const char* rs = std::getenv("CS_TEST_RESIZE")) {
+        int f = 0;
+        if (std::sscanf(rs, "%dx%d:%d", &rsW, &rsH, &f) == 3 && rsW >= 320 && rsH >= 240 && f >= 0) rsFrame = f;
+    }
+    long frameNo = 0;
+
     bool running = true;
     while (running) {
         SDL_Event e;
@@ -126,6 +136,8 @@ int main(int, char**) {
                 break;
             }
         }
+        if (rsFrame >= 0 && frameNo == rsFrame) SDL_SetWindowSize(win, rsW, rsH);
+        ++frameNo;
         app.Frame();  // swaps buffers (vsync-paced)
     }
 
