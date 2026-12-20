@@ -1927,3 +1927,10 @@ through OnPointer): in move mode a drag picks the piece up ("pick T at 0,7"), th
 through the grid, an occupied tile is refused (ok=0) and the piece snaps back on release instead of landing
 somewhere wrong (mv1.png). Nothing to change - this already worked; it is now proved on the touch path rather
 than assumed.
+
+Release page correction (no code change): two stale lines were still up. It told the reader to uninstall the old
+app once because "this build was signed with a different key" - true on 2026-12-19, false since, and following it
+wipes the village unless the save was exported. It now says every build since 2026-12-19 uses the same key and
+installs over the last one, with the export-then-uninstall path only for a signature mismatch. The pinch bullet
+also no longer says pinch "could not be injected on the emulator"; it points at the caveat that says what was
+actually proved.
