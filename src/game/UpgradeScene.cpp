@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <string>
 #include "../engine/Engine.h"
 #include "../engine/Gfx.h"
@@ -159,6 +160,15 @@ private:
         return b.type >= 0 && b.level < kMaxLevel && Age() < BuildingAgeRequired(b.type, b.level + 1);
     }
 
+    // Spec seconds -> the time the player waits, the same way the University screen prints it.
+    static std::string FmtTime(float specSecs) {
+        const int real = (int)std::lround(specSecs / kTimeScale);
+        if (real < 60) return std::to_string(real) + "s";
+        char buf[32];
+        std::snprintf(buf, sizeof buf, "%dm %02ds", real / 60, real % 60);
+        return buf;
+    }
+
     void UpgradeCostOf(const SavedBuilding& b, int out[3]) const {
         if (IsKeep(b)) { out[0] = 0; out[1] = KeepUpgradeCostWood(b.level); out[2] = 0; }
         else BuildingUpgradeCost(b.type, b.level, out);
@@ -288,7 +298,13 @@ private:
 
             bool maxed = b.level >= kMaxLevel;
             const bool gated = AgeGated(i);
-            if (!maxed) {
+            // A building that is already going up cannot take another upgrade, so the row must not offer
+            // one: it used to show a live green UPGRADE and answer "Already under construction" on a tap.
+            const bool building = b.remaining_secs > 0.f;
+            if (!maxed && building) {
+                gfx::DrawTextOutlined(p, row.x + 340, row.y + 12, 22,
+                                      "Building - " + FmtTime(b.remaining_secs) + " left", RGB(1.f, 0.85f, 0.55f));
+            } else if (!maxed) {
                 int cost[3]; UpgradeCostOf(b, cost);
                 // A zero cost column is noise: draw only what the next level actually asks for.
                 if (cost[0] > 0) DrawCost(p, row.x + 340, row.y + 12, cost[0], cc[0]);
@@ -299,9 +315,11 @@ private:
             }
 
             Rect btn = BtnRect(j);
-            bool ok = CanAfford(i), hot = Hit(btn);
+            bool ok = CanAfford(i) && !building, hot = Hit(btn) && ok;
             p.Bevel(btn.x, btn.y, btn.w, btn.h, !ok ? RGB(0.40f, 0.40f, 0.42f) : hot ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.20f, 0.62f, 0.22f));
-            std::string lbl = maxed ? "MAX" : (gated ? "AGE " + std::to_string(BuildingAgeRequired(b.type, b.level + 1)) : "UPGRADE");
+            std::string lbl = building ? FmtTime(b.remaining_secs)
+                             : maxed ? "MAX"
+                             : (gated ? "AGE " + std::to_string(BuildingAgeRequired(b.type, b.level + 1)) : "UPGRADE");
             gfx::DrawTextCentered(p, btn.x + btn.w / 2, btn.y + 9, 16, lbl, ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));   // 20px ran onto both bevels
         }
         DrawScroll(p);

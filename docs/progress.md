@@ -1877,3 +1877,10 @@ each edge: battle left vs right mean channel difference 19.6 (cam_L/cam_R), batt
 only pushes vertically between design y 100 and 592, with 70px of push at each end), so a cursor parked
 mid-field does not move the view and looks like a dead camera; the first attempt at this measured zero
 difference for exactly that reason.
+
+The Upgrade screen advertised an upgrade it would refuse: a building already going up still had a live green
+UPGRADE button and a price, and tapping it answered "Already under construction". The row now says what is
+true - "Building - 11m 32s left" where the cost was, and a grey plate with the same countdown instead of the
+button - so the list reads at a glance and nothing invites a tap that cannot work (up_before.png / up_after.png,
+same save with four buildings under construction). Same family as the Finish button that refused while every
+builder was busy.
