@@ -3,7 +3,7 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha ad477fe + the zip warning, asset pending, sha256 pending)
+## In the published APK now (sha 092aacf, asset 910198507, sha256 8f244549)
 - Running the game by double-clicking the .exe inside the zip is a trap on Windows: it runs from a temporary
   folder that Windows later deletes, so the village goes with it. The game now says so with an orange banner
   telling him to extract the folder first.
