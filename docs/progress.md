@@ -1605,3 +1605,10 @@ x 1300 - past the old kCanvasW-8 = 1272 limit. With the old bound the frame stay
 read "Tap outside the walls to deploy your troops" and Infantry stayed at x41; with the fix the same click
 deployed a squad (Infantry x41 -> x32, 2% damage, troops on the field) - w16_battle_click_oldbound.png vs
 w15_battle_click_strip.png.
+
+Added CS_TEST_CLICKS="f:px,py|f:px,py|..." so a whole flow can be driven by real clicks on the desktop harness
+(press on frame f, release on f+6). First flow run at 1280x720: click BUILD on the home rail, click the Mill
+row's BUILD button, click the back arrow, click an open tile - the save ends with `built 0 0 0 0 0 ...` (the
+queue was consumed), one more `building` line than it started with, and 125 food spent. So buy-in-Build ->
+place-on-Home works end to end. Give the clicks ~120 frames apart; 40 frames is too tight and the purchase is
+dropped.

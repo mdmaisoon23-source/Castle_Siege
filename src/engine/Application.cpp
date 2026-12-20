@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <vector>
+#include <array>
 #include <cstring>
 #include <cstdlib>
 
@@ -224,9 +226,28 @@ void Application::Frame() {
 
     // Dev harness: CS_TEST_CLICK="px,py" presses and releases the mouse at that window pixel on
     // frames 40/46, so a real tap can be photographed without a window manager.
+    // CS_TEST_CLICKS="f:px,py|f:px,py|..." scripts several: press on frame f, release on f+6.
     static const char* clickEnv = std::getenv("CS_TEST_CLICK");
+    static const char* clicksEnv = std::getenv("CS_TEST_CLICKS");
+    static std::vector<std::array<float, 3>> clicks;   // frame, x, y
+    static bool clicksParsed = false;
     static int frameCount = 0;
+    if (!clicksParsed && clicksEnv) {
+        clicksParsed = true;
+        const char* p = clicksEnv;
+        while (*p) {
+            float f = 0, x = 0, y = 0;
+            int used = 0;
+            if (std::sscanf(p, "%f:%f,%f%n", &f, &x, &y, &used) == 3) { clicks.push_back({ f, x, y }); p += used; }
+            else break;
+            if (*p == '|') ++p;
+        }
+    }
     ++frameCount;
+    for (const auto& c : clicks) {
+        if (frameCount == (int)c[0]) OnMouse(c[1], c[2], true);
+        else if (frameCount == (int)c[0] + 6) OnMouse(c[1], c[2], false);
+    }
     if (clickEnv) {
         float px = 0, py = 0;
         if (std::sscanf(clickEnv, "%f,%f", &px, &py) == 2) {
