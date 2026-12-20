@@ -3,7 +3,18 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha 4920a7e, asset 907995400, built from 2 changes after 0b6e62d)
+## In the published APK now (built from the shop storage fix)
+- Shop: a crate only sells if the village can store all of it. Buying past the cap used to take the gold
+  and then quietly drop the resources the next time Home opened, because the Shop's own ceiling was
+  1,000,000 and Home trims to the storage cap on load. A crate that will not fit is greyed out like one you
+  cannot afford, and tapping it says "Storage full: 5,000 food won't fit".
+- Battle: loot is banked against the player's own storage caps. It used to be clamped to the clone's base
+  numbers (150,000 food and wood, 67,500 stone), so a castle with Storehouses - 292,500 food - had every
+  raid's haul above 150,000 thrown away on the way home.
+- Home: the Keep's upgrade plate quotes the price Upgrade actually charges (400 wood at level 1, not the
+  generic 100 / 100 / 50 the building table returns for its type -1).
+
+### Earlier batch (sha 4920a7e, asset 907995400, built from 2 changes after 0b6e62d)
 - Wider-than-16:9 windows: the mouse-edge camera pans all the way to the window edge again, on the village
   and in battle. It used to stop at the old 1280 column, so with the window maximised the view froze while
   the cursor was still over open ground.
@@ -12,6 +23,7 @@ Publish when the batch is worth installing, not after each fix.
   and no squad before the fix, a squad deployed and 2% after).
 - Phone Settings: the save row reads SAVE | EXPORT SAVE | IMPORT SAVE with the label clear of the buttons
   (verified on the emulator, emu_settings_save_label.png).
+
 
 ### Earlier batch (sha b3c5da41, asset 907947184, built from 2 changes after 6413a95)
 - Settings: the WINDOW row sits on the same grid as MUSIC and SOUND (its label was indented 20px and its
@@ -117,6 +129,3 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- Home: the building panel quotes the Keep's real upgrade price. Selecting the Keep showed "Cost 100 / 100 / 50"
-  (the generic building-table price for its type -1), while Upgrade charged 400 wood and nothing else. The
-  panel now reads Cost 400, the same wood-only price the Upgrade screen uses (w32_keep_upgrade_cost.png).

@@ -214,6 +214,10 @@ struct GameState {
     int oppLoot[4] = {};       // food, wood, stone, gold in their stores
     unsigned oppSeed = 0;
     int replayRaid = -1;       // >= 0 while Home should open the replay of a past raid from the log
+    // The village's storage caps (food, wood, stone), published by HomeScene::RecomputeEconomy so the
+    // screens that have no cell list - the Shop and the battle loot bank - clamp against the same
+    // numbers the HUD prints as "Max". The defaults are the clone's base caps, used before Home runs.
+    float storageMax[3] = { 150000.f, 150000.f, 67500.f };
 };
 inline GameState& Game() { static GameState g; return g; }
 

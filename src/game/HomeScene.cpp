@@ -511,6 +511,8 @@ private:
         // University production research (farm / mill / quarry lines)
         static const int kProdResearch[3] = { 2, 3, 4 };
         for (int i = 0; i < 3; ++i) prod_[i] *= ResearchMultiplier(researchLv_[kProdResearch[i]]);
+        // the Shop and the battle loot bank clamp against the same caps the HUD calls "Max"
+        for (int i = 0; i < 3; ++i) Game().storageMax[i] = resMax_[i];
     }
 
     static constexpr int kMaxLevel = 10;

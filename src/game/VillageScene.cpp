@@ -1101,9 +1101,10 @@ private:
             home.resources[0] = 42630.f; home.resources[1] = 46257.f; home.resources[2] = 16778.f;
             home.buildings.clear();
         }
-        static const float kHomeMax[3] = { 150000.f, 150000.f, 67500.f };
+        // Bank against the player's own storage caps, not the clone's base numbers: a castle with
+        // Storehouses holds 292,500 food and used to have loot above 150,000 thrown away here.
         for (int i = 0; i < 3; ++i)
-            home.resources[i] = std::clamp(home.resources[i] + (float)r.loot[i], 0.f, kHomeMax[i]);
+            home.resources[i] = std::clamp(home.resources[i] + (float)r.loot[i], 0.f, Game().storageMax[i]);
         home.gold = std::clamp(home.gold + r.loot[3], 0, 1000000);   // gold loot, same one-shot banking
         for (int i = 0; i < 3; ++i)                                  // lifetime totals, for the objectives
             home.looted[i] = std::min(1000000000, home.looted[i] + std::max(0, r.loot[i]));

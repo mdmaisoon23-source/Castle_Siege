@@ -13,9 +13,11 @@ using gfx::RGB;
 
 constexpr float kCanvasW = 1280.f, kCanvasH = 720.f;
 constexpr int kOfferN = 6;
-// Resources bought in the shop may sit above the village storage cap; the Home
-// screen trims them back to its own cap on load, so nothing is lost silently here.
-constexpr float kShopResCap = 1000000.f;
+// A crate only sells if the village can store all of it. This used to be a 1,000,000 ceiling on the
+// grounds that Home trimmed the excess on load - which meant the gold was taken and the food, wood or
+// stone quietly vanished the next time Home opened. The cap now comes from Game().storageMax, the same
+// number the HUD prints as "Max", and a crate that will not fit is greyed out like one you cannot afford.
+constexpr const char* kResName[3] = { "food", "wood", "stone" };
 
 // price is in gold; res[] is food / wood / stone granted.
 struct Offer { const char* name; int gold; int res[3]; };
@@ -51,12 +53,24 @@ public:
         for (int i = 0; i < 3; ++i) res_[i] = hasSave_ ? save_.resources[i] : 0.f;
     }
 
+    // Which resource, if any, this crate cannot fit in the village's storage (-1 = it fits).
+    static int StorageBlock(const Offer& o, const float res[3]) {
+        for (int k = 0; k < 3; ++k)
+            if (o.res[k] > 0 && res[k] + (float)o.res[k] > Game().storageMax[k] + 0.5f) return k;
+        return -1;
+    }
+
     void TryBuy(int i) {
         const Offer& o = kOffers[i];
         if (gold_ < o.gold) { msg_ = "Not enough gold"; msgT_ = 2.f; return; }
+        if (const int k = StorageBlock(o, res_); k >= 0) {
+            msg_ = std::string("Storage full: ") + gfx::FmtInt(o.res[k]) + " " + kResName[k] + " won't fit";
+            msgT_ = 2.5f;
+            return;
+        }
         s_->audio->PlayEvent("ui/click");
         gold_ -= o.gold;
-        for (int k = 0; k < 3; ++k) res_[k] = std::min(res_[k] + (float)o.res[k], kShopResCap);
+        for (int k = 0; k < 3; ++k) res_[k] += (float)o.res[k];
         if (!hasSave_) { save_ = SaveData{}; save_.exists = true; hasSave_ = true; }
         save_.gold = gold_;
         for (int k = 0; k < 3; ++k) save_.resources[k] = res_[k];
@@ -101,7 +115,11 @@ public:
         DrawGround(p);
         DrawTop(p);
         DrawList(p);
-        if (msgT_ > 0.f) gfx::DrawTextCentered(p, 450, 112, 26, msg_, RGB(1.f, 0.95f, 0.6f));
+        if (msgT_ > 0.f) {
+            // on a chip: at y=112 the line ran straight through the Cost / You get labels
+            p.Fill(24, 88, 840, 32, RGB(0.04f, 0.06f, 0.09f, 0.82f));   // above the Cost / You get labels
+            gfx::DrawTextCentered(p, 444, 92, 24, msg_, RGB(1.f, 0.95f, 0.6f));
+        }
     }
 
 private:
@@ -188,7 +206,7 @@ private:
                 if (o.res[k] > 0) DrawCost(p, row.x + 390 + k * 105, row.y + 12, o.res[k], cc[k]);
 
             Rect b = BtnRect(i);
-            bool ok = gold_ >= o.gold, hot = Hit(b);
+            bool ok = gold_ >= o.gold && StorageBlock(o, res_) < 0, hot = Hit(b);
             p.Bevel(b.x, b.y, b.w, b.h, !ok ? RGB(0.40f, 0.40f, 0.42f) : hot ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.20f, 0.62f, 0.22f));
             gfx::DrawTextCentered(p, b.x + b.w / 2, b.y + 6, 20, "BUY", ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
         }

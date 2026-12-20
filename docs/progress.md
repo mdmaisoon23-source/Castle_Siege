@@ -1642,3 +1642,17 @@ the old 1280 column. The Build and Upgrade screens at both sizes fill the window
 A 4:3 window (1024x768) letterboxes and keeps the whole HUD: name plate, both resource rows, both rails and the
 NEXT strip all fit (r4_home_1024x768_fixed.png). The earlier 1024x768 shot (w153) was taken before the capture
 fix and was cropped 96px too high, so anything read off it about 4:3 was reading the crop, not the layout.
+
+The Shop could sell resources the village had no room for. Its own ceiling was 1,000,000 and Home clamps
+resources to the storage cap when it loads, so a crate bought near the cap took the gold and the food, wood
+or stone disappeared on the next Home visit - the comment on the old constant even claimed nothing was lost.
+The caps now come from one place: HomeScene::RecomputeEconomy publishes resMax_ into Game().storageMax, and
+the Shop greys out a crate that will not fit and says why, exactly as it already greyed out one you cannot
+afford. Proved on the harness at 1280x720 with the fixture's real caps (food max 292,500): food 290,000 and
+gold 500, click BUY on the Food Crate -> refused, gold still 500, food unchanged, the plate greyed and the
+line reads "Storage full: 5,000 food won't fit" (u4_shop_storage_full.png); food 285,000, same click ->
+gold 400 and food 290,270, so 290,000 fits and 295,000 does not (u2_shop_fits_realcap.png).
+
+Battle loot had the same cap bug in the other direction: the bank clamped to a hard-coded 150,000 / 150,000 /
+67,500, which is only right for a castle with no Storehouses. It now clamps to Game().storageMax, so a haul
+is no longer cut off at the base numbers on a castle that can hold 292,500.
