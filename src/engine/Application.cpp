@@ -8,6 +8,8 @@
 #include <array>
 #include <cstring>
 #include <cstdlib>
+#include <cctype>
+#include <filesystem>
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"   // https://github.com/nothings/stb (public domain)
@@ -93,8 +95,26 @@ bool RequestFullscreen(bool on) {
     return true;
 }
 
+// Windows runs an .exe that was double-clicked inside a zip out of %TEMP%\Temp1_<name>.zip\... and deletes
+// it later, taking the save folder with it. The player sees a normal game and loses the session, so say it.
+// Matched on the extracted-into-Temp shape (a Temp folder under AppData, or a Temp path holding a .zip name)
+// rather than any folder called Temp, so a copy the player made in C:\Temp is left alone.
+static bool RunningFromZipTemp() {
+    std::error_code ec;
+    std::string p = std::filesystem::current_path(ec).string();
+    if (ec || p.empty()) return false;
+    for (char& ch : p) ch = (char)std::tolower((unsigned char)ch);
+    const bool inTemp = p.find("\\temp\\") != std::string::npos || p.find("/temp/") != std::string::npos;
+    if (!inTemp) return false;
+    const bool underAppData = p.find("appdata\\local\\temp") != std::string::npos ||
+                              p.find("appdata/local/temp") != std::string::npos;
+    const bool zipName = p.find(".zip") != std::string::npos;
+    return underAppData || zipName;
+}
+
 // ------------------------------------------------------------ Application
 bool Application::Init(void* wnd, uint32_t w, uint32_t h, const std::string& root) {
+    tempFolder_ = RunningFromZipTemp();
     pw_ = w; ph_ = h;
     jobs_.Start();
 
@@ -288,6 +308,13 @@ void Application::Frame() {
         gfx::DrawTextCentered(p, 640, 124, 19,
             "Saving failed - move the game to a folder it can write to, or the next launch loses this session",
             gfx::RGB(1.f, 0.92f, 0.88f));
+    } else if (tempFolder_) {
+        // Saving works here, which is the trap: the folder is Windows' temporary one and gets deleted.
+        gfx::Painter p = gfx::MakePainter(svc_);
+        p.Fill(0, 118, 1280, 30, gfx::RGB(0.55f, 0.33f, 0.02f, 0.94f));
+        gfx::DrawTextCentered(p, 640, 124, 19,
+            "This copy is running from inside the zip - extract the folder first, or Windows will delete your village",
+            gfx::RGB(1.f, 0.97f, 0.9f));
     }
     if (fade_ > 0.0) {                     // fade-in overlay on the 1280x720 canvas
         Vec2 c = render_->CanvasSize();

@@ -1853,3 +1853,13 @@ its HUD, troop bar, deploy hint and field correct (br1_battle_resize.png). A sma
 the whole 1280x720 design, HUD and both rails included, just smaller (small1_900x600.png) - so shrinking the
 window does not push the Shop/Build rail off screen. The campaign's LOCKED rows are also correct: a level with
 stars is always open even when an earlier one has none (that is the documented save-written-mid-chain case).
+
+A Windows trap worth a banner: double-clicking the .exe inside the zip (instead of extracting it) makes Windows
+run the game out of %TEMP%\Temp1_<name>.zip\, and Windows deletes that later, taking save/ with it. Saving works
+there, so the save-failure banner never fires and the player loses everything without a warning. The app now
+checks its working directory at startup and, when it is the extracted-into-Temp shape (a Temp folder under
+AppData, or a Temp path carrying a .zip name - not merely any folder called Temp, so a copy the player made in
+C:\Temp is left alone), keeps an orange banner up on every screen: "This copy is running from inside the zip -
+extract the folder first, or Windows will delete your village". Proved by running the same binary from
+/tmp/zt/AppData/Local/Temp/Temp1_CastleSiege-windows-x64.zip/game (banner, tz1_zip_warning.png) and from the
+repo (no banner, tz2_no_warning.png). The save-failure banner still takes precedence when both apply.

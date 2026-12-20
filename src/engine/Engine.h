@@ -246,6 +246,7 @@ private:
     InputState input_{};
     uint32_t pw_ = 1, ph_ = 1;
     double last_ = 0, acc_ = 0;
+    bool tempFolder_ = false;           // started from inside a zip: Windows runs it out of %TEMP%
 };
 
 } // namespace cs

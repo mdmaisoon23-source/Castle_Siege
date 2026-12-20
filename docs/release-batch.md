@@ -3,7 +3,13 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha a32dcb9, asset 910085985, sha256 d96daadd)
+## In the published APK now (sha ad477fe + the zip warning, asset pending, sha256 pending)
+- Running the game by double-clicking the .exe inside the zip is a trap on Windows: it runs from a temporary
+  folder that Windows later deletes, so the village goes with it. The game now says so with an orange banner
+  telling him to extract the folder first.
+- The Windows title bar and taskbar read "Castle Siege" instead of "Castle Siege (dev)".
+
+### Earlier batch (sha a32dcb9, asset 910085985, sha256 d96daadd)
 - The "your save could not be read" message no longer promises a kept copy (save/castle.sav.bad) when the save
   folder is read-only and the file could not actually be moved aside; it says that instead. Published together
   with the corrected release page so both downloads are the same code.
@@ -168,4 +174,4 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- The Windows title bar and taskbar read "Castle Siege" instead of "Castle Siege (dev)".
+(nothing yet)
