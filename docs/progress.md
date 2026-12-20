@@ -1703,3 +1703,9 @@ Proved on the harness by writing the queue into the save directly (one Infantry,
   no catch-up without a gap.
 - the same 60-second troop with the autosave running -> `trainingentry 0 44.100 60.000` after a 16 second
   run, so the queue now advances while the village screen is the one on screen.
+
+The peace treaty was left out of the closed-time catch-up. The last batch said the treaty counted down the
+same way as build and research time; it did not - it was ticked in Update only, so it froze while the game was
+shut. It is now advanced by the same elapsed gap on entry. Proved by writing peace 1000 into the save: with
+`saved` 60 seconds before launch the treaty came back at 924.1 seconds (60 second gap plus the 16 second run),
+and with `saved` at launch at 984.1 (the run alone).

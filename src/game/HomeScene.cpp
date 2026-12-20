@@ -464,7 +464,12 @@ private:
             const long long gap = now - save.saved_at;
             if (gap > 0) {
                 const float elapsed = (float)std::min<long long>(gap, 7LL * 86400LL);
-                if (elapsed > 1.f) { TickTimers(elapsed); TickTraining(elapsed); }
+                if (elapsed > 1.f) {
+                    TickTimers(elapsed);
+                    TickTraining(elapsed);
+                    // the peace treaty is a plain countdown, ticked in Update like the others
+                    peace_ = std::max(0.f, peace_ - elapsed);
+                }
             }
         }
     }

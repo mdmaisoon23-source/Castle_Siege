@@ -138,3 +138,5 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
+- Peace treaty: it now counts down while the game is closed like the other timers. The previous batch claimed
+  it already did; it was only ticked while the village was drawing.
