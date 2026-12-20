@@ -3,7 +3,7 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha pending, asset pending)
+## In the published APK now (sha 1641101, asset 911006227, sha256 913e05c1)
 - Upgrade screen: a building that is already going up no longer shows a live green UPGRADE with a price that
   the game then refuses. The row says "Building - 11m 32s left" and the button is a grey plate with the time.
 - Build screen: with all four builders busy, a row you can afford shows a grey "BUSY 4/4" plate instead of a
