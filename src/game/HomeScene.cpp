@@ -136,6 +136,15 @@ public:
         goalsHot_ = Hit(goalsR_);
         nextHot_ = nextObj_ >= 0 && Hit(nextR_);
         // A maxed building has nothing to upgrade: no hotspot, so the plate below is decoration only.
+        if (std::getenv("CS_DEBUG_UPGRADE") && sel_ >= 0) {
+            static float dbgT = 0.f;
+            if (dbgT <= 0.f) { dbgT = 0.5f;
+                const Cell& c = cells_[sel_];
+                std::fprintf(stderr, "[up] sel %d c=%c type=%d lvl=%d rem=%.2f hitBtn=%d hitPanel=%d mx=%.0f my=%.0f age=%d need=%d\n",
+                    sel_, c.c, c.type, c.level, c.construction_remaining, (int)Hit(upgradeR_), (int)Hit({420,606,460,100}),
+                    mx_, my_, Age(), c.type < 0 ? -1 : BuildingAgeRequired(c.type, c.level + 1));
+            } else dbgT -= 0.016f;
+        }
         upgradeHot_ = sel_ >= 0 && !moveMode_ && Hit(upgradeR_) &&
                       cells_[sel_].level < kMaxLevel && cells_[sel_].construction_remaining <= 0.f &&
                       (cells_[sel_].type < 0 || Age() >= BuildingAgeRequired(cells_[sel_].type, cells_[sel_].level + 1));
@@ -240,6 +249,8 @@ public:
             if (in.mouseReleased && drag_ >= 0) { DropDrag(); return; }
         }
         if (in.mouseReleased) {
+            if (std::getenv("CS_DEBUG_UPGRADE")) std::fprintf(stderr, "[rel] mx=%.0f my=%.0f swallow=%d upHot=%d sel=%d log=%d goals=%d move=%d atk=%d back=%d set=%d build=%d upBtn=%d army=%d shop=%d res=%d camp=%d\n",
+                mx_, my_, (int)swallowTap_, (int)upgradeHot_, sel_, (int)logHot_, (int)goalsHot_, (int)moveHot_, (int)attackHot_, (int)backHot_, (int)settingsHot_, (int)builderHot_, (int)upgradeBtnHot_, (int)armyHot_, (int)shopHot_, (int)researchHot_, (int)campaignHot_);
             if (swallowTap_) { swallowTap_ = false; return; }   // that release ended a pan, not a tap
             if (logHot_) { s_->changeScene(CreateBattleLogScene()); return; }
             if (goalsHot_ || nextHot_) { s_->changeScene(CreateObjectivesScene()); return; }
@@ -529,6 +540,7 @@ private:
         cost[0] = 30 * lv; cost[1] = 20 * lv; cost[2] = 10 * lv;
     }
     void DoRepair() {
+        if (std::getenv("CS_DEBUG_UPGRADE")) std::fprintf(stderr, "[repair] sel=%d\n", sel_);
         Cell& c = cells_[sel_];
         int cost[3]; RepairCost(c, cost);
         for (int i = 0; i < 3; ++i) if (res_[i] < cost[i]) { Toast("Not enough resources to repair"); return; }
@@ -539,6 +551,7 @@ private:
     }
 
     void DoUpgrade() {
+        if (std::getenv("CS_DEBUG_UPGRADE")) std::fprintf(stderr, "[do0] sel=%d n=%d\n", sel_, (int)cells_.size());
         s_->audio->PlayEvent("ui/click");
         if (sel_ < 0 || sel_ >= (int)cells_.size()) return;
         Cell& c = cells_[sel_];
@@ -554,6 +567,8 @@ private:
         int cost[3];
         if (isKeep) { cost[0] = 0; cost[1] = KeepUpgradeCostWood(c.level); cost[2] = 0; }
         else BuildingUpgradeCost(c.type, c.level, cost);
+        if (std::getenv("CS_DEBUG_UPGRADE")) std::fprintf(stderr, "[do] sel=%d c=%c lvl=%d cost=%d,%d,%d res=%.0f,%.0f,%.0f busy=%d damaged=%d\n",
+            sel_, c.c, c.level, cost[0], cost[1], cost[2], res_[0], res_[1], res_[2], builders_busy_, (int)c.damaged);
         for (int i = 0; i < 3; ++i) if (res_[i] < cost[i]) { Toast("Not enough resources to upgrade"); return; }
         for (int i = 0; i < 3; ++i) res_[i] -= cost[i];
         c.construction_total = isKeep ? (float)KeepUpgradeSeconds(c.level) : (float)BuildingUpgradeSeconds(c.type, c.level);
@@ -1680,7 +1695,12 @@ private:
                               maxed ? "Max" : (gated ? ("Age " + std::to_string(BuildingAgeRequired(c.type, c.level + 1))) : "Upgrade"),
                               (maxed || gated) ? RGB(0.88f, 0.88f, 0.90f) : RGB(1, 1, 1));
         if (!maxed) {   // at max level the plate already says so; a second "Max level" line just repeated it
-            int cost[3]; BuildingUpgradeCost(c.type, c.level, cost);
+            int cost[3];
+            // The Keep has no building type (type -1) and its own wood-only price. Asking the building
+            // table for it returned the generic 100/100/50, so the plate quoted one price and DoUpgrade
+            // charged another (400 wood at level 1). Same rule the Upgrade screen already uses.
+            if (c.type < 0) { cost[0] = 0; cost[1] = KeepUpgradeCostWood(c.level); cost[2] = 0; }
+            else BuildingUpgradeCost(c.type, c.level, cost);
             DrawCostLine(p, "Cost", cost);
         }
     }

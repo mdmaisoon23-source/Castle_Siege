@@ -1612,3 +1612,11 @@ row's BUILD button, click the back arrow, click an open tile - the save ends wit
 queue was consumed), one more `building` line than it started with, and 125 food spent. So buy-in-Build ->
 place-on-Home works end to end. Give the clicks ~120 frames apart; 40 frames is too tight and the purchase is
 dropped.
+
+The Keep's upgrade plate quoted one price and charged another. Selecting the Keep showed "Cost 100 / 100 / 50"
+because the panel asked BuildingUpgradeCost(-1, level) - the generic row of the building table - while
+DoUpgrade() takes the Keep's own wood-only path (KeepUpgradeCostWood). At level 1 that is 400 wood and no food
+or stone, so the plate under-quoted wood by 4x and invented two resources the upgrade never touches. The plate
+now uses the same branch as the Upgrade screen (and as DoUpgrade): wood only, 400 at level 1. Photographed at
+1280x720 after repairing the fixture's Keep (the raid test had left it damaged, which swaps the plate for
+Repair): the panel reads "Cost 400" with the wood icon and nothing else - w32_keep_upgrade_cost.png.
