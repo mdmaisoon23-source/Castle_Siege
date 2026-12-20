@@ -392,7 +392,11 @@ private:
         if (cs::SaveWasUnreadable()) {
             // Neither the save nor its backup could be read: the old file is kept as .bad and this is a
             // fresh castle. Say so, or he finds his village replaced and nothing explaining why.
-            Toast("Your save could not be read - kept as save/castle.sav.bad, new village started");
+            // Only promise the kept copy when the file really was moved aside; a save folder that cannot be
+            // written (which is how the save got damaged in the first place) leaves nothing to keep.
+            Toast(cs::SaveUnreadableKept()
+                      ? "Your save could not be read - kept as save/castle.sav.bad, new village started"
+                      : "Your save could not be read and could not be moved aside - a new village was started");
             toastT_ = 12.f;
         }
         if (save.recovered) {

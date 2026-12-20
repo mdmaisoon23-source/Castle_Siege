@@ -1834,3 +1834,11 @@ came up across the phone screen exactly as on the desktop (emu_save_banner_phone
 the immersive layout intact. The folder's permissions were put back and the arm64 build rebuilt from the same
 commit hashes identically to the library inside the published APK (fa9193c3), so the APK on the release is
 the code that was exercised.
+
+Proved on the phone as well (writable save folder, damaged castle.sav and .bak): the file is moved aside as
+castle.sav.bad and the message says so (emu_unreadable_phone_kept.png). Doing that on the emulator also turned
+up a false statement: when the save folder itself cannot be written - which is how a save gets damaged in the
+first place - the rename to .bad fails, yet the message still promised a kept copy that did not exist. The
+message now depends on whether the file was really moved aside: "kept as save/castle.sav.bad" only when it was,
+otherwise "Your save could not be read and could not be moved aside - a new village was started"
+(uk2_notkept.png). The kept case is unchanged (uk1_kept.png, log line "kept as").

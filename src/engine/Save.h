@@ -87,4 +87,8 @@ bool SaveWriteFailed();
 // finding his castle gone.
 bool SaveWasUnreadable();
 
+// Whether that damaged file could actually be moved aside. False when the save folder itself cannot be
+// written, and then nothing was kept - the message must not promise a .bad copy that does not exist.
+bool SaveUnreadableKept();
+
 } // namespace cs

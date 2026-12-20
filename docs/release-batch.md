@@ -163,4 +163,5 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-(nothing yet)
+- The "your save could not be read" message no longer promises a kept copy (save/castle.sav.bad) when the save
+  folder is read-only and the file could not actually be moved aside; it says so instead.
