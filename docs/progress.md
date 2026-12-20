@@ -1803,3 +1803,9 @@ creates no .bad and shows no toast.
 
 The toast box also had no width limit, so that line ran off both edges and lost its first and last words
 (un1_save_unreadable.png); a toast wider than the canvas now shrinks its font until it fits.
+
+The published code was run on the Android emulator, not just on the desktop harness: an x86_64 build of 2144cec
+installs, launches, passes the title and draws the village with the HUD and resource bars correct and no
+"save" banner (the folder is writable), so the save-failure and unreadable-save changes do not disturb the
+phone path. emu_banner_build_home.png. The arm64 libmain.so rebuilt from the same commit hashes identically to
+the one in the published APK (18c4e227), so the APK on the release is the code that was exercised.
