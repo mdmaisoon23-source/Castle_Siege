@@ -3,7 +3,13 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha ba69d55, asset 909410021, sha256 c0ff1707)
+## In the published APK now (sha 934a60c, asset 909679518, sha256 922dfc27)
+- Village: a save that cannot be written is no longer silent. If the game cannot write its save folder
+  (unzipped into Program Files, a read-only drive, a full disk) a red banner says "Saving failed - move the
+  game to a folder it can write to, or the next launch loses this session" instead of letting him play on and
+  lose the whole session at the next launch.
+
+### Earlier batch (sha ba69d55, asset 909410021, sha256 c0ff1707)
 - Shop: a crate only sells if the village can store all of it. Buying past the cap used to take the gold
   and then quietly drop the resources the next time Home opened, because the Shop's own ceiling was
   1,000,000 and Home trims to the storage cap on load. A crate that will not fit is greyed out like one you
@@ -144,6 +150,4 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- A save that fails is no longer silent. If the game cannot write its folder (unzipped into Program Files, a
-  read-only drive, a full disk) a red banner says so and tells him to move it, instead of letting him play on
-  and lose the session at the next launch.
+(nothing yet)
