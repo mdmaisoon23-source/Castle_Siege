@@ -1772,3 +1772,14 @@ Delivery integrity of the two downloads on the release link, checked against the
   to keep assets/ next to the exe and that the save lands in save\ beside it.
 - APK (asset 909410021): lib/arm64-v8a only (libmain.so, libSDL2.so, libc++_shared.so), 29 assets, manifest and
   classes.dex, so it is an arm64-only package as intended and carries its assets.
+
+A failed save was silent. Every write in the village ignored SaveGame's return value, so if the game could not
+write its folder - unzipped into Program Files, a read-only drive, a full disk - the player kept playing and
+lost the whole session on the next launch, with nothing on screen to say so. All four village writes now go
+through one helper that keeps a red banner up while writes are failing: "Saving failed - move the game to a
+folder it can write to, or the next launch loses this session", plus a one-off toast, rate-limited so it does
+not repeat every autosave.
+
+Proved by making the save folder read-only (chmod 500 save) and running the village for 26 seconds: the log
+shows three "[save] write failed" lines and the banner is on screen (sv4_save_failed_banner.png); the save file
+itself was not touched. With the folder writable the same run writes normally and no banner appears.

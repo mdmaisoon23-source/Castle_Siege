@@ -195,6 +195,8 @@ public:
         }
         TickTimers(dt);
         TickTraining(dt);
+        if (saveWarnT_ > 0.f) saveWarnT_ = std::max(0.f, saveWarnT_ - dt);
+        if (saveFailT_ > 0.f) saveFailT_ = std::max(0.f, saveFailT_ - dt);
 
         LayoutHud();
         hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
@@ -283,6 +285,12 @@ public:
             float w = p.TextWidth(toast_, 24) + 40;
             p.Fill(640 - w / 2, 492, w, 44, RGB(0.05f, 0.06f, 0.1f, 0.75f * a));
             gfx::DrawTextCentered(p, 640, 500, 24, toast_, RGB(1, 0.95f, 0.75f, a));
+        }
+        if (saveFailT_ > 0.f) {                       // stays up while writes keep failing
+            p.Fill(0, 118, 1280, 30, RGB(0.45f, 0.06f, 0.06f, 0.92f));
+            gfx::DrawTextCentered(p, 640, 124, 19,
+                "Saving failed - move the game to a folder it can write to, or the next launch loses this session",
+                RGB(1.f, 0.92f, 0.88f));
         }
         DrawBattle(p);
         DrawRaidCard(p);
@@ -436,7 +444,7 @@ private:
                         sb.remaining_secs = c.construction_remaining; sb.total_secs = c.construction_total; sb.is_upgrade = c.is_upgrade;
                         save.buildings.push_back(sb);
                     }
-                    cs::SaveGame(save);
+                    Persist(save);
                     Toast("New building placed. Use Move to arrange it");
                 }
                 else if (noRoom) Toast("No free tile for new building");
@@ -543,7 +551,7 @@ private:
         save.exists = true;
         for (int i = 0; i < kSaveTroopTypes; ++i) save.army[i] = army_[i];
         save.training = train_;
-        cs::SaveGame(save);
+        Persist(save);
     }
 
     // Per-cell production and storage, covering base-layout cells and bought cells (type >= 0).
@@ -844,7 +852,7 @@ private:
             sb.damaged = c.damaged ? 1 : 0;
             save.buildings.push_back(sb);
         }
-        cs::SaveGame(save);
+        Persist(save);
     }
     void LoadLayout() {
         auto& v = SavedLayout();
@@ -934,6 +942,20 @@ private:
     }
     void Toast(const std::string& s) { toast_ = s; toastT_ = 2.2f; }
 
+    // A write that fails used to be silent: the player kept playing and lost everything on the next launch.
+    // The folder he unzipped into may not be writable (Program Files), so say it, at most every half minute.
+    bool Persist(const cs::SaveData& d) {
+        if (cs::SaveGame(d)) { saveWarnT_ = 0.f; return true; }
+        std::fprintf(stderr, "[save] write failed\n");
+        saveFailT_ = 12.f;                            // the banner stays while this keeps being refreshed
+        if (saveWarnT_ <= 0.f) {
+            Toast("Could not save - the game can't write to its save folder");
+            toastT_ = 6.f;
+            saveWarnT_ = 30.f;
+        }
+        return false;
+    }
+
     // Objectives pay out as soon as they are met, the way the real game's do. Home is the one screen
     // the player always comes back to, so the check lives here: every entry (from a battle, an
     // upgrade, a research finishing) settles whatever is now true and tells them what paid.
@@ -961,7 +983,7 @@ private:
         int paid[cs::kObjectiveCount] = {};
         const int n = cs::ObjectivesSettle(d, paid, cs::kObjectiveCount);
         if (n <= 0) return;
-        cs::SaveGame(d);
+        Persist(d);
         gold_ = d.gold;
         int gold = 0;
         for (int i = 0; i < n; ++i) gold += cs::ObjectiveAt(paid[i]).gold;
@@ -1771,6 +1793,8 @@ private:
     float t_ = 0, mx_ = 0, my_ = 0, peace_ = 0, toastT_ = 0, saveT_ = 0;
     std::string toast_;
     int builders_busy_ = 0;
+    float saveWarnT_ = 0.f;   // rate-limits the "could not save" toast
+    float saveFailT_ = 0.f;   // counts down while writes keep failing; drives the banner
     // The training queue, carried here as well as on the Army screen: troops have to keep training while
     // you are building, fighting or away from the game, not only while the Army screen is open.
     std::vector<cs::SavedTraining> train_;

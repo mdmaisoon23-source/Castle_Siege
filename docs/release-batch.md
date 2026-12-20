@@ -144,3 +144,6 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
+- A save that fails is no longer silent. If the game cannot write its folder (unzipped into Program Files, a
+  read-only drive, a full disk) a red banner says so and tells him to move it, instead of letting him play on
+  and lose the session at the next launch.
