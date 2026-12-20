@@ -3,7 +3,7 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha 2a2ebe6, asset 910643633, sha256 8a67222b)
+## In the published APK now (sha 541c5d5, asset 910883356, sha256 ee63ee93)
 - Upgrade screen: a building that is already going up no longer shows a live green UPGRADE with a price that
   the game then refuses. The row says "Building - 11m 32s left" and the button is a grey plate with the time.
 - Build screen: with all four builders busy, a row you can afford shows a grey "BUSY 4/4" plate instead of a
@@ -179,6 +179,9 @@ Publish when the batch is worth installing, not after each fix.
 - Phones wider than 16:9: Shop, Research, Army, Build, Goals and the rest no longer leave a black strip
   down the right side; the ground now fills the screen.
 
+## In the same APK, one more touch fix
+- Pinch zoom: letting go of a two-finger pinch no longer lands as a tap, so pinching with a thumb near the
+  right rail no longer opens whatever was under the first finger (usually the Shop).
+
 ## Pending in the next batch
-- Pinch zoom: letting go of a two-finger pinch no longer lands as a tap. Before, pinching with a thumb near the
-  right rail opened whatever was under the first finger (usually the Shop); the release is swallowed now.
+(nothing yet)
