@@ -1847,3 +1847,9 @@ Stability soak: the village ran 100 seconds with a forced raid on entry (CS_TEST
 villagers, production, the raid card, the damage pass and the 10-second autosaves all ran, no crash, no assert,
 and the save on disk was rewritten with its .bak (2423 bytes). The battle screens, Shop, Army, Research,
 Settings, Objectives, Campaign and the Battle Log were all opened in this stretch without a crash either.
+
+Two more usability checks with no change needed. A battle resized mid-fight from 1280x720 to 1920x1080 keeps
+its HUD, troop bar, deploy hint and field correct (br1_battle_resize.png). A small window (900x600) still shows
+the whole 1280x720 design, HUD and both rails included, just smaller (small1_900x600.png) - so shrinking the
+window does not push the Shop/Build rail off screen. The campaign's LOCKED rows are also correct: a level with
+stars is always open even when an earlier one has none (that is the documented save-written-mid-chain case).
