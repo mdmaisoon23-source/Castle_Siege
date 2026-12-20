@@ -150,5 +150,8 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
+- A save that cannot be read no longer starts a fresh village in silence: the old file is kept as
+  save/castle.sav.bad and the village says "Your save could not be read" when it opens, instead of the next
+  autosave writing over a castle he could still have recovered.
 - The "saving failed" warning now appears on every screen, not only the village: a purchase in the Shop, a
   training at the Army Camp, an upgrade or a research that cannot be written says so where he did it.

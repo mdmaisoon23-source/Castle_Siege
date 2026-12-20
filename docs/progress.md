@@ -1792,3 +1792,14 @@ whichever scene is on screen. Proved: with the save folder read-only, a training
 not be written shows the banner on the Army Camp screen (sb2_army_save_failed.png); the same run with the
 folder writable shows no banner on the village (sb3_no_banner.png). The village keeps its one-off toast, which
 names the same cause.
+
+A save that could not be read was silent too. If the save file was there but unparseable and the .bak was no
+good either, the game quietly started a new village and the next autosave wrote over the file - his castle
+gone with nothing on screen. The damaged file is now kept as save/castle.sav.bad (so it can still be looked
+at) and the village says so on entry: "Your save could not be read - kept as save/castle.sav.bad, new village
+started". Proved with a garbage castle.sav and a garbage .bak: the log line is written, the .bad file holds
+the original bytes, and the toast is on screen (un2_save_unreadable.png). A healthy save with a healthy .bak
+creates no .bad and shows no toast.
+
+The toast box also had no width limit, so that line ran off both edges and lost its first and last words
+(un1_save_unreadable.png); a toast wider than the canvas now shrinks its font until it fits.

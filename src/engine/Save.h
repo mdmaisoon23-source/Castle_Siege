@@ -82,4 +82,9 @@ bool SaveGame(const SaveData& data, const std::string& path = "save/castle.sav")
 // draws its "saving failed" banner from this, so one check covers every screen.
 bool SaveWriteFailed();
 
+// True when the save file was there but could not be read and no backup could stand in for it. The
+// damaged file is kept (renamed to .bad) and the player gets a new village, so he is told instead of
+// finding his castle gone.
+bool SaveWasUnreadable();
+
 } // namespace cs

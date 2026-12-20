@@ -280,10 +280,14 @@ public:
         if (!battleOn_) { DrawHud(p); DrawInfo(p); }
         if (toastT_ > 0) {
             float a = std::min(1.f, toastT_);
-            // over the field, not the top strip: a long line used to run into the resource bars on the right
-            float w = p.TextWidth(toast_, 24) + 40;
+            // over the field, not the top strip: a long line used to run into the resource bars on the right.
+            // A line longer than the canvas is shrunk until it fits - it used to run off both edges and lose
+            // its first and last words.
+            float size = 24.f;
+            while (size > 14.f && p.TextWidth(toast_, size) > 1200.f) size -= 1.f;
+            float w = p.TextWidth(toast_, size) + 40;
             p.Fill(640 - w / 2, 492, w, 44, RGB(0.05f, 0.06f, 0.1f, 0.75f * a));
-            gfx::DrawTextCentered(p, 640, 500, 24, toast_, RGB(1, 0.95f, 0.75f, a));
+            gfx::DrawTextCentered(p, 640, 500, size, toast_, RGB(1, 0.95f, 0.75f, a));
         }
         DrawBattle(p);
         DrawRaidCard(p);
@@ -382,6 +386,12 @@ private:
         cs::SaveData save;
         bool loaded = cs::LoadGame(save) && save.exists;
         if (loaded && save.peace >= 0.f) peace_ = save.peace;   // a save that has one keeps its own countdown
+        if (cs::SaveWasUnreadable()) {
+            // Neither the save nor its backup could be read: the old file is kept as .bad and this is a
+            // fresh castle. Say so, or he finds his village replaced and nothing explaining why.
+            Toast("Your save could not be read - kept as save/castle.sav.bad, new village started");
+            toastT_ = 12.f;
+        }
         if (save.recovered) {
             // A rollback to an older copy is worth a longer look than an ordinary toast.
             Toast("Save was damaged - restored from the last backup");

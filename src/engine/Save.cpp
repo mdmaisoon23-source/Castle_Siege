@@ -326,6 +326,11 @@ bool LoadOne(SaveData& out, const std::string& path) {
 
 }  // namespace
 
+// See Save.h. Set when the main save could not be read and no backup could replace it.
+static bool gSaveWasUnreadable = false;
+
+bool SaveWasUnreadable() { return gSaveWasUnreadable; }
+
 bool LoadGame(SaveData& out, const std::string& path) {
     if (LoadOne(out, path)) return true;
 
@@ -342,7 +347,14 @@ bool LoadGame(SaveData& out, const std::string& path) {
         std::fprintf(stderr, "[save] main save unreadable, recovered from %s.bak\n", path.c_str());
         return true;
     }
-    std::fprintf(stderr, "[save] main save unreadable and no usable backup at %s.bak\n", path.c_str());
+    // Neither the save nor its backup can be read. Keep the damaged file instead of letting the next
+    // autosave write over it, and tell the player his castle could not be loaded.
+    std::error_code kec;
+    std::filesystem::remove(path + ".bad", kec);
+    std::filesystem::rename(path, path + ".bad", ec);
+    gSaveWasUnreadable = (path == "save/castle.sav");
+    std::fprintf(stderr, "[save] main save unreadable and no usable backup at %s.bak (kept as %s.bad)\n",
+                 path.c_str(), path.c_str());
     return false;
 }
 
