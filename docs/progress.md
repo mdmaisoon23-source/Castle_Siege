@@ -1688,3 +1688,18 @@ Proved on the harness by writing the save directly (Keep, level 1, 30,000 game s
 - the same save with `saved` set at launch -> 30,000 fell only to 27,710, the 16 seconds the game actually
   ran, so there is no catch-up without a gap (x2_offline_nogap.png).
 A shorter run of the same test (600 game seconds left, 120 second gap) also completed, level 1 -> 2.
+
+Troops only trained while the Army screen was open - the queue was ticked in ArmyScene::Update and nowhere
+else, so queueing ten troops and going back to the village, or to a battle, left the queue frozen until you
+opened that screen again, and closing the game froze it too. The village now carries the queue as well
+(HomeScene::TickTraining, real seconds like the Army screen): it advances every frame, adds a finished troop
+to the army and writes the queue back at once, and the ten-second autosave now persists the queue and army
+counts instead of leaving them to the Army screen.
+
+Proved on the harness by writing the queue into the save directly (one Infantry, the fixture's army[0] = 41):
+- 5 seconds left on the troop, save written 60 seconds before launch -> on entry army[0] 41 -> 42 and the
+  queue emptied, so the closed time was trained through.
+- 60 seconds left, save written at launch -> army unchanged and the queue still held one troop, so there is
+  no catch-up without a gap.
+- the same 60-second troop with the autosave running -> `trainingentry 0 44.100 60.000` after a 16 second
+  run, so the queue now advances while the village screen is the one on screen.

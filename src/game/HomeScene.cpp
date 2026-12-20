@@ -194,6 +194,7 @@ public:
             if (drag_ < 0) SaveLayout();
         }
         TickTimers(dt);
+        TickTraining(dt);
 
         LayoutHud();
         hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
@@ -454,12 +455,16 @@ private:
         sel_ = hover_ = -1;
         // Catch the timers up for the time the game spent closed. A save written before this field
         // existed carries saved_at = 0 and simply gets no catch-up rather than a guessed one.
+        if (loaded) {
+            train_ = save.training;
+            for (int i = 0; i < kSaveTroopTypes; ++i) army_[i] = save.army[i];
+        }
         if (loaded && save.saved_at > 0) {
             const long long now = (long long)std::time(nullptr);
             const long long gap = now - save.saved_at;
             if (gap > 0) {
                 const float elapsed = (float)std::min<long long>(gap, 7LL * 86400LL);
-                if (elapsed > 1.f) TickTimers(elapsed);
+                if (elapsed > 1.f) { TickTimers(elapsed); TickTraining(elapsed); }
             }
         }
     }
@@ -506,6 +511,31 @@ private:
                 SaveLayout();
             }
         }
+    }
+
+    // Troops train in real seconds, the same clock the Army screen uses. Anything that finishes is added
+    // to the army and written straight back, so the count survives leaving the village.
+    void TickTraining(float dtReal) {
+        if (train_.empty() || dtReal <= 0.f) return;
+        bool done = false;
+        float left = dtReal;
+        while (!train_.empty()) {
+            train_.front().remaining -= left;
+            if (train_.front().remaining > 0.f) break;
+            const int tr = train_.front().troop;
+            if (tr >= 0 && tr < kSaveTroopTypes) ++army_[tr];
+            left = -train_.front().remaining;   // the rest of the gap carries to the next troop
+            train_.erase(train_.begin());
+            done = true;
+            if (left <= 0.f) break;
+        }
+        if (!done) return;
+        cs::SaveData save;
+        cs::LoadGame(save);
+        save.exists = true;
+        for (int i = 0; i < kSaveTroopTypes; ++i) save.army[i] = army_[i];
+        save.training = train_;
+        cs::SaveGame(save);
     }
 
     // Per-cell production and storage, covering base-layout cells and bought cells (type >= 0).
@@ -792,6 +822,8 @@ private:
         save.hasGold = true;
         save.pennants = pennants_;
         save.peace = peace_;
+        for (int i = 0; i < kSaveTroopTypes; ++i) save.army[i] = army_[i];   // the queue is ticked here too
+        save.training = train_;
         for (int i = 0; i < kResearchN; ++i) save.research[i] = researchLv_[i];
         save.research_active = researchActive_;
         save.research_remaining = researchRemaining_;
@@ -1731,6 +1763,10 @@ private:
     float t_ = 0, mx_ = 0, my_ = 0, peace_ = 0, toastT_ = 0, saveT_ = 0;
     std::string toast_;
     int builders_busy_ = 0;
+    // The training queue, carried here as well as on the Army screen: troops have to keep training while
+    // you are building, fighting or away from the game, not only while the Army screen is open.
+    std::vector<cs::SavedTraining> train_;
+    int army_[kSaveTroopTypes] = {};
     bool atlasOk_ = false;
     TextureHandle atlas_ = 0;
     std::vector<Cell> cells_; std::vector<Dec> decor_; std::vector<Item> items_;

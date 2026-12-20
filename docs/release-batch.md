@@ -135,3 +135,6 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
+- Army Camp: troops keep training while you are on any other screen and while the game is closed. The queue
+  only advanced while the Army screen was open, so queueing troops and going back to the village left them
+  frozen.
