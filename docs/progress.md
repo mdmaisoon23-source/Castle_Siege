@@ -1633,3 +1633,12 @@ bar sat at the bottom. It was the capture, not the game: CaptureFramebufferPpm r
 but asked for the canvas viewport's width and height, so on a letterboxed window it cropped the wrong region.
 It now reads from the viewport origin, and the same window photographs complete. Any earlier shot taken on a
 non-16:9 window is worth re-taking if its layout mattered.
+
+Wide-window taps, second pass: on the home screen the right rail is reached by a real click at the window edge
+(BUILD opened the Build screen at 1600x900, wa_build_click_1600x900.png; the same click height at 1600x720
+opened Upgrade, wb_shop_click_1600x720.png), so the rail hit rects follow uiShift and are not left behind in
+the old 1280 column. The Build and Upgrade screens at both sizes fill the window with no bare strip.
+
+A 4:3 window (1024x768) letterboxes and keeps the whole HUD: name plate, both resource rows, both rails and the
+NEXT strip all fit (r4_home_1024x768_fixed.png). The earlier 1024x768 shot (w153) was taken before the capture
+fix and was cropped 96px too high, so anything read off it about 4:3 was reading the crop, not the layout.
