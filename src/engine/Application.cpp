@@ -277,6 +277,28 @@ void Application::Frame() {
         }
     }
 
+    // Dev harness: CS_TEST_PINCH="x0,y0,x1,y1" puts two fingers down at those window pixels on
+    // frame 40 and spreads them apart over 20 frames, through the same OnPointer path the Android
+    // build uses for SDL_FINGER*, so the village pinch-zoom gesture can be photographed.
+    static const char* pinchEnv = std::getenv("CS_TEST_PINCH");
+    static bool pinchParsed = false;
+    static float pz0x = 0, pz0y = 0, pz1x = 0, pz1y = 0;
+    if (!pinchParsed && pinchEnv) {
+        pinchParsed = std::sscanf(pinchEnv, "%f,%f,%f,%f", &pz0x, &pz0y, &pz1x, &pz1y) == 4;
+    }
+    if (pinchParsed) {
+        const float midx = (pz0x + pz1x) * 0.5f, midy = (pz0y + pz1y) * 0.5f;
+        const float k = std::clamp((frameCount - 40) / 20.f, 0.f, 1.f);
+        const float spread = 1.f + 0.7f * k;
+        if (frameCount >= 40 && frameCount <= 60) {
+            OnPointer(101, midx + (pz0x - midx) * spread, midy + (pz0y - midy) * spread, true);
+            OnPointer(102, midx + (pz1x - midx) * spread, midy + (pz1y - midy) * spread, true);
+        } else if (frameCount == 61) {
+            OnPointer(101, midx + (pz0x - midx) * 1.7f, midy + (pz0y - midy) * 1.7f, false);
+            OnPointer(102, midx + (pz1x - midx) * 1.7f, midy + (pz1y - midy) * 1.7f, false);
+        }
+    }
+
     // Dev harness: CS_TEST_CURSOR="px,py" parks the mouse at that window pixel every frame, so
     // mouse-edge camera behaviour can be photographed without a window manager.
     static const char* cursorEnv = std::getenv("CS_TEST_CURSOR");

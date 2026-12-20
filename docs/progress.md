@@ -1895,3 +1895,10 @@ Published the Build BUSY 4/4 plate together with the Upgrade row fix (APK asset 
 libmain 7ff8a1b5, built from 2a2ebe6). Also checked with no change needed: the village home screen at 3840x2160
 and 2560x1080 ultrawide, the battle result card at 2560x1080, the Build plates at 1280x720 and the Upgrade rows
 at 2400x1080.
+
+Pinch zoom was the last caveat I could not test: the emulator here takes single taps only, so the release page
+had to say "pinch is unverified". Added a harness hook that pushes two synthetic fingers through the same
+OnPointer path the Android build uses for SDL_FINGER events, spreading 200px apart to 340px over 20 frames.
+The village zooms to 1.7x with the HUD unchanged and the camera pulled toward the pinch midpoint
+(pz0.png baseline / pz1.png after the gesture), so the gesture code and the pointer plumbing are both proved;
+a real two-finger gesture on a physical phone still is not.
