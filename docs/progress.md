@@ -1709,3 +1709,15 @@ same way as build and research time; it did not - it was ticked in Update only, 
 shut. It is now advanced by the same elapsed gap on entry. Proved by writing peace 1000 into the save: with
 `saved` 60 seconds before launch the treaty came back at 924.1 seconds (60 second gap plus the 16 second run),
 and with `saved` at launch at 984.1 (the run alone).
+
+Resources stopped while the game was closed: farms, mills and quarries were only advanced by the village
+frame update, so coming back after a night out found the same numbers. The closed-time catch-up now grants
+production for the elapsed gap as well, up to the storage caps, so the storages are full when he returns and
+never over.
+
+Proved by writing resources 100000 / 100000 / 50000 into the save:
+- `saved` 300 seconds before launch -> food 126,913, wood 111,117, stone 55,813 on return.
+- the same save with `saved` at launch -> food 101,359, wood 100,560, stone 50,295, which is the ~16 second
+  run alone at the village's ~85 food a second. The 300 second gap accounts for the rest.
+A missing save still starts a fresh village cleanly (no `saved` line, resources 43,815 / 46,745 / 17,033 after
+the run, no error in the log).

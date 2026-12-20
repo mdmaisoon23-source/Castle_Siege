@@ -469,6 +469,9 @@ private:
                     TickTraining(elapsed);
                     // the peace treaty is a plain countdown, ticked in Update like the others
                     peace_ = std::max(0.f, peace_ - elapsed);
+                    // farms, mills and quarries kept working too, up to the storage caps
+                    for (int i = 0; i < 3; ++i)
+                        res_[i] = std::min(resMax_[i], res_[i] + prod_[i] * elapsed);
                 }
             }
         }

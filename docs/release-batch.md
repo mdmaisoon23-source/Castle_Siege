@@ -140,3 +140,5 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
+- Village resources keep being produced while the game is closed, up to the storage caps. Farms, mills and
+  quarries only advanced while the village screen was drawing.
