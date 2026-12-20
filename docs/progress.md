@@ -1916,3 +1916,8 @@ seen, the camera now only moves while something is actually down. Proved with a 
 OnPointer (new CS_TEST_TOUCH harness): a one-frame tap at the very left edge leaves the view 62px further right
 before the fix (bc2_before.png, camera pushed to the edge and parked) and where the finger left it after
 (bc2_after.png), measured by a shift match between the two frames.
+
+Third finger-treated-as-a-mouse case: the deploy preview follows the pointer, and on a phone the pointer is the
+last tap, so the pulsing yellow ghost stayed parked on the field after the finger came off - it reads as a squad
+that never moved. It now only draws while something is actually down (dq_before.png: ghost cluster at the tap
+point with the squad already marching; dq_after.png: same frame, ghost gone, everything else identical).

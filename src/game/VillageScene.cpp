@@ -1639,6 +1639,10 @@ private:
 
     void DrawDeployPreview(gfx::Painter& p) {
         if (over_ || counts_[sel_] <= 0) return;
+        // The preview follows the pointer, which on a phone means the last tap: it used to stay on the
+        // field pulsing after the finger came off, reading as a squad that had not moved. Only show it
+        // while something is actually down (a mouse always is, so the desktop keeps the hover preview).
+        if (touch_ && !hold_) return;
         if (OverUi(mx_, my_) || !ValidDeploy(mx_, my_)) return;
         const Vec2 g = ToGrid(mx_, my_);
         const int n = std::min(SquadSize(sel_), counts_[sel_]);

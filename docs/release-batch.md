@@ -188,4 +188,5 @@ Publish when the batch is worth installing, not after each fix.
   the camera followed the last pointer position even with no finger down. It now only moves while you hold.
 
 ## Pending in the next batch
-(nothing yet)
+- Battle: the deploy preview (the pulsing yellow marker) used to stay parked on the field after the finger came
+  off, looking like a squad that had not moved. It now only shows while a finger is down.
