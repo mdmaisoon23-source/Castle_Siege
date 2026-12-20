@@ -3,7 +3,7 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha 7546569, asset 908799246, sha256 4c391e51)
+## In the published APK now (sha 8c97b08, asset 908887018, sha256 9e6a5a70)
 - Shop: a crate only sells if the village can store all of it. Buying past the cap used to take the gold
   and then quietly drop the resources the next time Home opened, because the Shop's own ceiling was
   1,000,000 and Home trims to the storage cap on load. A crate that will not fit is greyed out like one you
@@ -14,6 +14,9 @@ Publish when the batch is worth installing, not after each fix.
 - Battle result: the panel reports the loot that actually reached the storages. It used to print the whole
   haul even when the castle could only take part of it, so "+30,239 food" could move the stores by 2,225; a
   line under the chips now says "Storage full - the rest was left behind" when that happens.
+- Village timers keep running while the game is closed: build and University research time is caught up from
+  the moment the save was written, and the peace treaty counts down the same way. Before, they only advanced
+  while the village screen was drawing, so an upgrade left overnight was exactly where it was left.
 - Home: the Keep's upgrade plate quotes the price Upgrade actually charges (400 wood at level 1, not the
   generic 100 / 100 / 50 the building table returns for its type -1).
 
@@ -132,6 +135,3 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- Build and research timers keep running while the game is closed. They only advanced while the village
-  screen was drawing, so an upgrade you left overnight was exactly where you left it. The save now records
-  when it was written and the village catches its timers up on the way back in.
