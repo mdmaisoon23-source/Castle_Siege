@@ -3,7 +3,7 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha 2a106dc, asset 908721789, sha256 d5dc74cd)
+## In the published APK now (sha 7546569, asset 908799246, sha256 4c391e51)
 - Shop: a crate only sells if the village can store all of it. Buying past the cap used to take the gold
   and then quietly drop the resources the next time Home opened, because the Shop's own ceiling was
   1,000,000 and Home trims to the storage cap on load. A crate that will not fit is greyed out like one you
