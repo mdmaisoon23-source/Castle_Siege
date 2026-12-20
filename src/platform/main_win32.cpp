@@ -41,7 +41,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
 
     RECT rc{ 0, 0, 1280, 720 };
     AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);
-    HWND hwnd = CreateWindowExA(0, wc.lpszClassName, "Castle Siege (dev)", WS_OVERLAPPEDWINDOW,
+    HWND hwnd = CreateWindowExA(0, wc.lpszClassName, "Castle Siege", WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT, CW_USEDEFAULT, rc.right - rc.left, rc.bottom - rc.top, nullptr, nullptr, inst, nullptr);
     ShowWindow(hwnd, show);
 

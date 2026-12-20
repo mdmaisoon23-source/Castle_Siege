@@ -168,4 +168,4 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-(nothing yet)
+- The Windows title bar and taskbar read "Castle Siege" instead of "Castle Siege (dev)".

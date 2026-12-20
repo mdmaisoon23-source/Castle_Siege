@@ -52,7 +52,7 @@ int main(int, char**) {
             if (std::sscanf(wsz, "%dx%d", &a, &b) == 2 && a >= 320 && b >= 240) { ww = a; wh = b; }
         }
 #endif
-        win = SDL_CreateWindow("Castle Siege (dev)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+        win = SDL_CreateWindow("Castle Siege", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
 #ifdef __ANDROID__
             1280, 720, SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN);
 #else
