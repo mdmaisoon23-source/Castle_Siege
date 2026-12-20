@@ -3,7 +3,7 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha 1641101, asset 911006227, sha256 913e05c1)
+## In the published APK now (sha 0539d19, asset 911851603, sha256 a370690b)
 - Upgrade screen: a building that is already going up no longer shows a live green UPGRADE with a price that
   the game then refuses. The row says "Building - 11m 32s left" and the button is a grey plate with the time.
 - Build screen: with all four builders busy, a row you can afford shows a grey "BUSY 4/4" plate instead of a
@@ -187,14 +187,9 @@ Publish when the batch is worth installing, not after each fix.
 - Battle camera: on a phone the view used to keep sliding to the edge you last tapped and stay there, because
   the camera followed the last pointer position even with no finger down. It now only moves while you hold.
 
-## Pending in the next batch
-- Battle: the deploy preview (the pulsing yellow marker) used to stay parked on the field after the finger came
-  off, looking like a squad that had not moved. It now only shows while a finger is down.
+## In the same APK
+- Battle deploy marker: the pulsing yellow preview used to stay parked on the field after the finger came off;
+  it now only draws while something is held down.
 
-## Three things to try on the phone (what the fixes look like from his side)
-1. Pinch to zoom with one thumb near the right rail, then let go: it should zoom and stay on the village, not
-   jump into the Shop.
-2. Start a battle and tap near the left or right edge to deploy: the view should stop where your finger left it
-   instead of sliding to that edge and parking there. The yellow deploy marker should disappear when you lift.
-3. Open Upgrade with a building already going up, and Build with all four builders busy: those rows should read
-   the time left / "BUSY 4/4" instead of offering a green button that only refuses.
+## Pending in the next batch
+(nothing yet)
