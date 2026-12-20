@@ -222,6 +222,19 @@ void Application::Frame() {
     assets_.PumpMainThread();
     audio_->Update();
 
+    // Dev harness: CS_TEST_CLICK="px,py" presses and releases the mouse at that window pixel on
+    // frames 40/46, so a real tap can be photographed without a window manager.
+    static const char* clickEnv = std::getenv("CS_TEST_CLICK");
+    static int frameCount = 0;
+    ++frameCount;
+    if (clickEnv) {
+        float px = 0, py = 0;
+        if (std::sscanf(clickEnv, "%f,%f", &px, &py) == 2) {
+            if (frameCount == 40) OnMouse(px, py, true);
+            else if (frameCount == 46) OnMouse(px, py, false);
+        }
+    }
+
     // Dev harness: CS_TEST_CURSOR="px,py" parks the mouse at that window pixel every frame, so
     // mouse-edge camera behaviour can be photographed without a window manager.
     static const char* cursorEnv = std::getenv("CS_TEST_CURSOR");

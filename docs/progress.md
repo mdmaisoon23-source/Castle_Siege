@@ -1598,3 +1598,10 @@ w11_zoomin_corner.png).
 Shop on touch, same emulator run: tapped BUY on the Food Crate and the gold went 602 -> 502 while the food
 line went 164,202 -> 169,202, and the Merchant's Cart row greyed itself out the moment 600 gold was no longer
 affordable (emu_s_shop.png -> emu_t_buy.png). The purchase path and the live affordability state both work.
+
+Proved the battle-strip deploy fix with a real click instead of reading the code: added CS_TEST_CLICK="px,py"
+(press on frame 40, release on frame 46) and clicked canvas (1620,300) on a 1920-wide battle, which is design
+x 1300 - past the old kCanvasW-8 = 1272 limit. With the old bound the frame stayed at 0% damage, the hint still
+read "Tap outside the walls to deploy your troops" and Infantry stayed at x41; with the fix the same click
+deployed a squad (Infantry x41 -> x32, 2% damage, troops on the field) - w16_battle_click_oldbound.png vs
+w15_battle_click_strip.png.

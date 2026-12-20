@@ -111,6 +111,7 @@ Publish when the batch is worth installing, not after each fix.
   and in battle. It used to stop at the old 1280 column, so with the window maximised the view froze while
   the cursor was still over open ground.
 - Battle on a wide window: a tap in the extra field strip outside the 1280 column now sends troops; before,
-  that strip was rejected as "can't send troops there".
+  that strip was rejected as "can't send troops there" (proved with a real click at 1920 wide: same tap, 0%
+  and no squad before the fix, a squad deployed and 2% after).
 - Phone Settings: the save row reads SAVE | EXPORT SAVE | IMPORT SAVE with the label clear of the buttons
   (verified on the emulator, emu_settings_save_label.png).
