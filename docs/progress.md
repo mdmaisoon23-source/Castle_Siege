@@ -1863,3 +1863,8 @@ C:\Temp is left alone), keeps an orange banner up on every screen: "This copy is
 extract the folder first, or Windows will delete your village". Proved by running the same binary from
 /tmp/zt/AppData/Local/Temp/Temp1_CastleSiege-windows-x64.zip/game (banner, tz1_zip_warning.png) and from the
 repo (no banner, tz2_no_warning.png). The save-failure banner still takes precedence when both apply.
+
+Delivery check after publishing 092aacf: the Windows zip was rebuilt by the Actions run for that commit and
+downloaded back - it holds CastleSiege.exe (PE32+ x86-64, GUI), the assets folder and README.txt, and the exe
+carries both the new window title "Castle Siege" and the inside-the-zip warning string, so the zip and the APK
+are the same code. The zip's README already tells the player to unzip the folder first and run the exe.
