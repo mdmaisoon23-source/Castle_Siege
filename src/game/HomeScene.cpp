@@ -79,6 +79,7 @@ public:
             for (int i = 0; i < (int)cells_.size(); ++i)
                 if (cells_[i].type == ty) { sel_ = i; break; }
         }
+        if (const char* z = std::getenv("CS_TEST_ZOOM")) { zoom_ = std::clamp((float)std::atof(z), 0.85f, 1.75f); ClampCamera(); }   // dev: photograph a pinch level
         if (std::getenv("CS_TEST_MOVE")) { moveMode_ = true; Toast("Move mode: drag buildings and walls. Tap a wall to turn it."); }   // dev: show the move overlay
         if (std::getenv("CS_TEST_DAMAGE")) {   // dev: wreck one building so the repair panel can be photographed
             for (int i = 0; i < (int)cells_.size(); ++i)

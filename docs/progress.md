@@ -1589,3 +1589,8 @@ Also checked on the emulator: pressing HOME and reopening the app comes back to 
 not to the title screen and not to a black frame (emu_m_before_home.png -> emu_o_resumed.png). Flipping the
 phone 180 degrees could not be tested here - this headless emulator keeps its display at 1280x720 for every
 user_rotation value and for `adb emu rotate`, so the surface never actually re-orients. Still open.
+
+Added a dev hook for the pinch levels nobody could photograph: CS_TEST_ZOOM=<0.85..1.75> sets the village zoom
+before the first frame. Shot at 1600x720 with the camera pushed to the right edge, both extremes hold up - the
+village fills the screen, the HUD is untouched, and no bare background shows past the map (w8_zoomout_1600.png,
+w11_zoomin_corner.png).
