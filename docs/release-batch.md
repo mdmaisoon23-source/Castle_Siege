@@ -3,7 +3,11 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha 2144cec, asset 909706161, sha256 cb63fed3)
+## In the published APK now (sha 7092335, asset 909777269, sha256 a83f1baa)
+- With all four builders busy, the building panel's green Finish button said "No builders free" and the gold
+  it quoted could not be spent. Finishing for gold now works whenever he has the gold, and frees the builder.
+
+### Earlier batch (sha 2144cec, asset 909706161, sha256 cb63fed3)
 - A save that cannot be read no longer starts a fresh village in silence. If the save file is damaged and the
   backup is no good, the old file is kept as save/castle.sav.bad and the village opens with "Your save could
   not be read - kept as save/castle.sav.bad, new village started", instead of the next autosave writing over
@@ -159,5 +163,4 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- With all four builders busy, the building panel's green Finish button said "No builders free" and the gold
-  it quoted could not be spent. Finishing for gold now works whenever he has the gold, and frees the builder.
+(nothing yet)
