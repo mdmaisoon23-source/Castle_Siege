@@ -1842,3 +1842,8 @@ first place - the rename to .bad fails, yet the message still promised a kept co
 message now depends on whether the file was really moved aside: "kept as save/castle.sav.bad" only when it was,
 otherwise "Your save could not be read and could not be moved aside - a new village was started"
 (uk2_notkept.png). The kept case is unchanged (uk1_kept.png, log line "kept as").
+
+Stability soak: the village ran 100 seconds with a forced raid on entry (CS_TEST_RAID=1, CS_SHOT_HOLD=1) -
+villagers, production, the raid card, the damage pass and the 10-second autosaves all ran, no crash, no assert,
+and the save on disk was rewritten with its .bak (2423 bytes). The battle screens, Shop, Army, Research,
+Settings, Objectives, Campaign and the Battle Log were all opened in this stretch without a crash either.
