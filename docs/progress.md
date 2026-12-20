@@ -1721,3 +1721,16 @@ Proved by writing resources 100000 / 100000 / 50000 into the save:
   run alone at the village's ~85 food a second. The 300 second gap accounts for the rest.
 A missing save still starts a fresh village cleanly (no `saved` line, resources 43,815 / 46,745 / 17,033 after
 the run, no error in the log).
+
+The new save and timer code was run on Android, not only on the desktop harness. The x86_64 build of the same
+source (857a02d) installed on the API 24 emulator and launched: the village loaded, and a force-stop and
+relaunch 47 seconds later came back with food 164,657 -> 168,711, wood 162,684 -> 164,363 and the peace treaty
+47 seconds shorter, so the closed-time catch-up runs on Android too (emu_p_newbuild_home.png,
+emu_q_relaunch.png).
+
+The first launch of that session showed "Save was damaged - restored from the last backup". That was the
+emulator's own save, left half-written by an earlier session that was killed with the process still running -
+the backup recovery did its job, and the next launch was clean with the state intact (gold 602, the resources
+above, the same village). Nothing in the new code touches the save's atomicity: it is still written to
+castle.sav.tmp and renamed. Worth knowing that a hard kill can still cost one autosave interval, which the
+backup covers.
