@@ -346,7 +346,7 @@ bool LoadGame(SaveData& out, const std::string& path) {
     return false;
 }
 
-bool SaveGame(const SaveData& data, const std::string& path) {
+static bool WriteSaveFile(const SaveData& data, const std::string& path) {
     std::error_code ec;
     std::filesystem::path p(path);
     std::filesystem::path parent = p.parent_path();
@@ -437,6 +437,20 @@ bool SaveGame(const SaveData& data, const std::string& path) {
         return false;
     }
     return true;
+}
+
+// A write that fails used to be invisible: every caller dropped SaveGame's result, so a game that could
+// not write its folder (unzipped into Program Files, a read-only drive, a full disk) let the player keep
+// playing and lose the whole session at the next launch. Only the main save is tracked - an export to a
+// path the player picked is not the game failing to keep his progress.
+static bool gSaveWriteFailed = false;
+
+bool SaveWriteFailed() { return gSaveWriteFailed; }
+
+bool SaveGame(const SaveData& data, const std::string& path) {
+    const bool ok = WriteSaveFile(data, path);
+    if (path == "save/castle.sav") gSaveWriteFailed = !ok;
+    return ok;
 }
 
 } // namespace cs

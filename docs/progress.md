@@ -1783,3 +1783,12 @@ not repeat every autosave.
 Proved by making the save folder read-only (chmod 500 save) and running the village for 26 seconds: the log
 shows three "[save] write failed" lines and the banner is on screen (sv4_save_failed_banner.png); the save file
 itself was not touched. With the folder writable the same run writes normally and no banner appears.
+
+The save-failure banner was only drawn by the village. Every other screen that writes the save - Shop, Build,
+Upgrade, Research, Army Camp, the battle result - still dropped the result, so a purchase or a training could
+vanish with nothing on screen. The failure is now a flag set inside SaveGame itself (main save only, so an
+export to a folder he picked is not treated as the game failing) and the app draws the banner from it after
+whichever scene is on screen. Proved: with the save folder read-only, a training at the Army Camp that could
+not be written shows the banner on the Army Camp screen (sb2_army_save_failed.png); the same run with the
+folder writable shows no banner on the village (sb3_no_banner.png). The village keeps its one-off toast, which
+names the same cause.

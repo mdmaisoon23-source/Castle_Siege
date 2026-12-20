@@ -196,7 +196,6 @@ public:
         TickTimers(dt);
         TickTraining(dt);
         if (saveWarnT_ > 0.f) saveWarnT_ = std::max(0.f, saveWarnT_ - dt);
-        if (saveFailT_ > 0.f) saveFailT_ = std::max(0.f, saveFailT_ - dt);
 
         LayoutHud();
         hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
@@ -285,12 +284,6 @@ public:
             float w = p.TextWidth(toast_, 24) + 40;
             p.Fill(640 - w / 2, 492, w, 44, RGB(0.05f, 0.06f, 0.1f, 0.75f * a));
             gfx::DrawTextCentered(p, 640, 500, 24, toast_, RGB(1, 0.95f, 0.75f, a));
-        }
-        if (saveFailT_ > 0.f) {                       // stays up while writes keep failing
-            p.Fill(0, 118, 1280, 30, RGB(0.45f, 0.06f, 0.06f, 0.92f));
-            gfx::DrawTextCentered(p, 640, 124, 19,
-                "Saving failed - move the game to a folder it can write to, or the next launch loses this session",
-                RGB(1.f, 0.92f, 0.88f));
         }
         DrawBattle(p);
         DrawRaidCard(p);
@@ -947,7 +940,6 @@ private:
     bool Persist(const cs::SaveData& d) {
         if (cs::SaveGame(d)) { saveWarnT_ = 0.f; return true; }
         std::fprintf(stderr, "[save] write failed\n");
-        saveFailT_ = 12.f;                            // the banner stays while this keeps being refreshed
         if (saveWarnT_ <= 0.f) {
             Toast("Could not save - the game can't write to its save folder");
             toastT_ = 6.f;
@@ -1794,7 +1786,6 @@ private:
     std::string toast_;
     int builders_busy_ = 0;
     float saveWarnT_ = 0.f;   // rate-limits the "could not save" toast
-    float saveFailT_ = 0.f;   // counts down while writes keep failing; drives the banner
     // The training queue, carried here as well as on the Army screen: troops have to keep training while
     // you are building, fighting or away from the game, not only while the Army screen is open.
     std::vector<cs::SavedTraining> train_;

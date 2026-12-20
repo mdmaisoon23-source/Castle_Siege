@@ -1,5 +1,6 @@
 #include "Engine.h"
 #include "Gfx.h"
+#include "Save.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -278,6 +279,16 @@ void Application::Frame() {
 
     render_->BeginFrame({0.05f, 0.07f, 0.10f, 1});
     scene_->Render();
+    // A save that cannot be written is never silent, on any screen: the banner stays up until a write
+    // works again. Full-canvas width so the wider-than-16:9 canvases are covered too; the text is
+    // centred at the design centre (640), which is the canvas centre once the painter shifts it.
+    if (cs::SaveWriteFailed()) {
+        gfx::Painter p = gfx::MakePainter(svc_);
+        p.Fill(0, 118, 1280, 30, gfx::RGB(0.45f, 0.06f, 0.06f, 0.92f));
+        gfx::DrawTextCentered(p, 640, 124, 19,
+            "Saving failed - move the game to a folder it can write to, or the next launch loses this session",
+            gfx::RGB(1.f, 0.92f, 0.88f));
+    }
     if (fade_ > 0.0) {                     // fade-in overlay on the 1280x720 canvas
         Vec2 c = render_->CanvasSize();
         gfx::Painter p = gfx::MakePainter(svc_);

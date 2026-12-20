@@ -150,4 +150,5 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-(nothing yet)
+- The "saving failed" warning now appears on every screen, not only the village: a purchase in the Shop, a
+  training at the Army Camp, an upgrade or a research that cannot be written says so where he did it.

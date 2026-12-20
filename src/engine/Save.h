@@ -78,4 +78,8 @@ bool LoadGame(SaveData& out, const std::string& path = "save/castle.sav");
 // Writes ./save/castle.sav (or `path`), creating the save/ directory if needed.
 bool SaveGame(const SaveData& data, const std::string& path = "save/castle.sav");
 
+// True while the last write to the main save failed; cleared by the next write that works. The app
+// draws its "saving failed" banner from this, so one check covers every screen.
+bool SaveWriteFailed();
+
 } // namespace cs
