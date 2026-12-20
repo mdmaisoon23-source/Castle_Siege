@@ -11,6 +11,9 @@ Publish when the batch is worth installing, not after each fix.
 - Battle: loot is banked against the player's own storage caps. It used to be clamped to the clone's base
   numbers (150,000 food and wood, 67,500 stone), so a castle with Storehouses - 292,500 food - had every
   raid's haul above 150,000 thrown away on the way home.
+- Battle result: the panel reports the loot that actually reached the storages. It used to print the whole
+  haul even when the castle could only take part of it, so "+30,239 food" could move the stores by 2,225; a
+  line under the chips now says "Storage full - the rest was left behind" when that happens.
 - Home: the Keep's upgrade plate quotes the price Upgrade actually charges (400 wood at level 1, not the
   generic 100 / 100 / 50 the building table returns for its type -1).
 

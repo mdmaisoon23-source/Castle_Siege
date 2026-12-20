@@ -1656,3 +1656,19 @@ gold 400 and food 290,270, so 290,000 fits and 295,000 does not (u2_shop_fits_re
 Battle loot had the same cap bug in the other direction: the bank clamped to a hard-coded 150,000 / 150,000 /
 67,500, which is only right for a castle with no Storehouses. It now clamps to Game().storageMax, so a haul
 is no longer cut off at the base numbers on a castle that can hold 292,500.
+
+The result panel quoted the haul, not what reached the storages. With the bank now clamped to the player's
+real caps, a nearly full castle would read "+30,239 food" and its stores would move by 2,225. Finish() now
+clamps the loot to the room the storages have before it is logged or shown, so the panel and the Battle Log
+carry the banked amount, and a line under the chips says "Storage full - the rest was left behind". Gold is
+clamped the same way against its 1,000,000 ceiling.
+
+The CS_TEST_RESULT hook now calls Finish() instead of faking the panel, so a harness run exercises the real
+end-of-fight path - loot, Battle Log, the bank and the clamp - rather than only the layout. Driven from home
+with real clicks (ATTACK at 78,650, then BATTLE at 640,655 on the hero screen), all buildings dead:
+- food 200,000 at the start of the fight, 100% win -> stores 230,510 and the panel reads +30,239 food. Under
+  the old fixed 150,000 clamp the same win would have left the player at 150,000 - 50,000 food destroyed by
+  winning a raid (v1_result_loot_room.png).
+- food 290,000 (room 2,500) -> panel reads +2,225 food, +181,500 wood, +82,500 stone, +231 gold, with the
+  "Storage full" line; stores end at 292,499 food, 344,805 wood, 156,828 stone, gold 731 - every number the
+  panel printed, and no more (v2_result_loot_capped.png).

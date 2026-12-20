@@ -794,16 +794,14 @@ private:
             const int h = std::atoi(hq) - 1;
             if (h >= 0 && h < 2 && counts_[kKing + h] > 0) Deploy(kKing + h, 7.f, 12.5f);
         }
-        if (const char* rq = std::getenv("CS_TEST_RESULT")) {   // dev: show the result panel at once
+        if (const char* rq = std::getenv("CS_TEST_RESULT")) {   // dev: end the fight at once
             if (std::string(rq) == "win") {
-                for (Bld& b : blds_) b.hp = 0.f; keepDead_ = true;     // ...or as a 3-star win
-                // A real 100% win banks the castle's whole take; the HUD only refreshes these while the
-                // fight is live, so fill them here or the shot shows a VICTORY with "No loot taken".
-                const int full[3] = { 21017, 54805, 25440 };
-                for (int i = 0; i < 3; ++i) lootShown_[i] = full[i];
-                goldShown_ = 150;
+                for (Bld& b : blds_) { b.hp = 0.f; b.dead = true; }   // ...as a 3-star win
+                keepDead_ = true;
             }
-            over_ = true; endT_ = 4.f;
+            // Finish() rather than a faked panel: loot, the Battle Log, the bank and the storage clamp all
+            // run for real, so a harness run can check the numbers instead of only the layout.
+            Finish();
         }
     }
 
@@ -1091,14 +1089,30 @@ private:
         r.loot[3] = (int)((raidingOpponent ? (float)Game().oppLoot[3] : 150.f) * lootShare);
         r.fill[3] = lootShare;
         if (raidingOpponent) Game().oppValid = false;      // beaten: the next battle finds someone new
+        // What the storages can actually take. The panel and the Battle Log show what is banked, not the
+        // haul: printing "+21,017 food" when the castle had room for 2,500 is a claim the next Home screen
+        // contradicts. Anything that will not fit stays behind, and the panel says so.
+        cs::SaveData home;
+        const bool haveHome = cs::LoadGame(home) && home.exists;
+        static const float kFreshStores[3] = { 42630.f, 46257.f, 16778.f };
+        lootCapped_ = false;
+        for (int i = 0; i < 3; ++i) {
+            const float cur = haveHome ? home.resources[i] : kFreshStores[i];
+            const float room = std::max(0.f, Game().storageMax[i] - cur);
+            if ((float)r.loot[i] > room) { r.loot[i] = (int)room; lootCapped_ = true; }
+        }
+        {
+            const int goldCur = (haveHome && home.hasGold) ? home.gold : 500;
+            const int goldRoom = std::max(0, 1000000 - goldCur);
+            if (r.loot[3] > goldRoom) { r.loot[3] = goldRoom; lootCapped_ = true; }
+        }
         for (int i = 0; i < 3; ++i) lootShown_[i] = r.loot[i];   // the result panel shows what is banked
         goldShown_ = r.loot[3];
         r.when = (long long)std::time(nullptr);
         RecordBattle(r);
         // Bank the loot in the persistent Home save exactly once per finished battle.
-        cs::SaveData home;
-        if (!cs::LoadGame(home) || !home.exists) {
-            home.resources[0] = 42630.f; home.resources[1] = 46257.f; home.resources[2] = 16778.f;
+        if (!haveHome) {
+            home.resources[0] = kFreshStores[0]; home.resources[1] = kFreshStores[1]; home.resources[2] = kFreshStores[2];
             home.buildings.clear();
         }
         // Bank against the player's own storage caps, not the clone's base numbers: a castle with
@@ -2773,6 +2787,9 @@ private:
                 gfx::DrawTextOutlined(p, px + pw / 2 - 56, py + 298, 24, "+" + gfx::FmtInt(goldShown_) + " gold", RGB(1.f, 0.9f, 0.5f));
             }
         }
+        if (lootCapped_)
+            gfx::DrawTextCentered(p, px + pw / 2, py + 272, 17,
+                                  "Storage full - the rest was left behind", RGB(0.92f, 0.78f, 0.55f));
         // ---- losses: what this fight cost you. Heroes are never lost, so they are not listed.
         {
             std::string line; int extra = 0;
@@ -2837,6 +2854,7 @@ private:
     int   heroCharges_[2] = { 0, 0 };  // ability charges left this battle (wiki: x1 at level 1 up to x4)
     bool started_ = false, over_ = false, dragOK_ = false, keepDead_ = false;
     float endT_ = 0, idleT_ = 0, deployCd_ = 0, pctDisp_ = 0;
+    bool lootCapped_ = false;   // some of the haul did not fit in the storages
     float badT_ = 0, badX_ = 0, badY_ = 0;      // "that tap sent nothing" marker, and why
     std::string badMsg_;
     float defPow_ = 1.f;                                   // per-level garrison / tower strength
