@@ -193,45 +193,7 @@ public:
             saveT_ = 0.f;
             if (drag_ < 0) SaveLayout();
         }
-        // tick construction timers
-        for (auto& c : cells_) {
-            if (c.construction_remaining > 0.f) {
-                c.construction_remaining -= dt * kTimeScale;
-                if (c.construction_remaining <= 0.f) {
-                    // construction complete
-                    c.construction_remaining = 0.f;
-                    if (c.is_upgrade) {
-                        if (c.level < kMaxLevel) {
-                            ++c.level;
-                            RecomputeEconomy();
-                            SaveLayout();
-                            Toast(std::string(NameOf(c.c)) + " upgraded to level " + std::to_string(c.level));
-                        } else {
-                            Toast(std::string(NameOf(c.c)) + " already at max level");
-                        }
-                    } else {
-                        // new building finished: it now produces/stores at level 1
-                        RecomputeEconomy();
-                        SaveLayout();
-                        Toast(std::string(NameOf(c.c)) + " construction complete");
-                    }
-                    builders_busy_ = std::max(0, builders_busy_ - 1);
-                }
-            }
-        }
-
-        // University research runs while you play, not just on the research screen
-        if (researchActive_ >= 0 && researchRemaining_ > 0.f) {
-            researchRemaining_ -= dt * kTimeScale;
-            if (researchRemaining_ <= 0.f) {
-                researchRemaining_ = 0.f;
-                if (researchLv_[researchActive_] < kMaxResearchLevel) ++researchLv_[researchActive_];
-                Toast(std::string(kResearch[researchActive_].name) + " complete (Lv " + std::to_string(researchLv_[researchActive_]) + ")");
-                researchActive_ = -1;
-                RecomputeEconomy();
-                SaveLayout();
-            }
-        }
+        TickTimers(dt);
 
         LayoutHud();
         hover_ = (OverUi() ? -1 : PickBuilding(mx_, my_));
@@ -490,6 +452,60 @@ private:
         researchRemaining_ = loaded ? save.research_remaining : 0.f;
         researchTotal_ = loaded ? save.research_total : 0.f;
         sel_ = hover_ = -1;
+        // Catch the timers up for the time the game spent closed. A save written before this field
+        // existed carries saved_at = 0 and simply gets no catch-up rather than a guessed one.
+        if (loaded && save.saved_at > 0) {
+            const long long now = (long long)std::time(nullptr);
+            const long long gap = now - save.saved_at;
+            if (gap > 0) {
+                const float elapsed = (float)std::min<long long>(gap, 7LL * 86400LL);
+                if (elapsed > 1.f) TickTimers(elapsed);
+            }
+        }
+    }
+
+    // Construction and research timers, advanced by real seconds. Called every frame from Update, and
+    // once on entry with the time the game spent closed: the timers used to stop dead the moment the
+    // window was shut, so an upgrade you left running overnight was exactly where you left it.
+    void TickTimers(float dtReal) {
+        const float step = dtReal * kTimeScale;
+        for (auto& c : cells_) {
+            if (c.construction_remaining > 0.f) {
+                c.construction_remaining -= step;
+                if (c.construction_remaining <= 0.f) {
+                    // construction complete
+                    c.construction_remaining = 0.f;
+                    if (c.is_upgrade) {
+                        if (c.level < kMaxLevel) {
+                            ++c.level;
+                            RecomputeEconomy();
+                            SaveLayout();
+                            Toast(std::string(NameOf(c.c)) + " upgraded to level " + std::to_string(c.level));
+                        } else {
+                            Toast(std::string(NameOf(c.c)) + " already at max level");
+                        }
+                    } else {
+                        // new building finished: it now produces/stores at level 1
+                        RecomputeEconomy();
+                        SaveLayout();
+                        Toast(std::string(NameOf(c.c)) + " construction complete");
+                    }
+                    builders_busy_ = std::max(0, builders_busy_ - 1);
+                }
+            }
+        }
+        // University research runs whether or not the research screen is open
+        if (researchActive_ >= 0 && researchRemaining_ > 0.f) {
+            researchRemaining_ -= step;
+            if (researchRemaining_ <= 0.f) {
+                researchRemaining_ = 0.f;
+                if (researchLv_[researchActive_] < kMaxResearchLevel) ++researchLv_[researchActive_];
+                Toast(std::string(kResearch[researchActive_].name) + " complete (Lv " + std::to_string(researchLv_[researchActive_]) + ")");
+                researchActive_ = -1;
+                RecomputeEconomy();
+                SaveLayout();
+            }
+        }
     }
 
     // Per-cell production and storage, covering base-layout cells and bought cells (type >= 0).

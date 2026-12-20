@@ -132,3 +132,6 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
+- Build and research timers keep running while the game is closed. They only advanced while the village
+  screen was drawing, so an upgrade you left overnight was exactly where you left it. The save now records
+  when it was written and the village catches its timers up on the way back in.

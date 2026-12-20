@@ -1672,3 +1672,19 @@ with real clicks (ATTACK at 78,650, then BATTLE at 640,655 on the hero screen), 
 - food 290,000 (room 2,500) -> panel reads +2,225 food, +181,500 wood, +82,500 stone, +231 gold, with the
   "Storage full" line; stores end at 292,499 food, 344,805 wood, 156,828 stone, gold 731 - every number the
   panel printed, and no more (v2_result_loot_capped.png).
+
+Build and research timers stopped the moment the window was shut. They were advanced only by the frame
+update, so an upgrade you left running came back exactly where you left it, and one you started and then
+browsed the Shop through did not move either. The save now carries the time it was written (`saved <epoch>`)
+and HomeScene catches the timers up on entry: construction and University research are advanced by the time
+the game spent closed, capped at seven days, and the peace treaty counts down the same way. A save written
+before the field existed has saved_at = 0 and gets no catch-up rather than a guessed one, and a clock that
+jumped backwards gets none either.
+
+Proved on the harness by writing the save directly (Keep, level 1, 30,000 game seconds left):
+- saved 200 seconds before launch -> on entry the Keep finished its upgrade, level 2 and 0 seconds left.
+  200 real seconds at kTimeScale 144 is 28,800 game seconds, plus the run itself, so it completed
+  (x1_offline_gap.png).
+- the same save with `saved` set at launch -> 30,000 fell only to 27,710, the 16 seconds the game actually
+  ran, so there is no catch-up without a gap (x2_offline_nogap.png).
+A shorter run of the same test (600 game seconds left, 120 second gap) also completed, level 1 -> 2.
