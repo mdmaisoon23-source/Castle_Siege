@@ -3,7 +3,12 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha 7092335, asset 909777269, sha256 a83f1baa)
+## In the published APK now (sha a32dcb9, asset 910085985, sha256 d96daadd)
+- The "your save could not be read" message no longer promises a kept copy (save/castle.sav.bad) when the save
+  folder is read-only and the file could not actually be moved aside; it says that instead. Published together
+  with the corrected release page so both downloads are the same code.
+
+### Earlier batch (sha 7092335, asset 909777269, sha256 a83f1baa)
 - With all four builders busy, the building panel's green Finish button said "No builders free" and the gold
   it quoted could not be spent. Finishing for gold now works whenever he has the gold, and frees the builder.
 
@@ -163,5 +168,4 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- The "your save could not be read" message no longer promises a kept copy (save/castle.sav.bad) when the save
-  folder is read-only and the file could not actually be moved aside; it says so instead.
+(nothing yet)
