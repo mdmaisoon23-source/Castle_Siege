@@ -1884,3 +1884,9 @@ true - "Building - 11m 32s left" where the cost was, and a grey plate with the s
 button - so the list reads at a glance and nothing invites a tap that cannot work (up_before.png / up_after.png,
 same save with four buildings under construction). Same family as the Finish button that refused while every
 builder was busy.
+
+The Build screen had the same problem one step further along: with all four builders already going, every
+row still showed a live green BUILD with its price, and tapping it only answered "No builders free" - even
+though the shop itself does not start a build, it queues one to place. Those rows now show a grey "BUSY 4/4"
+plate; rows that are age-locked keep their "AGE n" and a placed-out row keeps "BUILT"
+(bz_before.png / bz_after.png on the same save with four builders busy).

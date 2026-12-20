@@ -51,6 +51,14 @@ public:
     // Kept separate from CanAfford so the row can show "AGE n" instead of a price problem.
     bool CanBuy(int i) const { return !AgeLocked(i) && !AlreadyHave(i) && CanAfford(kBuildings[i]); }
 
+    // Buying starts a builder immediately when the building is placed, so with all four going up a
+    // green BUILD only answers "No builders free". Same family as the Upgrade row: say it up front.
+    int BusyBuilders() const {
+        int busy = 0;
+        for (const auto& b : save_.buildings) if (b.remaining_secs > 0.f) busy++;
+        return busy;
+    }
+
     void TryBuild(int i) {
         s_->audio->PlayEvent("ui/click");
         const BuildingDef& d = kBuildings[i];
@@ -257,11 +265,12 @@ private:
             if (d.costStone > 0) DrawCost(p, row.x + 600, row.y + 12, d.costStone, cc[2]);
             Rect b = BtnRect(i);
             const bool locked = AgeLocked(i);
-            bool ok = CanBuy(i), hot = Hit(b);
+            const bool noBuilder = !locked && !AlreadyHave(i) && BusyBuilders() >= 4;
+            bool ok = CanBuy(i) && !noBuilder, hot = Hit(b);
             p.Bevel(b.x, b.y, b.w, b.h, !ok ? RGB(0.40f, 0.40f, 0.42f) : hot ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.20f, 0.62f, 0.22f));
             gfx::DrawTextCentered(p, b.x + b.w / 2, b.y + 6, 20,
                 locked ? ("AGE " + std::to_string(BuildingAgeRequired(i, 1)))
-                       : (AlreadyHave(i) ? "BUILT" : "BUILD"),
+                       : (AlreadyHave(i) ? "BUILT" : (noBuilder ? "BUSY 4/4" : "BUILD")),
                 ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
             if (save_.built[i] > 0) {
                 // Right-aligned against the food column: at a fixed x it ran into long names

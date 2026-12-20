@@ -178,4 +178,5 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-(nothing yet)
+- Build screen: with all four builders busy, rows that can be bought show a grey "BUSY 4/4" plate instead of a
+  live green BUILD that only answers "No builders free". (In clone-build, not in the published APK yet.)
