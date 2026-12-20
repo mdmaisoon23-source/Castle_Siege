@@ -3,7 +3,16 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha 934a60c, asset 909679518, sha256 922dfc27)
+## In the published APK now (sha 2144cec, asset 909706161, sha256 cb63fed3)
+- A save that cannot be read no longer starts a fresh village in silence. If the save file is damaged and the
+  backup is no good, the old file is kept as save/castle.sav.bad and the village opens with "Your save could
+  not be read - kept as save/castle.sav.bad, new village started", instead of the next autosave writing over
+  a castle he could still have had recovered.
+- The "saving failed" warning appears on every screen, not only the village: a purchase in the Shop, a
+  training at the Army Camp, an upgrade or a research that cannot be written says so where he did it.
+- A long toast line shrinks to fit the screen; it used to run off both edges and lose its first and last words.
+
+### Earlier batch (sha 934a60c, asset 909679518, sha256 922dfc27)
 - Village: a save that cannot be written is no longer silent. If the game cannot write its save folder
   (unzipped into Program Files, a read-only drive, a full disk) a red banner says "Saving failed - move the
   game to a folder it can write to, or the next launch loses this session" instead of letting him play on and
@@ -150,8 +159,4 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- A save that cannot be read no longer starts a fresh village in silence: the old file is kept as
-  save/castle.sav.bad and the village says "Your save could not be read" when it opens, instead of the next
-  autosave writing over a castle he could still have recovered.
-- The "saving failed" warning now appears on every screen, not only the village: a purchase in the Shop, a
-  training at the Army Camp, an upgrade or a research that cannot be written says so where he did it.
+(nothing yet)
