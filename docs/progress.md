@@ -1763,3 +1763,12 @@ did not cover, because there the canvas is still exactly 1280 wide and uiShift i
 are actually drawn opened the right screens: SHOP at window (2070,700) -> the Shop (ww1_shop_click_2400.png) and
 BUILD at (2070,980) -> Build (ww2_build_click_2400.png). So OnMouse's uiShift subtraction and the scenes' hit
 rects agree at a phone-wide aspect.
+
+Delivery integrity of the two downloads on the release link, checked against the published files themselves:
+- Windows zip (asset 909495880, 8,800,936 bytes): 31 files - CastleSiege.exe, README.txt and 29 assets. The exe
+  is PE32+ x64 and imports only Windows system DLLs (KERNEL32, USER32, GDI32, WINMM, IMM32, ole32, OLEAUT32,
+  VERSION, ADVAPI32, SETUPAPI, SHELL32) - no SDL2.dll and no MSVCP140/VCRUNTIME140, so SDL2 and the C++ runtime
+  are linked in and the zip runs on a clean Windows machine with nothing installed first. The README tells him
+  to keep assets/ next to the exe and that the save lands in save\ beside it.
+- APK (asset 909410021): lib/arm64-v8a only (libmain.so, libSDL2.so, libc++_shared.so), 29 assets, manifest and
+  classes.dex, so it is an arm64-only package as intended and carries its assets.
