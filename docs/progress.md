@@ -1902,3 +1902,9 @@ OnPointer path the Android build uses for SDL_FINGER events, spreading 200px apa
 The village zooms to 1.7x with the HUD unchanged and the camera pulled toward the pinch midpoint
 (pz0.png baseline / pz1.png after the gesture), so the gesture code and the pointer plumbing are both proved;
 a real two-finger gesture on a physical phone still is not.
+
+Found a real touch bug with the new pinch harness: letting go of a two-finger pinch was treated as a tap at the
+first finger's position. Pinch to zoom with a thumb near the right rail and the game opened the Shop under your
+finger (pzA.png: the same pinch gesture landing on the SHOP screen). The pinch path now sets the same
+"that was a gesture, not a tap" flag a pan sets, so the release is swallowed (pzB.png: the same pinch, still on
+the village, zoomed to 1.7x) and an ordinary tap on SHOP still opens the Shop (pzC.png).

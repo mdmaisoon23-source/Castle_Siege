@@ -180,4 +180,5 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-(nothing yet)
+- Pinch zoom: letting go of a two-finger pinch no longer lands as a tap. Before, pinching with a thumb near the
+  right rail opened whatever was under the first finger (usually the Shop); the release is swallowed now.

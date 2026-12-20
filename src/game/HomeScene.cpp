@@ -1024,6 +1024,9 @@ private:
             }
             pinchDist_ = dist; pinchMidX_ = mx; pinchMidY_ = my;
             gesturing_ = true;
+            // Letting go of a pinch is not a tap: without this the release landed as a tap on whatever sat
+            // under the first finger, so pinching to zoom next to the right rail opened the Shop.
+            swallowTap_ = true;
             panPrevX_ = in.mouseX; panPrevY_ = in.mouseY; wasDown_ = in.mouseDown;
             return;
         }
