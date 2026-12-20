@@ -1868,3 +1868,12 @@ Delivery check after publishing 092aacf: the Windows zip was rebuilt by the Acti
 downloaded back - it holds CastleSiege.exe (PE32+ x86-64, GUI), the assets folder and README.txt, and the exe
 carries both the new window title "Castle Siege" and the inside-the-zip warning string, so the zip and the APK
 are the same code. The zip's README already tells the player to unzip the folder first and run the exe.
+
+Camera, re-checked on the phone aspect (CS_WINDOW=2400x1080) because that was his Dec 15 complaint: both the
+battle and the village pan with the mouse in all four directions. Pixel-diffed pairs of frames, cursor parked at
+each edge: battle left vs right mean channel difference 19.6 (cam_L/cam_R), battle top vs bottom 17-23
+(cam_U/cam_D), village left vs right 50/32/39 (vcam_L/vcam_R), village top vs bottom 41/27/27
+(vcam2_U/vcam2_D). One thing worth knowing for future checks: the push zones are narrow edge bands (the village
+only pushes vertically between design y 100 and 592, with 70px of push at each end), so a cursor parked
+mid-field does not move the view and looks like a dead camera; the first attempt at this measured zero
+difference for exactly that reason.
