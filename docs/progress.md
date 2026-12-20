@@ -1594,3 +1594,7 @@ Added a dev hook for the pinch levels nobody could photograph: CS_TEST_ZOOM=<0.8
 before the first frame. Shot at 1600x720 with the camera pushed to the right edge, both extremes hold up - the
 village fills the screen, the HUD is untouched, and no bare background shows past the map (w8_zoomout_1600.png,
 w11_zoomin_corner.png).
+
+Shop on touch, same emulator run: tapped BUY on the Food Crate and the gold went 602 -> 502 while the food
+line went 164,202 -> 169,202, and the Merchant's Cart row greyed itself out the moment 600 gold was no longer
+affordable (emu_s_shop.png -> emu_t_buy.png). The purchase path and the live affordability state both work.
