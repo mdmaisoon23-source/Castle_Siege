@@ -1825,3 +1825,12 @@ Settings, Objectives, Campaign and Battle Log screens all draw inside the frame 
 dead strip (w_build.png, w_research.png, w_settings.png, w2_goals.png, w2_campaign.png, w2_log.png). The battle
 log's attacker avatar is still in place on the wide canvas, which is the one place a sprite is shifted by hand.
 No change was needed, so nothing here was published on its own.
+
+The save-failure banner was proved on the phone build, not only on the desktop harness: an x86_64 build of
+7092335 installed on the emulator, played into the village, then the app's save folder was made read-only
+(adb root; chmod 500 /data/data/org.instinct.castlesiege/files/save). The next autosave failed and the red
+banner "Saving failed - move the game to a folder it can write to, or the next launch loses this session"
+came up across the phone screen exactly as on the desktop (emu_save_banner_phone.png), with the touch HUD and
+the immersive layout intact. The folder's permissions were put back and the arm64 build rebuilt from the same
+commit hashes identically to the library inside the published APK (fa9193c3), so the APK on the release is
+the code that was exercised.
