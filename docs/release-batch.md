@@ -3,9 +3,11 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha fa839d5, asset 910414692, sha256 f89c0513)
+## In the published APK now (sha 2a2ebe6, asset 910643633, sha256 8a67222b)
 - Upgrade screen: a building that is already going up no longer shows a live green UPGRADE with a price that
   the game then refuses. The row says "Building - 11m 32s left" and the button is a grey plate with the time.
+- Build screen: with all four builders busy, a row you can afford shows a grey "BUSY 4/4" plate instead of a
+  live green BUILD that only answered "No builders free". Age-locked rows keep "AGE n", bought rows keep "BUILT".
 
 ### Earlier batch (sha 092aacf, asset 910198507, sha256 8f244549)
 - Running the game by double-clicking the .exe inside the zip is a trap on Windows: it runs from a temporary
@@ -178,5 +180,4 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- Build screen: with all four builders busy, rows that can be bought show a grey "BUSY 4/4" plate instead of a
-  live green BUILD that only answers "No builders free". (In clone-build, not in the published APK yet.)
+(nothing yet)

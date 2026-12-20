@@ -1890,3 +1890,8 @@ row still showed a live green BUILD with its price, and tapping it only answered
 though the shop itself does not start a build, it queues one to place. Those rows now show a grey "BUSY 4/4"
 plate; rows that are age-locked keep their "AGE n" and a placed-out row keeps "BUILT"
 (bz_before.png / bz_after.png on the same save with four builders busy).
+
+Published the Build BUSY 4/4 plate together with the Upgrade row fix (APK asset 910643633, sha256 8a67222b,
+libmain 7ff8a1b5, built from 2a2ebe6). Also checked with no change needed: the village home screen at 3840x2160
+and 2560x1080 ultrawide, the battle result card at 2560x1080, the Build plates at 1280x720 and the Upgrade rows
+at 2400x1080.
