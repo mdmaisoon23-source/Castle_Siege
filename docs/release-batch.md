@@ -3,7 +3,7 @@
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
 Publish when the batch is worth installing, not after each fix.
 
-## In the published APK now (sha 0f7a4f7, asset 909052532, sha256 941cfb6e)
+## In the published APK now (sha 857a02d, asset 909139995, sha256 333fcd5b)
 - Shop: a crate only sells if the village can store all of it. Buying past the cap used to take the gold
   and then quietly drop the resources the next time Home opened, because the Shop's own ceiling was
   1,000,000 and Home trims to the storage cap on load. A crate that will not fit is greyed out like one you
@@ -17,6 +17,8 @@ Publish when the batch is worth installing, not after each fix.
 - Army Camp: troops keep training while you are on any other screen and while the game is closed. The queue
   only advanced while the Army screen was open, so queueing troops and going back to the village left them
   frozen until you opened that screen again.
+- Village resources keep being produced while the game is closed, up to the storage caps. Farms, mills and
+  quarries only advanced while the village screen was drawing.
 - Peace treaty: it counts down while the game is closed, like build and research time. The previous build
   claimed this but the treaty was only ticked while the village screen was drawing.
 - Village timers keep running while the game is closed: build and University research time is caught up from
@@ -140,5 +142,3 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-- Village resources keep being produced while the game is closed, up to the storage caps. Farms, mills and
-  quarries only advanced while the village screen was drawing.
