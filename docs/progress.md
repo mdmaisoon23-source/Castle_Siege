@@ -1921,3 +1921,9 @@ Third finger-treated-as-a-mouse case: the deploy preview follows the pointer, an
 last tap, so the pulsing yellow ghost stayed parked on the field after the finger came off - it reads as a squad
 that never moved. It now only draws while something is actually down (dq_before.png: ghost cluster at the tap
 point with the squad already marching; dq_after.png: same frame, ghost gone, everything else identical).
+
+Checked building movement with a finger rather than a mouse (new CS_TEST_TOUCHDRAG harness, real touch pointer
+through OnPointer): in move mode a drag picks the piece up ("pick T at 0,7"), the target tile follows the finger
+through the grid, an occupied tile is refused (ok=0) and the piece snaps back on release instead of landing
+somewhere wrong (mv1.png). Nothing to change - this already worked; it is now proved on the touch path rather
+than assumed.

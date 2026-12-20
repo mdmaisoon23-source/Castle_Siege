@@ -310,6 +310,24 @@ void Application::Frame() {
         }
     }
 
+    // Dev harness: CS_TEST_TOUCHDRAG="x0,y0,x1,y1[,frames]" drags one touch pointer from the first
+    // window pixel to the second between frames 40 and 40+frames, so building movement can be proved
+    // with a finger rather than a mouse.
+    static const char* dragEnv = std::getenv("CS_TEST_TOUCHDRAG");
+    static bool dragParsed = false;
+    static float dg0x = 0, dg0y = 0, dg1x = 0, dg1y = 0, dgFrames = 30;
+    if (!dragParsed && dragEnv) {
+        dragParsed = std::sscanf(dragEnv, "%f,%f,%f,%f,%f", &dg0x, &dg0y, &dg1x, &dg1y, &dgFrames) >= 4;
+    }
+    if (dragParsed) {
+        const float k = std::clamp((frameCount - 40) / std::max(1.f, dgFrames), 0.f, 1.f);
+        if (frameCount >= 40 && frameCount <= 40 + (int)dgFrames) {
+            OnPointer(301, dg0x + (dg1x - dg0x) * k, dg0y + (dg1y - dg0y) * k, true);
+        } else if (frameCount == 41 + (int)dgFrames) {
+            OnPointer(301, dg1x, dg1y, false);
+        }
+    }
+
     // Dev harness: CS_TEST_CURSOR="px,py" parks the mouse at that window pixel every frame, so
     // mouse-edge camera behaviour can be photographed without a window manager.
     static const char* cursorEnv = std::getenv("CS_TEST_CURSOR");
