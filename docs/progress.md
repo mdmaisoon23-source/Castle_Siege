@@ -1744,3 +1744,15 @@ Regression pass over the screens the save changes touch, all by real clicks on t
   and 10 food spent. With the fixture's over-capacity army (89 units against a 50 camp) the same tap is
   refused, which is the intended rule.
 - Battle Log: opens on the Defense Log with the raid card intact after a battle was fought and recorded.
+
+The raid card over-reported the garrison's losses: the simulation fights the garrison it is handed, so a
+castle holding 41 infantry was told "Garrison losses: 50 infantry" while the save lost all 41. SimulateRaid now
+clamps the reported loss to the infantry actually in the save, so the card, the Defense Log entry and the army
+line agree.
+
+Proved by forcing a real raid (peace 0, raids 0, resources 100,000 / 100,000 / 50,000, army 41 infantry):
+- before the fix the card read "Garrison losses: 50 infantry" and the save went to army 0.
+- after the fix the same raid reads "Garrison losses: 41 infantry" (rd3_raid_card_clamped.png) and the army
+  still ends at 0, so the number and the outcome now match.
+The rest of that card checked out against the save: "Food -35000 / Wood -35000 / Stone -17500" matched
+100,000 -> 65,000 exactly, and "17 buildings wrecked" matched the 17 damaged building lines.

@@ -98,7 +98,9 @@ RaidResult SimulateRaid(const SaveData& save, unsigned seed) {
     r.percent = o.percent;
     r.held = o.percent < 50;
     r.stars = o.stars;
-    r.troopsLost = o.troopsLost;
+    // Report what he actually lost: the simulation fights the garrison it was given, but a castle with
+    // 41 infantry cannot lose 50, and the card used to claim it could.
+    r.troopsLost = std::min(o.troopsLost, std::max(0, save.army[0]));
     r.seed = seed;
     for (int i = 0; i < 9; ++i) r.garrison[i] = garrison[i];
     r.wrecked = battle.wrecked();
