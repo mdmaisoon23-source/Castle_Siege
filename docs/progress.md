@@ -1908,3 +1908,11 @@ first finger's position. Pinch to zoom with a thumb near the right rail and the 
 finger (pzA.png: the same pinch gesture landing on the SHOP screen). The pinch path now sets the same
 "that was a gesture, not a tap" flag a pan sets, so the release is swallowed (pzB.png: the same pinch, still on
 the village, zoomed to 1.7x) and an ordinary tap on SHOP still opens the Shop (pzC.png).
+
+Second touch bug, this one in the battle camera. The battlefield is pushed by where the pointer is, which is
+right for a mouse: the mouse always sits somewhere. A finger does not - after a tap the last position stayed
+put, so on a phone the battle view kept sliding to that edge on its own and stuck there. Once a touch has been
+seen, the camera now only moves while something is actually down. Proved with a real touch pointer through
+OnPointer (new CS_TEST_TOUCH harness): a one-frame tap at the very left edge leaves the view 62px further right
+before the fix (bc2_before.png, camera pushed to the edge and parked) and where the finger left it after
+(bc2_after.png), measured by a shift match between the two frames.

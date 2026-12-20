@@ -299,6 +299,17 @@ void Application::Frame() {
         }
     }
 
+    // Dev harness: CS_TEST_TOUCH="px,py" taps with a real touch pointer (not the mouse) at that
+    // window pixel: press on frame 40, release on frame 46, through OnPointer like a finger.
+    static const char* touchEnv = std::getenv("CS_TEST_TOUCH");
+    if (touchEnv) {
+        float px = 0, py = 0, hold = 6;
+        if (std::sscanf(touchEnv, "%f,%f,%f", &px, &py, &hold) >= 2) {
+            if (frameCount == 40) OnPointer(201, px, py, true);
+            else if (frameCount == 40 + (int)hold) OnPointer(201, px, py, false);
+        }
+    }
+
     // Dev harness: CS_TEST_CURSOR="px,py" parks the mouse at that window pixel every frame, so
     // mouse-edge camera behaviour can be photographed without a window manager.
     static const char* cursorEnv = std::getenv("CS_TEST_CURSOR");

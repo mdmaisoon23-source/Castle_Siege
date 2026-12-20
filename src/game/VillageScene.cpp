@@ -43,6 +43,12 @@ public:
 
     void Update(float dt, const InputState& in) override {
         mx_ = in.mouseX; my_ = in.mouseY;
+        // The camera is pushed by where the pointer is, which is right for a mouse that always sits
+        // somewhere. A finger is only there while it is touching: after a tap the last position stayed
+        // put, so on a phone the battlefield kept sliding to that edge on its own. Once a touch has been
+        // seen, the camera only moves while something is actually down.
+        if (in.ptrCount > 0) touch_ = true;
+        hold_ = in.mouseDown || in.ptrCount > 0;
         UpdateCamera(dt);
         if (sim_) SimTick();
         UpdateUi(in);
@@ -827,6 +833,7 @@ private:
     // Mouse-edge camera: the battlefield slides so you can look around and pick where to
     // attack. Over the HUD it does nothing, so reaching for a troop slot never scrolls.
     void UpdateCamera(float dt) {
+        if (touch_ && !hold_) return;                 // no finger down: leave the view where he left it
         // The push zones sit on the window's own edges: on a canvas wider than 16:9 the field runs
         // past 0..1280 by uiShift, and a fixed 268..1014 rect left that strip of battlefield inert.
         const float fy0 = 154.f, fy1 = 600.f, band = 70.f;
@@ -2862,6 +2869,7 @@ private:
     std::vector<Vec2> simSpots_;
     int simSpotI_ = 0, simTypeI_ = 0;
     float camX_ = 0.f, camY_ = 0.f;      // mouse-edge camera offset, in canvas pixels
+    bool  touch_ = false, hold_ = false; // touch seen / a finger or the mouse is down right now
     static constexpr float kCamMaxX = 130.f, kCamMaxY = 84.f;
     bool noTroops_ = false;             // the army is empty: prompt to train instead of a dead battle
     Rect trainR_{ 360, 430, 260, 64 }, backR2_{ 660, 430, 260, 64 };
