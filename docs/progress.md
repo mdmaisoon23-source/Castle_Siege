@@ -1819,3 +1819,9 @@ button quoted (95 -> 89), frees the builder (4/4 -> 3/4) and the wall goes Level
 level 5" (fb8_busy_finish_after.png). CS_TEST_PANEL_DO=1 presses the selected building's panel button without
 a mouse, which is how this was proved - the click harness is useless for a toast, because a software-rendered
 frame takes ~140ms, so 50 frames is already 7 seconds of game time and the toast has expired.
+
+Wider-than-16:9 sweep finished for the fixed-layout screens: at CS_WINDOW=2400x1080 the Build, Research,
+Settings, Objectives, Campaign and Battle Log screens all draw inside the frame with no cut-off column and no
+dead strip (w_build.png, w_research.png, w_settings.png, w2_goals.png, w2_campaign.png, w2_log.png). The battle
+log's attacker avatar is still in place on the wide canvas, which is the one place a sprite is shifted by hand.
+No change was needed, so nothing here was published on its own.
