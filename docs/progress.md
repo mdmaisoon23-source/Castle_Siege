@@ -1734,3 +1734,13 @@ the backup recovery did its job, and the next launch was clean with the state in
 above, the same village). Nothing in the new code touches the save's atomicity: it is still written to
 castle.sav.tmp and renamed. Worth knowing that a hard kill can still cost one autosave interval, which the
 backup covers.
+
+Regression pass over the screens the save changes touch, all by real clicks on the desktop harness:
+- Shop, Hall of Heroes: TRAIN on the King with 50 pennants -> pennants 47 and herolvl 0 -> 1; with the King
+  already at level 5 the same tap charges nothing (pennants stay 50, level stays 5).
+- University: RESEARCH on Sharpened Blades with 500 gold -> gold 350 and `researchtimer 0 2575.242 3600.000`,
+  so the study started and ticked. With 95 gold the button is grey and nothing is charged.
+- Army Camp: TRAIN on Infantry with the army under capacity -> `training 1` / `trainingentry 0 30.000 30.000`
+  and 10 food spent. With the fixture's over-capacity army (89 units against a 50 camp) the same tap is
+  refused, which is the intended rule.
+- Battle Log: opens on the Defense Log with the raid card intact after a battle was fought and recorded.
