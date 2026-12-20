@@ -1809,3 +1809,13 @@ installs, launches, passes the title and draws the village with the HUD and reso
 "save" banner (the folder is writable), so the save-failure and unreadable-save changes do not disturb the
 phone path. emu_banner_build_home.png. The arm64 libmain.so rebuilt from the same commit hashes identically to
 the one in the published APK (18c4e227), so the APK on the release is the code that was exercised.
+
+With all four builders busy, the panel's green Finish button refused: it said "No builders free" and the gold
+price it quoted could not be paid, because the builder check ran before the finish-now branch. Finishing for
+gold is the builder's work being bought out, so it does not need a free builder; the finish branch now runs
+first. Proved with four buildings under construction and the panel open: before the fix the button toasts "No
+builders free" and nothing changes (fb7_busy_finish_before.png); after it, the same run charges the 6 gold the
+button quoted (95 -> 89), frees the builder (4/4 -> 3/4) and the wall goes Level 4 -> 5 with "Wall upgraded to
+level 5" (fb8_busy_finish_after.png). CS_TEST_PANEL_DO=1 presses the selected building's panel button without
+a mouse, which is how this was proved - the click harness is useless for a toast, because a software-rendered
+frame takes ~140ms, so 50 frames is already 7 seconds of game time and the toast has expired.

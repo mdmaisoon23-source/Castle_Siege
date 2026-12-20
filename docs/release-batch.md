@@ -159,4 +159,5 @@ Publish when the batch is worth installing, not after each fix.
   down the right side; the ground now fills the screen.
 
 ## Pending in the next batch
-(nothing yet)
+- With all four builders busy, the building panel's green Finish button said "No builders free" and the gold
+  it quoted could not be spent. Finishing for gold now works whenever he has the gold, and frees the builder.

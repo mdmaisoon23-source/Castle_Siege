@@ -80,6 +80,9 @@ public:
                 if (cells_[i].type == ty) { sel_ = i; break; }
         }
         if (const char* z = std::getenv("CS_TEST_ZOOM")) { zoom_ = std::clamp((float)std::atof(z), 0.85f, 1.75f); ClampCamera(); }   // dev: photograph a pinch level
+        // Dev: press the selected building's panel button without a mouse, so what that button actually
+        // does (and what it says when it refuses) can be proved from a screenshot run.
+        if (std::getenv("CS_TEST_PANEL_DO") && sel_ >= 0) DoUpgrade();
         if (std::getenv("CS_TEST_MOVE")) { moveMode_ = true; Toast("Move mode: drag buildings and walls. Tap a wall to turn it."); }   // dev: show the move overlay
         if (std::getenv("CS_TEST_DAMAGE")) {   // dev: wreck one building so the repair panel can be photographed
             for (int i = 0; i < (int)cells_.size(); ++i)
@@ -624,8 +627,11 @@ private:
         Cell& c = cells_[sel_];
         if (c.damaged) { DoRepair(); return; }
         if (c.level >= kMaxLevel) { Toast("Already at max level"); return; }
-        if (builders_busy_ >= 4) { Toast("No builders free"); return; }
+        // Finishing a build for gold does not need a free builder - it is the builder's work being bought
+        // out. This check used to come first, so with all four busy the panel's green Finish button only
+        // said "No builders free" and the gold price it showed could not be paid.
         if (c.construction_remaining > 0.f) { DoFinishNow(); return; }
+        if (builders_busy_ >= 4) { Toast("No builders free"); return; }
         const bool isKeep = (c.c == 'K');
         if (c.type >= 0 && Age() < BuildingAgeRequired(c.type, c.level + 1)) {
             Toast("Requires Age " + std::to_string(BuildingAgeRequired(c.type, c.level + 1)));
