@@ -2087,3 +2087,31 @@ Also checked tonight with no fault found: the shop (one crate purchase charges e
 grants 5,000), the Hall of Heroes (one pennant purchase takes exactly the listed pennants and raises
 the hero level), save recovery (a torn save recovers from .bak, both files corrupt gives a fresh
 village and keeps the bad file), the objectives screen and the defense log rendering.
+
+## 21i - the battle HUD shows the real castle, not fixed numbers (23:20 IST)
+
+Found while taking a raid through to the victory card. `DrawHud` in VillageScene.cpp had its own side of
+the panel hard-coded: `ours0 = {12000, 8000, 3200}` filling to `oursMax = {20998, 13342, 6445}`, plus
+badges reading 504 trophies / 19 gold and an enemy badge pair of 4,597 / 2,408. A castle actually holding
+292,500 food and 601,778 wood therefore read "292,500 / Max: 20,998" - a full bar against a cap four
+times too small - and then the victory card banked +115,499 wood on top of it.
+
+- our three bars now start at the resources in save/castle.sav and cap at Game().storageMax (the
+  Storehouse-derived caps Home already uses), read once when the battle starts
+- our gold badge is the real gold, and the trophy badge shows the same 102 Home's HUD shows
+- the enemy's stores, gold and trophies are captured at battle start instead of read live: Finish()
+  clears Game().oppValid, so the result screen used to swap the beaten castle for the campaign castle's
+  numbers (267,500-cap stores and 4,597 trophies) right after you wrecked it
+
+Proved on the played save (292,500 / 601,778 / 296,091, 349 gold):
+- mid-raid screenshot: bars read 292,500/292,500, 606,608/667,500, 298,630/367,500, badges 102 and 363
+  (the village's own production had ticked gold up from 349) - docs shot /downloads/hud_real.png
+- forced 3-star win: panel keeps the opponent (stores drained to 0, 3,007 trophies, 120 gold), card pays
+  +14,544 stone and +120 gold because food and wood were at cap, and the save moves 606,608 -> 667,500
+  wood, 298,630 -> 351,909 stone, 363 -> 510 gold, i.e. exactly the card - docs shot
+  /downloads/hud_win2.png
+- the whole real-battle path (enter from Home ATTACK, deploy two squads, destroy buildings) runs: the
+  deployed infantry left the camp 23 -> 5 and the enemy stores drained as buildings fell
+
+Not fixed here: the player's trophy count has no persisted home (Home's HUD prints 102, the battle badge
+now prints the same 102 rather than a different constant).

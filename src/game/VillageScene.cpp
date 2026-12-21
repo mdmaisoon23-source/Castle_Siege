@@ -734,6 +734,16 @@ private:
         }
         cs::SaveData save;                                 // battle troops come from the saved Home army
         cs::LoadGame(save);
+        if (save.exists) {
+            for (int i = 0; i < 3; ++i) homeRes_[i] = save.resources[i];
+            homeGold_ = save.gold;
+        }
+        oppValid_ = Game().oppValid && Game().campaignLevel < 0;
+        oppTrophies_ = Game().oppTrophies;
+        if (oppValid_) {
+            for (int i = 0; i < 3; ++i) oppStore_[i] = (float)Game().oppLoot[i];
+            oppGold_ = (float)Game().oppLoot[3];
+        }
         heroLvl_[0] = save.heroLvl[0]; heroLvl_[1] = save.heroLvl[1];   // Hall of Heroes training
         resDmgLv_ = save.research[0];                      // University: Sharpened Blades / Padded Armor
         resHpLv_ = save.research[1];
@@ -2568,15 +2578,21 @@ private:
 
     void DrawHud(gfx::Painter& p) {
         // base numbers (ours start part-full and fill with loot; the enemy's storage drains)
-        static const float ours0[3] = { 12000, 8000, 3200 }, oursMax[3] = { 20998, 13342, 6445 };
+        // Our side is the player's own castle: the resources it really holds and the storage it really
+        // has (Game().storageMax, set from the Storehouses when Home opens).
+        float oursMax[3], ours0[3];
+        for (int i = 0; i < 3; ++i) {
+            oursMax[i] = std::max(1.f, Game().storageMax[i]);
+            ours0[i] = std::min(homeRes_[i], oursMax[i]);
+        }
         static const float opp[3] = { 46705, 121789, 56535 }, oppMax[3] = { 267500, 300000, 170000 };
         // A random raid is against the opponent you were matched with, so the panel shows their
         // stores and drains exactly what Finish() will bank. Campaign castles keep their own.
-        const bool raidingOpponent = Game().oppValid && Game().campaignLevel < 0;
+        const bool raidingOpponent = oppValid_;
         float oppStore[3] = { opp[0], opp[1], opp[2] }, oppGold = 150.f, takeShare = 0.45f;
         if (raidingOpponent) {
-            for (int i = 0; i < 3; ++i) oppStore[i] = (float)Game().oppLoot[i];
-            oppGold = (float)Game().oppLoot[3];
+            for (int i = 0; i < 3; ++i) oppStore[i] = oppStore_[i];
+            oppGold = oppGold_;
             takeShare = 1.f;
         }
         float loot[3], mine[3], theirs[3];
@@ -2596,8 +2612,8 @@ private:
         ResourceBar(p, 14, 48, 236, mine[0] / oursMax[0], rt, rb, rk, gfx::FmtInt((int)mine[0]), gfx::FmtInt((int)oursMax[0]), false, kApple);
         ResourceBar(p, 14, 104, 236, mine[1] / oursMax[1], wt, wb, wk, gfx::FmtInt((int)mine[1]), gfx::FmtInt((int)oursMax[1]), false, kWood);
         ResourceBar(p, 14, 160, 236, mine[2] / oursMax[2], st, sb, sk, gfx::FmtInt((int)mine[2]), gfx::FmtInt((int)oursMax[2]), false, kStone);
-        Badge(p, 18, 218, "504", false, false);
-        Badge(p, 18, 262, "19", true, false);
+        Badge(p, 18, 218, "102", false, false);                  // trophies: the number Home's HUD shows
+        Badge(p, 18, 262, gfx::FmtInt(homeGold_ + (over_ ? goldShown_ : 0)), true, false);
 
         float rx = kCanvasW - 14 - 236 - 30;
         const Color gt = RGB(0.45f, 0.80f, 0.32f), gb = RGB(0.20f, 0.52f, 0.14f), gk = RGB(0.07f, 0.20f, 0.06f);
@@ -2606,8 +2622,8 @@ private:
         ResourceBar(p, rx, 48, 236, theirs[0] / oppCap[0], gt, gb, gk, gfx::FmtInt((int)theirs[0]), gfx::FmtInt((int)oppCap[0]), true, kApple);
         ResourceBar(p, rx, 104, 236, theirs[1] / oppCap[1], gt, gb, gk, gfx::FmtInt((int)theirs[1]), gfx::FmtInt((int)oppCap[1]), true, kWood);
         ResourceBar(p, rx, 160, 236, theirs[2] / oppCap[2], gt, gb, gk, gfx::FmtInt((int)theirs[2]), gfx::FmtInt((int)oppCap[2]), true, kStone);
-        Badge(p, kCanvasW - 18, 218, "4,597", false, true);
-        Badge(p, kCanvasW - 18, 262, "2,408", true, true);
+        Badge(p, kCanvasW - 18, 218, gfx::FmtInt(raidingOpponent ? oppTrophies_ : 4597), false, true);
+        Badge(p, kCanvasW - 18, 262, gfx::FmtInt((int)oppGold), true, true);
 
         // stars light up as the attack succeeds
         int stars = Stars();
@@ -2896,6 +2912,18 @@ private:
     float starT_[3] = { -1, -1, -1 };
     int lootShown_[3] = { 0, 0, 0 };
     int goldShown_ = 0;
+    // The player's own castle, read once when the battle starts. The HUD used to show a fixed
+    // 12,000/8,000/3,200 filling to a fixed 20,998/13,342/6,445, so a village holding 292,500 food
+    // read "20,998 / Max: 20,998" mid-raid and the Max line was not its storage at all.
+    float homeRes_[3] = { 12000.f, 8000.f, 3200.f };
+    int homeGold_ = 19;
+    // The matched opponent, captured when the battle starts: Finish() clears Game().oppValid, and reading
+    // it live made the beaten castle's stores and trophies flip to the campaign castle's on the result
+    // screen - the panel showed a different village than the one just wrecked.
+    bool oppValid_ = false;
+    float oppStore_[3] = { 46705.f, 121789.f, 56535.f };
+    float oppGold_ = 150.f;
+    int oppTrophies_ = 0;
 };
 
 } // namespace

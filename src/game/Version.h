@@ -3,5 +3,5 @@
 // in step whenever a release is published.
 #pragma once
 namespace cs {
-inline constexpr const char* kGameVersion = "0.9  2026-12-21g";
+inline constexpr const char* kGameVersion = "0.9  2026-12-21i";
 }
