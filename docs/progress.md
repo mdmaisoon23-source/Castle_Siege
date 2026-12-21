@@ -2255,3 +2255,21 @@ stars and with no losses:
 
 So the +18%-a-level the Hall of Heroes sells is real and lands in the fight. In a big army it is simply
 drowned out: at level 10 with the played 77-troop army, heroes at 5 changed the clear from 34 s to 35 s.
+
+## 2026-12-22 - The save said a finished upgrade was still running (21l)
+
+Both construction completions - HomeScene::TickTimers and the Upgrade screen's own timer - bumped the
+level and left `is_upgrade` set, so every finished upgrade was written back as `is_upgrade 1` with a zero
+timer. Nothing visible broke, because every gate in the game reads `remaining > 0` rather than the flag, but
+the save lied about the village and a cell in that state can never complete again: the timer only ticks
+while it is above zero, so a hand-edited or imported save carrying `is_upgrade 1 / 0.000` stays "under
+construction" for ever with no way out.
+
+- both completion paths now clear the flag before they save, and HomeScene keeps the toast behaviour by
+  remembering which kind of completion it was
+
+Proved two ways. Through the Finish-now hook: the Mill went 1 -> 2 for 3 gold and the save line became
+`building 1 4 2 0 4 0.000 120.000 0 0` - the last-but-one field is the flag, now 0; the same run before the
+fix wrote `... 120.000 1 0`. Through the real timer: an Archer Tower L8 upgrade started on the Upgrade
+screen (1 h of spec time, 25 real seconds at 144x) finished while the castle screen was open and came out
+`building 0 0 9 0 -1 0.000 3600.000 0 0`, level 9 with the flag clear. Shot /downloads/upgrade_natural.png.

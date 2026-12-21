@@ -68,6 +68,9 @@ public:
                         for (int k = 0; k < 3; ++k) save_.resources[k] = res_[k];
                     }
                     b.remaining_secs = 0.f;
+                    // the upgrade is over: clearing the flag keeps the save honest (a finished building
+                    // used to be written back as `is_upgrade 1` with a zero timer)
+                    b.is_upgrade = false;
                     save_.exists = true;
                     SaveGame(save_);
                 }

@@ -515,7 +515,12 @@ private:
                 if (c.construction_remaining <= 0.f) {
                     // construction complete
                     c.construction_remaining = 0.f;
-                    if (c.is_upgrade) {
+                    // The finished cell is no longer an upgrade in progress. Leaving the flag set wrote
+                    // `is_upgrade 1` with a zero timer into the save, so a finished building claimed to
+                    // be under construction for ever after.
+                    const bool wasUpgrade = c.is_upgrade;
+                    c.is_upgrade = false;
+                    if (wasUpgrade) {
                         if (c.level < kMaxLevel) {
                             ++c.level;
                             RecomputeEconomy();
