@@ -1129,9 +1129,14 @@ private:
         const bool haveHome = cs::LoadGame(home) && home.exists;
         static const float kFreshStores[3] = { 42630.f, 46257.f, 16778.f };
         lootCapped_ = false;
+        // The cap limits what the haul can add, never what the castle already holds. Game().storageMax is
+        // only filled in by Home; a battle that started before Home computed it (or a village whose
+        // Storehouses were wrecked) left it at the default 150,000 / 150,000 / 67,500, and clamping the
+        // total against that cut a 292,500 / 667,500 / 367,500 castle down to the default on the win.
+        auto bankCap = [](int i, float cur) { return std::max(Game().storageMax[i], cur); };
         for (int i = 0; i < 3; ++i) {
             const float cur = haveHome ? home.resources[i] : kFreshStores[i];
-            const float room = std::max(0.f, Game().storageMax[i] - cur);
+            const float room = std::max(0.f, bankCap(i, cur) - cur);
             if ((float)r.loot[i] > room) { r.loot[i] = (int)room; lootCapped_ = true; }
         }
         {
@@ -1150,8 +1155,10 @@ private:
         }
         // Bank against the player's own storage caps, not the clone's base numbers: a castle with
         // Storehouses holds 292,500 food and used to have loot above 150,000 thrown away here.
-        for (int i = 0; i < 3; ++i)
-            home.resources[i] = std::clamp(home.resources[i] + (float)r.loot[i], 0.f, Game().storageMax[i]);
+        for (int i = 0; i < 3; ++i) {
+            const float cur = home.resources[i];
+            home.resources[i] = std::clamp(cur + (float)r.loot[i], 0.f, bankCap(i, cur));
+        }
         home.gold = std::clamp(home.gold + r.loot[3], 0, 1000000);   // gold loot, same one-shot banking
         for (int i = 0; i < 3; ++i)                                  // lifetime totals, for the objectives
             home.looted[i] = std::min(1000000000, home.looted[i] + std::max(0, r.loot[i]));
@@ -2582,7 +2589,9 @@ private:
         // has (Game().storageMax, set from the Storehouses when Home opens).
         float oursMax[3], ours0[3];
         for (int i = 0; i < 3; ++i) {
-            oursMax[i] = std::max(1.f, Game().storageMax[i]);
+            // A stale cap (Home has not computed Game().storageMax yet) must not draw a bar whose max sits
+            // under what the castle already holds, or the panel shows 150,000 for a castle holding 292,500.
+            oursMax[i] = std::max(std::max(1.f, Game().storageMax[i]), homeRes_[i]);
             ours0[i] = std::min(homeRes_[i], oursMax[i]);
         }
         static const float opp[3] = { 46705, 121789, 56535 }, oppMax[3] = { 267500, 300000, 170000 };

@@ -2115,3 +2115,31 @@ Proved on the played save (292,500 / 601,778 / 296,091, 349 gold):
 
 Not fixed here: the player's trophy count has no persisted home (Home's HUD prints 102, the battle badge
 now prints the same 102 rather than a different constant).
+
+## 21j - winning a battle can no longer eat the castle's stock (23:45 IST)
+
+Found while checking the campaign path. `Finish()` clamps the loot against `Game().storageMax`, and that
+field is only filled in by HomeScene. A fight that ends before Home has computed it - the campaign harness
+path does exactly that - saw the default 150,000 / 150,000 / 67,500 and clamped the *total* against it, so a
+castle holding 292,500 food, 667,500 wood and 367,500 stone came out of a victory holding the default caps:
+142,500 food, 517,500 wood and 300,000 stone destroyed by winning.
+
+- the cap now limits only what the haul can add (`max(storageMax, current)`), both when the loot is measured
+  and when it is banked, so a stale or shrunken cap can never reduce what the castle already holds
+- the battle HUD's own bars use the same rule, so a stale cap can no longer draw a bar whose max sits under
+  the amount the castle holds
+
+Proved on the desktop build:
+- played save (292,500 / 667,500 / 367,500, 646 gold), campaign level 1 won with no Home visit in between:
+  the save comes out at 292,500 / 667,500 / 367,500, exactly as it went in; before the fix the same run left
+  150,000 / 150,000 / 67,500. Card reads "Storage full - the rest was left behind" and pays only the 150 gold.
+  Shot /downloads/camp_win_fixed.png
+- normal path (Home -> ATTACK -> win) from a save deliberately below the caps (250,000 / 500,000 / 250,000,
+  200 gold): card pays +28,147 food, +93,500 wood, +42,500 stone and +119 gold, and the save lands on
+  292,499 / 600,266 / 295,606 with 319 gold - the card plus the village's own production over the run, with
+  food stopping exactly at its 292,500 cap. Shot /downloads/loot_below_cap.png
+
+Also closed the open question from 21i: buying a Mill on the Build screen is not a dead end. `built[4]`
+goes to 1 and the save's building count stays put until Home next opens, which is by design; opening Home
+places it on the first free tile, writes `building 1 4 1 0 4 0.000 10.000 0 0` (type 4 = Mill, 10 s build),
+takes a builder and clears `built`. Count 54 -> 55. Not a bug.
