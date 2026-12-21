@@ -57,3 +57,15 @@ the native compile continues where the last call stopped.
 - 0.9 2026-12-21c, asset 916417376 (CastleSiege-android-arm64-0.9-2026-12-21c.apk),
   13,520,994 bytes, sha256 65dbe18deeae73a7bbf806f976dadcb3d2d94c540f2f0a996802f25948bf3ee9,
   versionCode 202612213. Has the battle-loss fix and the IMPORT SAVE guard. Never run on a phone.
+
+## Verify the version string inside the binary, not just the manifest
+
+The version shown on the Settings screen comes from src/game/Version.h, which only SettingsScene.cpp
+includes, while android:versionName comes from the manifest. On this box an edit to Version.h did not
+always update its mtime, so make skipped SettingsScene.cpp and the APK shipped the previous version
+string: 21d, 21e, 21f and 21g all read "0.9 2026-12-21c" on the Settings screen even though their
+manifests were right. The build script now touches Version.h and SettingsScene.cpp before building,
+and every build should be checked with:
+
+    unzip -p build-android-apk/CastleSiege.apk lib/arm64-v8a/libmain.so > /tmp/m.so
+    strings /tmp/m.so | grep -o '0\.9  2026-12-2[0-9][a-z]' | sort | uniq -c

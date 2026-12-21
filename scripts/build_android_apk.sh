@@ -27,6 +27,11 @@ echo "build-tools: $BT"
 echo "android.jar: $PLATFORM_JAR"
 
 echo "== 1/7 configure + build the native library ($ABI)"
+# The version string lives in src/game/Version.h and is only compiled into SettingsScene.cpp. An
+# edit to that header did not always update its mtime on this box, make then skipped the file and
+# the APK shipped the previous version string while the manifest said the new one. Touch both so the
+# string in the binary always matches the manifest.
+touch "$ROOT/src/game/Version.h" "$ROOT/src/game/SettingsScene.cpp"
 cmake -S "$ROOT" -B "$BUILD" \
     -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \
     -DANDROID_ABI="$ABI" -DANDROID_PLATFORM="$ANDROID_PLATFORM" -DCMAKE_BUILD_TYPE=Release > /dev/null
