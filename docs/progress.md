@@ -1934,3 +1934,10 @@ wipes the village unless the save was exported. It now says every build since 20
 installs over the last one, with the export-then-uninstall path only for a signature mismatch. The pinch bullet
 also no longer says pinch "could not be injected on the emulator"; it points at the caveat that says what was
 actually proved.
+
+The APK had no version at all (versionCode empty), which makes "which build is on your phone?" unanswerable and
+leaves the installer comparing nothing. The manifest now carries versionCode 20261221 and versionName
+"0.9 2026-12-21", and the Settings screen shows that same string small at the bottom of the panel (sv1.png), so a
+report can be pinned to a build. Build script fix: the package-injection sed matched the old manifest line
+exactly and stopped working once the manifest changed - it now inserts package= into any <manifest> tag.
+aapt confirms versionCode='20261221' versionName='0.9 2026-12-21' in the built APK.

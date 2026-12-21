@@ -56,7 +56,7 @@ echo "== 5/7 package resources, dex and native libraries"
 # the launcher icon set lives in android/app/src/main/res, so it has to be compiled and linked in
 "$BT/aapt2" compile --dir "$ROOT/android/app/src/main/res" -o "$WORK/res.zip"
 # aapt2 wants the package in the manifest; Gradle's namespace supplies it, so inject it here only.
-sed 's|<manifest xmlns:android="http://schemas.android.com/apk/res/android">|<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.instinct.castlesiege">|' \
+sed 's|<manifest \(xmlns:android="[^"]*"\)|<manifest \1 package="org.instinct.castlesiege"|' \
     "$ROOT/android/app/src/main/AndroidManifest.xml" > "$WORK/AndroidManifest.xml"
 "$BT/aapt2" link -o "$WORK/base.apk" -I "$PLATFORM_JAR" \
     --manifest "$WORK/AndroidManifest.xml" \

@@ -2,6 +2,7 @@
 // The values live in save/settings.txt so they survive a restart, and every change applies
 // immediately - you hear the music drop while you drag the bar down.
 #include <algorithm>
+#include "Version.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -136,8 +137,10 @@ public:
             gfx::DrawTextCentered(p, 640, 507, (int)fs, msg_, RGB(1, 0.95f, 0.75f, a));
         } else
             gfx::DrawTextCentered(p, 640, 520, 18, "Pinch to zoom, drag to pan the village", RGB(0.85f, 0.88f, 0.8f));
+        gfx::DrawTextCentered(p, 640, 546, 15, cs::kGameVersion, RGB(0.62f, 0.66f, 0.72f));
 #else
         gfx::DrawTextCentered(p, 640, 530, 18, "F11 switches fullscreen at any time", RGB(0.85f, 0.88f, 0.8f));
+        gfx::DrawTextCentered(p, 640, 554, 15, cs::kGameVersion, RGB(0.62f, 0.66f, 0.72f));
 #endif
         gfx::DrawTextCentered(p, 640, 620, 20, "Changes are saved as you make them", RGB(0.9f, 0.88f, 0.8f));
     }

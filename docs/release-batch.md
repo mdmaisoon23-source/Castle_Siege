@@ -192,4 +192,5 @@ Publish when the batch is worth installing, not after each fix.
   it now only draws while something is held down.
 
 ## Pending in the next batch
-(nothing yet)
+- Settings shows the build version ("0.9 2026-12-21") at the bottom of the panel, and the APK finally carries a
+  versionCode, so "which build do you have?" has an answer.
