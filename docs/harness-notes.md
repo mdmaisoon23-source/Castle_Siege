@@ -1,0 +1,41 @@
+# Driving the game headlessly on this box
+
+The desktop build is the only way to exercise the game here: the box has two cores, 1.98 GB of RAM
+and no /dev/kvm, and the Android emulator refuses to start below 2560 MB of guest RAM, so an
+emulator run is not possible. Everything below was used to prove the 21d replay fix and to check
+save recovery, the shop and the upgrade screen.
+
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j2
+
+Run under a virtual display; start Xvfb in the same shell call as the game or it dies with the call:
+
+    (Xvfb :110 -screen 0 2000x820x24 >/dev/null 2>&1 &); sleep 2
+    DISPLAY=:110 CS_TEST_CLICKS="10:795,642|300:1376,545" CS_SHOT=/tmp/a.ppm CS_SHOT_FRAME=430 \
+      CS_WINDOW=1600x720 timeout 80 ./build/CastleSiege > /tmp/a.log 2>&1
+    ffmpeg -y -loglevel error -i /tmp/a.ppm /downloads/a.png
+
+Coordinates are window pixels in a 1600x720 window (the canvas is 1280x720, so the image is 1599 px
+wide; a click on an image pixel at (x,y) is (x*1600/1599, y*720/718)):
+
+- PLAY on the title screen: 795,642. Nothing else works until the title is dismissed.
+- Home right column: GOALS 1376,227 / RESEARCH 1376,340 / SHOP 1376,456 / UPGRADE 1376,545 / BUILD 1376,650
+- Home left column: LOG 216,240 / MOVE 216,375 / CAMPAIGN 216,480 / ATTACK 216,660; back arrow 216,55
+- Shop: Food Crate BUY 959,183, Wood Crate 959,237, Stone Crate 959,290, Builder's Bundle 959,343,
+  Stone Pile 959,396, Merchant's Cart 959,448; King TRAIN 963,519, Sultan TRAIN 963,571
+- Upgrade list: UPGRADE buttons at x 1134, rows at y 180, 231, 282, 333, 384, 435, 486, 537, 588, 627
+
+Useful hooks: CS_TEST_CLICKS="frame:px,py|...", CS_SHOT + CS_SHOT_FRAME, CS_WINDOW, CS_TEST_LEVEL,
+CS_TEST_REPLAY (opens the Defense Log replay of raid 0), CS_TEST_RAID=held|lost, CS_SIM_STEPS,
+CS_SHOT_HOLD, CS_TEST_SELECT_TYPE, CS_DEBUG_UPGRADE.
+
+Loading takes about 200 frames before Home is interactive, so put the first click at frame 300 or
+later and shoot well after that.
+
+Save file: save/castle.sav, text, `CastleSiegeSave v2` header. Building lines are
+`building gx gy level flip type remaining total is_upgrade damaged`. A torn save is recovered from
+castle.sav.bak and the bad file is kept as castle.sav.bad; with both files corrupt the player gets a
+fresh village and the bad file is still kept.
+
+Gold and resource figures move while the game runs (villagers produce, raids take), so a purchase or
+an upgrade cost can only be judged by diffing the save around a controlled change, never by a single
+reading.
