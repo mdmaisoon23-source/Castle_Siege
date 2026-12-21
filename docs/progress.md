@@ -2190,3 +2190,24 @@ code change, so the held build (0.9 2026-12-21k) stands.
   provenance line "Keep 1 + Barracks 5 + Archery 7 + Stable 7". Tapping TRAIN then answers with "Camp full -
   upgrade the Keep or a Barracks for more room", the army line is untouched and nothing is charged.
   Shot /downloads/army_over_f70.png.
+
+## 2026-12-22 - Campaign levels 5-10: generated castles, wins, losses and stars
+
+Levels 1-4 are hand-authored and were proved earlier; 5-10 come from the per-level generator, so they had
+never been played. All six open as real castles - curtain walls, a gate, towers of every kind, a Keep at the
+centre and a garrison walking the yard - and the defence count climbs with the level (5: 19, 7: 23, 10: 51
+defences). Shot /downloads/level7_castle.png.
+
+The settle is the same code path as level 1 and it behaves:
+
+- a win writes the stars into that level's own slot and pays the first-clear bonus once - level 5 put 3 in
+  campaign[4], level 7 in campaign[6], level 10 in campaign[9], and pennants went 3 -> 6;
+- a loss writes nothing at all: `[sim] result=lose pct=0.0 stars=0`, the campaign line unchanged, pennants
+  unchanged;
+- the army that comes home matches the card: the level-10 win with the save's own army left 23/16/7 infantry,
+  archers and crossbows, exactly the two the result line reported dead.
+
+Balance observation, not a fault, and deliberately not changed: with the save's own army pinned to troop
+level 1 the level-10 castle still falls at three stars, costing 37 of 77 troops; at the save's real troop
+levels (6-9, from its Barracks 5 / Archery 7 / Stable 7) it costs 2. The difficulty ramp is real but shallow,
+and how steep the campaign should feel is the user's call, not something to change under a held build.
