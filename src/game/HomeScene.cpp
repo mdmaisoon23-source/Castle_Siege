@@ -178,8 +178,10 @@ public:
             if (!battle_.done()) {
                 if (in.mouseReleased) battle_.RunToEnd(240.f);        // tap to skip to the end
                 else battle_.Step(dt * battleSpeed_);
-                for (const cs::DefBld& b : battle_.blds())             // buildings fall as they fall
-                    if (b.dead && b.cell >= 0 && b.cell < (int)cells_.size()) cells_[b.cell].damaged = true;
+                // A replay must not touch the live village. MaybeRaid() already applied this raid's
+                // damage when it happened, and the fight on screen is the recorded one playing back:
+                // writing b.dead into cells_ here wrecked the whole castle every time a replay was
+                // watched, and the next save kept it. The battle draws its own falling buildings.
             } else {
                 if (battleDoneT_ < 0.f) battleDoneT_ = 0.f;
                 battleDoneT_ += dt;
