@@ -1,3 +1,12 @@
+## PENDING for the next build (0.9 2026-12-21c, versionCode 202612213)
+Release-page text, ready to paste:
+- The result card and the Battle Log counted every troop that walked onto the field as lost, so a won fight
+  could read "Lost: Infantry x36" over an army that never shrank. They now count the troops that actually died;
+  survivors come home, as they always did.
+Proof: desktop harness, same castle, four squads -> VICTORY, card "Lost: Infantry x1", save army 24 -> 23.
+Repro: CS_TEST_LEVEL=1 CS_SIM_STEPS=20 CS_TEST_CLICKS="20:380,470|40:360,520|60:1210,480|80:1060,560"
+CS_WINDOW=1600x720 CS_SHOT_SCENE=battle CS_SHOT_FRAME=300 ./build/CastleSiege
+
 ## Published in the 2026-12-21 build (asset 915576453, sha256 9d5f1564, versionCode 202612212, "0.9 2026-12-21b")
 - The phone's back button works: it used to do nothing at all. Back on the title leaves the game, back on the
   castle goes up to the title, back on any other screen goes up to the castle, and back in a battle asks the
