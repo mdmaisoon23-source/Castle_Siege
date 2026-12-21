@@ -17,8 +17,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 JAVAC="${JAVAC:-javac}"
 KEYTOOL="${KEYTOOL:-keytool}"
 ABI="${ABI:-arm64-v8a}"
-BUILD="$ROOT/build-android"
-WORK="$ROOT/build-android-apk"
+ANDROID_PLATFORM="${ANDROID_PLATFORM:-android-21}"
+BUILD="${BUILD_DIR:-$ROOT/build-android}"
+WORK="${WORK_DIR:-$ROOT/build-android-apk}"
 
 BT="$(ls -d "$ANDROID_SDK"/build-tools/* | sort -V | tail -1)"
 PLATFORM_JAR="$(ls "$ANDROID_SDK"/platforms/*/android.jar | sort -V | tail -1)"
@@ -28,7 +29,7 @@ echo "android.jar: $PLATFORM_JAR"
 echo "== 1/7 configure + build the native library ($ABI)"
 cmake -S "$ROOT" -B "$BUILD" \
     -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \
-    -DANDROID_ABI="$ABI" -DANDROID_PLATFORM=android-21 -DCMAKE_BUILD_TYPE=Release > /dev/null
+    -DANDROID_ABI="$ABI" -DANDROID_PLATFORM="$ANDROID_PLATFORM" -DCMAKE_BUILD_TYPE=Release > /dev/null
 cmake --build "$BUILD" -j"$(nproc)" > /dev/null
 SDL_LIB="$(find "$BUILD" -name libSDL2.so | head -1)"
 ls -l "$BUILD/libmain.so" "$SDL_LIB"

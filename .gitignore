@@ -10,3 +10,6 @@ build-android-apk/
 *.jks
 key.properties
 android/debug.keystore
+
+build-android-x86/
+build-android-apk-x86/
