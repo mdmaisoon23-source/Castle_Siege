@@ -2015,3 +2015,9 @@ Toast "That file is not a Castle Siege save", and return without touching the cu
 NOT APPLIED: this box lost the Android SDK/JDK in the rebuild, so a Java change could not be compiled or run here,
 and an uncompiled change in the bundle would risk breaking the build for whoever pushes it. Apply and compile it
 when the toolchain is back.
+
+2026-12-21, the same fight, all three surfaces after the fix
+------------------------------------------------------------
+Re-ran the fixed build and photographed the Attack Log: the entry for the won castle shows the troop strip with
+x1 on the infantry icon and x0 on the rest, matching the card ("Lost: Infantry x1") and the save (army 24 -> 23).
+Before the fix the log would have said x24 for a fight where one died. Card, log and army now agree.
