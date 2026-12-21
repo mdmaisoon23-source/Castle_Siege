@@ -2070,3 +2070,20 @@ release asset 916561156, verified by downloading it back. Not run on a phone.
 
 Still unfixed and deliberately untouched: the Replay button on the ATTACK result card pays the loot a
 second time (measured earlier: 21,017/54,805/25,440 + 150 gold doubled). That is an economy call.
+
+## 2026-12-21 22:04 IST - import gate hardened (21e), camp capacity fixed (21f, 21g)
+
+21e: the import guard was a header sniff. It now runs the game's own strict loader on the candidate
+file (cs::SaveFileParses, reached from Android through the JNI call nativeSaveParses), and
+SaveImport.install keeps the current village as castle.sav.bak until the new file has been parsed in
+place, restoring it if anything fails. Proof and the still-unproven Android plumbing: docs/import-guard.md.
+
+21f/21g: the army camp had a flat capacity of 50 while a played village carries 98 housing, so every
+TRAIN button was dead behind a "Camp full" toast. Capacity now grows with the village. 21f shipped
+with the capacity line hidden behind the bar; 21g is 21f with the header laid out properly and the
+source line under Army space. Details: docs/army-capacity.md.
+
+Also checked tonight with no fault found: the shop (one crate purchase charges exactly 100 gold and
+grants 5,000), the Hall of Heroes (one pennant purchase takes exactly the listed pennants and raises
+the hero level), save recovery (a torn save recovers from .bak, both files corrupt gives a fresh
+village and keeps the bad file), the objectives screen and the defense log rendering.
