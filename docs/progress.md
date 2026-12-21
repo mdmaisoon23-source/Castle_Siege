@@ -2021,3 +2021,9 @@ when the toolchain is back.
 Re-ran the fixed build and photographed the Attack Log: the entry for the won castle shows the troop strip with
 x1 on the infantry icon and x0 on the rest, matching the card ("Lost: Infantry x1") and the save (army 24 -> 23).
 Before the fix the log would have said x24 for a fight where one died. Card, log and army now agree.
+
+2026-12-21, the defeat case, same numbers
+----------------------------------------
+Castle 6, one squad deployed, clock run out (CS_TEST_LEVEL=6, CS_SIM_STEPS=60, one click): card reads DEFEAT,
+0 stars, "Destruction: 0%", "No loot taken", "Lost: Infantry x9", and the save's army went 24 -> 15. One squad of
+nine died, nine were reported, the other fifteen were never at risk. Win, loss and no-deploy all agree now.
