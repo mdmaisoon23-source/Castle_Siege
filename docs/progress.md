@@ -1986,3 +1986,16 @@ killed. Fix: standingByType[] once in Finish(), killed(t) = startCounts_[t] - co
 lost_[] member filled from it, the card reads lost_[i], the log uses killed(), and the army write reuses
 standingByType. Not published yet (a workspace rebuild took the Android toolchain and the push credential);
 the fix is committed in the tree and needs one proof before it goes out.
+
+2026-12-21, "Replay" on the result card pays the loot again (not changed - economy is his call)
+----------------------------------------------------------------------------------------------
+Measured on the desktop build with the same castle fought twice in one run (CS_TEST_LEVEL=1, four squads each
+round, Replay tapped on the card at frame 200): after the first VICTORY the save held looted 21017 / 54805 /
+25440 and 150 gold; after tapping Replay and winning again it held 42034 / 103743 / 50722 and 300 gold - exactly
+double, with resources clamped at their caps (84664 food, 150000 wood, 67500 stone) and the army down 24 -> 22
+(one infantry died in each round). So Replay calls InitBattle() - a fresh fight of the same castle - and Finish()
+banks the full loot again; the Campaign screen's own REPLAY button reaches the same place.
+That is a loot farm, not a crash: every cleared castle can be fought again for its whole haul. It is NOT fixed
+here because the campaign economy was tuned to the curve and he told us to leave it alone; the options are (a)
+hide Replay on a win and keep it only after a loss, (b) let Replay run the fight with no loot, or (c) leave it as
+a deliberate farm. His call.
