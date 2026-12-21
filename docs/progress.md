@@ -2290,3 +2290,21 @@ Proved with a fixture whose last raid was 18 s short of the three-hour gap and w
 -1316, Wood -3003, Stone -1653, Gold -1, "1 building wrecked - tap it to repair" - with the HUD already
 showing the raided stores, and the save going from `raids 1` to `raids 2` / `raidswon 1`
 (/downloads/raid_in_session.png). Before this the same session ended with `raids 1`.
+
+## 2026-12-22 - Objectives, the shop at full stores, and the title screen
+
+Three more checked, no code change.
+
+Objectives: with the University set to three technologies bought and that goal still unpaid, the castle screen
+paid it on entry - gold 646 -> 648 and `objectives 123735800 -> 123739896` (bit 12) - and the GOALS screen then
+reads "Research 3 technologies 3/3, 2 gold", 14 / 30 complete, with the reward gold on every row and the
+progress bars matching the save (/downloads/goals_paid.png). The list is read straight out of the village, so
+a goal cannot complete on a number the player cannot see.
+
+Shop at full stores: with food, wood and stone all at their caps, BUY on the Food Crate answers "Storage full:
+5,000 food won't fit" and takes nothing - gold 646 before and after, resources untouched
+(/downloads/shop_storage_full.png). No way to burn gold on a crate that would overflow.
+
+Title screen: it is the original key art with one PLAY plate and the settings gear - there is no separate
+continue/new-game, PLAY opens the saved village and a first run with no save file builds one (already proved
+end to end). Shot /downloads/title_screen.png.
