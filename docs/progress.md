@@ -1950,3 +1950,15 @@ is self-contained - but SmartScreen will very likely show the blue "Windows prot
 first run of a browser-downloaded copy. Nobody told him that, and a blue security box reads as "this download
 is a virus". The zip's README.txt and the release page now say: More info -> Run anyway, why the box appears
 (no code-signing certificate; free tooling only), and that the game makes no network connections.
+
+2026-12-21, the peace treaty that survived its own expiry
+---------------------------------------------------------
+Found on the emulator: the home screen showed "YOUR CASTLE WAS RAIDED" with "Peace Treaty 8h 05m" ticking
+behind the card. Cause: a raid can only fire once the treaty has run out, so peace_ is 0 when MaybeRaid runs;
+ApplyRaid writes the file, then Build() reloads it and the file still held the treaty's last written number, so
+the expired treaty came back to life - the card and the countdown disagreed, and the leftover treaty really did
+protect the castle again (another 8 hours of peace after being raided).
+Fix: MaybeRaid keeps the peace value it had when the raid fired and puts it back after Build(); SaveLayout()
+then writes 0 to the file. Proved with a save carrying peace 3600 and a 2-hour-old saved stamp: before the fix
+the same run showed "Peace Treaty 1h 00m 00s" over the raid card and wrote peace 3600 back (pr_before.png);
+after it, "0h 00m 00s" and peace 0.000 in the file (pr_after.png).

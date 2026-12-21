@@ -1281,8 +1281,14 @@ private:
         const unsigned seed = (unsigned)(std::time(nullptr) / 3600u) ^ 0x9e3779b9u;
         raid_ = cs::SimulateRaid(save, seed);
         if (!raid_.valid) return;
+        // A raid can only fire once the treaty has run out, so peace_ is 0 here. Build() reloads the
+        // file, and the file still holds the treaty's last written number - which resurrected it: the
+        // raid card said "your castle was raided" with a Peace Treaty countdown ticking behind it, and
+        // the leftover treaty then really did protect the castle again. Keep the expired value.
+        const float peaceAtRaid = peace_;
         cs::ApplyRaid(raid_);
         Build();                                       // resource numbers on screen are now the raided ones
+        peace_ = peaceAtRaid;                          // SaveLayout() below writes it back to the file
 
         // the raid wrecks real buildings (never plain wall tiles): one for every 12% it destroyed
         std::vector<int> targets;
