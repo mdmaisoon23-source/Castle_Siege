@@ -192,6 +192,11 @@ public:
         t_ += dt;
         UpdateVillagers(dt);
         peace_ = std::max(0.f, peace_ - dt);
+        // A raid used to be looked at exactly once, when the castle screen first opened, so a session left
+        // running never got raided no matter how long the treaty had been out. Check again as the session
+        // goes on: the treaty running out now means something while he is watching it run out.
+        raidCheckT_ += dt;
+        if (raidCheckT_ >= 30.f) { raidCheckT_ = 0.f; MaybeRaid(); }
         toastT_ = std::max(0.f, toastT_ - dt);
         nextT_ -= dt;
         if (nextT_ <= 0.f) { nextT_ = 2.f; RefreshNextObjective(); }
@@ -1284,10 +1289,9 @@ private:
     }
 
     void MaybeRaid() {
-        static bool done = false;                      // once per run of the game
-        if (done) return;
-        done = true;
+        if (raidOpen_ || battleOn_) return;            // one raid report at a time
         if (peace_ > 0.f) return;                      // the peace treaty is real: no raider while it runs
+        sel_ = -1;                                     // Build() rebuilds the cells under any open panel
         cs::SaveData save;
         if (!cs::LoadGame(save) || !save.exists) return;
         const long long now = (long long)std::time(nullptr);
@@ -1837,7 +1841,7 @@ private:
     float nextT_ = 0.f;
 
     Services* s_ = nullptr;
-    float t_ = 0, mx_ = 0, my_ = 0, peace_ = 0, toastT_ = 0, saveT_ = 0;
+    float t_ = 0, mx_ = 0, my_ = 0, peace_ = 0, toastT_ = 0, saveT_ = 0, raidCheckT_ = 0;
     std::string toast_;
     int builders_busy_ = 0;
     float saveWarnT_ = 0.f;   // rate-limits the "could not save" toast

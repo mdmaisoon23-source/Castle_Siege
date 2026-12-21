@@ -2273,3 +2273,20 @@ Proved two ways. Through the Finish-now hook: the Mill went 1 -> 2 for 3 gold an
 fix wrote `... 120.000 1 0`. Through the real timer: an Archer Tower L8 upgrade started on the Upgrade
 screen (1 h of spec time, 25 real seconds at 144x) finished while the castle screen was open and came out
 `building 0 0 9 0 -1 0.000 3600.000 0 0`, level 9 with the flag clear. Shot /downloads/upgrade_natural.png.
+
+## 2026-12-22 - A raid can now arrive while the game is open (21m)
+
+The raid check ran exactly once, when the castle screen first opened: `static bool done` in MaybeRaid. So a
+raid could only ever land at launch - a session left running, which is most of a real session, was never
+raided no matter how long the treaty had been out. The treaty countdown ticked to 0h 00m 00s in front of the
+player and then nothing happened until they restarted the app.
+
+- the check now runs again every 30 s of play, with the same gates (no treaty, the three-hour gap since the
+  last raid, no raid card already open, not in a defence replay), and it clears any open building panel first
+  because it rebuilds the castle cells
+
+Proved with a fixture whose last raid was 18 s short of the three-hour gap and whose treaty had run out:
+18 s into the session the card came up on its own - "YOUR DEFENCE HELD", LadyMorgana, 1% destroyed, Food
+-1316, Wood -3003, Stone -1653, Gold -1, "1 building wrecked - tap it to repair" - with the HUD already
+showing the raided stores, and the save going from `raids 1` to `raids 2` / `raidswon 1`
+(/downloads/raid_in_session.png). Before this the same session ended with `raids 1`.
