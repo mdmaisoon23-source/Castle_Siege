@@ -1,3 +1,8 @@
+## Published in the 2026-12-21 build (asset 915479687, sha256 ad98e319, versionCode 20261221)
+- The peace treaty no longer comes back to life after a raid: an expired treaty used to reappear on the HUD
+  behind the raid card and really did protect the castle again. Countdown now reads 0h 00m 00s with the raid.
+- Settings shows the build string 0.9 2026-12-21; the APK carries versionCode 20261221 / versionName "0.9 2026-12-21".
+
 # Release batch
 
 One APK is published at a time under the same release asset, so every publish is a reinstall for him.
