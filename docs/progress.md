@@ -2027,3 +2027,25 @@ Before the fix the log would have said x24 for a fight where one died. Card, log
 Castle 6, one squad deployed, clock run out (CS_TEST_LEVEL=6, CS_SIM_STEPS=60, one click): card reads DEFEAT,
 0 stars, "Destruction: 0%", "No loot taken", "Lost: Infantry x9", and the save's army went 24 -> 15. One squad of
 nine died, nine were reported, the other fifteen were never at risk. Win, loss and no-deploy all agree now.
+
+## 2026-12-21 20:37 IST - arm64 APK 0.9 2026-12-21c built, signed and published
+
+Toolchain rebuilt under /workspace/tc after the 18:00 box rebuild: JDK 17.0.21.1+2, NDK r27c,
+build-tools 34.0.0 and platform-34 (sdkmanager is broken on this box, the zips are fetched directly).
+The release keystore and its password were materialised from the vault into 0600 files; the build
+script's defaults point at them.
+
+The box has two cores and each shell call is capped at two minutes, and a cold CMake configure for
+the Android build alone needs 70-120s. Fix: preseed SDL's HAVE_* cache variables for the libc and
+math functions bionic really has (see /workspace/cfgflags.txt) and point FetchContent at a local SDL
+checkout with FETCHCONTENT_SOURCE_DIR_SDL2. Configure then finishes in ~70s and is cached, and the
+native compile resumes across calls.
+
+APK: build-android-apk/CastleSiege.apk, 13,520,994 bytes, sha256 65dbe18deeae73a7bbf806f976dadcb3d2d94c540f2f0a996802f25948bf3ee9,
+versionName "0.9 2026-12-21c", versionCode 202612213, cert SHA-256 99:E6:3B:9C:...:43:22 (the release key),
+lib/arm64-v8a/{libmain.so,libSDL2.so}. Published as release asset 916417376 on release 480786188 and
+verified by downloading it back (same size and sha256, version string read out of the downloaded file).
+
+Contents beyond 21b: the IMPORT SAVE guard in MainActivity.java (copy to <save>.incoming, check the
+first 64 bytes for "castlesiege", refuse with a Toast and delete the temp file otherwise) and the
+battle-loss fix, which 21b's APK never had. Not proved: this APK running on real hardware.
