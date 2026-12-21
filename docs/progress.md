@@ -1941,3 +1941,12 @@ leaves the installer comparing nothing. The manifest now carries versionCode 202
 report can be pinned to a build. Build script fix: the package-injection sed matched the old manifest line
 exactly and stopped working once the manifest changed - it now inserts package= into any <manifest> tag.
 aapt confirms versionCode='20261221' versionName='0.9 2026-12-21' in the built APK.
+
+2026-12-21, Windows first run
+-----------------------------
+The Windows exe in the zip is unsigned: its PE certificate directory is empty (checked from the published
+zip, asset 914057816), and its import table lists only system DLLs (SDL2 is linked statically), so the folder
+is self-contained - but SmartScreen will very likely show the blue "Windows protected your PC" wall on the
+first run of a browser-downloaded copy. Nobody told him that, and a blue security box reads as "this download
+is a virus". The zip's README.txt and the release page now say: More info -> Run anyway, why the box appears
+(no code-signing certificate; free tooling only), and that the game makes no network connections.

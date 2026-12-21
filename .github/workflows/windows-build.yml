@@ -44,7 +44,15 @@ jobs:
           ---------------------------------------
           1. Unzip this folder anywhere you like (Documents is fine).
           2. Run CastleSiege.exe
-          The assets folder must stay next to the exe. The game writes its save into save\ next to it.
+
+          If Windows shows a blue "Windows protected your PC" box, click "More info" and then
+          "Run anyway". That box is there because this build is not code-signed - a signing
+          certificate costs money - and not because of anything the game does. The game makes no
+          network connections at all.
+
+          The assets folder must stay next to the exe. The game writes its save into save\ next to it,
+          so unzip somewhere you can write: Documents is fine, Program Files is not (the game warns
+          you if it cannot save).
           "@ | Set-Content dist/README.txt
           Compress-Archive -Path dist/* -DestinationPath CastleSiege-windows-x64.zip -Force
           Get-Item CastleSiege-windows-x64.zip | Select-Object Name, Length
