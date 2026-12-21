@@ -1,13 +1,37 @@
 // SDL2 entry point (macOS / Linux dev build). Same cs::Application API as the Win32 entry.
 #include <SDL.h>
 #include <cstdio>
+#include <cstring>
 #include "../engine/Engine.h"
+#include "../engine/Save.h"
 #ifdef __ANDROID__
 #include <SDL_system.h>
 #include <unistd.h>
+#include <jni.h>
 #endif
 
-int main(int, char**) {
+#ifdef __ANDROID__
+// MainActivity asks this before it lets an imported file replace the player's village: the same
+// strict parser the game runs at startup, on the candidate file, with no recovery side effects.
+extern "C" JNIEXPORT jboolean JNICALL
+Java_org_instinct_castlesiege_MainActivity_nativeSaveParses(JNIEnv* env, jclass, jstring path) {
+    if (path == nullptr) return JNI_FALSE;
+    const char* p = env->GetStringUTFChars(path, nullptr);
+    if (p == nullptr) return JNI_FALSE;
+    const bool ok = cs::SaveFileParses(p);
+    env->ReleaseStringUTFChars(path, p);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+#endif
+
+int main(int argc, char** argv) {
+    // Headless check used to prove the import gate: ./CastleSiege --check-save <file>
+    // exits 0 when the game could load that file, 1 when it could not.
+    if (argc == 3 && std::strcmp(argv[1], "--check-save") == 0) {
+        const bool ok = cs::SaveFileParses(argv[2]);
+        std::printf(ok ? "PASS\n" : "REFUSE\n");
+        return ok ? 0 : 1;
+    }
 #ifdef __ANDROID__
     // The APK's assets are unpacked to the app's files directory by MainActivity, and that is
     // also the only place we may write: run from there so "assets/..." and "save/..." resolve.

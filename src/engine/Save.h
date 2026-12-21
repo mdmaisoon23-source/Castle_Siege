@@ -73,6 +73,11 @@ struct SaveData {
 
 // Loads ./save/castle.sav (or `path`). Returns false if the file is missing or
 // malformed; `out.exists` tells the caller whether saved values are valid.
+// Strictly parses the save file at any path and says whether the game could load it. Unlike
+// LoadGame this never falls back to a .bak and never renames anything, so it is safe to run on a
+// file that has not been installed yet. This is the check an imported save must pass.
+bool SaveFileParses(const std::string& path);
+
 bool LoadGame(SaveData& out, const std::string& path = "save/castle.sav");
 
 // Writes ./save/castle.sav (or `path`), creating the save/ directory if needed.

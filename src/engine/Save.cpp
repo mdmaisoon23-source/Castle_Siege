@@ -326,6 +326,11 @@ bool LoadOne(SaveData& out, const std::string& path) {
 
 }  // namespace
 
+bool SaveFileParses(const std::string& path) {
+    SaveData probe;
+    return LoadOne(probe, path) && probe.exists;
+}
+
 // See Save.h. Set when the main save could not be read and no backup could replace it.
 static bool gSaveWasUnreadable = false;
 static bool gSaveUnreadableKept = false;

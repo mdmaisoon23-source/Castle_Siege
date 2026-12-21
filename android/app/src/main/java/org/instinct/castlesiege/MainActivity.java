@@ -138,19 +138,28 @@ public class MainActivity extends SDLActivity {
             if (parent != null && !parent.exists() && !parent.mkdirs()) throw new IOException("mkdirs");
             File tmp = new File(dst.getPath() + ".incoming");
             try (OutputStream out = new FileOutputStream(tmp)) { copy(in, out); }
-            // A real save starts with "CastleSiegeSave v<n>". Read a small header before
-            // touching the live save, so a mis-tapped file cannot wipe the village.
-            if (!looksLikeSave(tmp)) {
-                tmp.delete();
-                Toast.makeText(this, "That file is not a Castle Siege save", Toast.LENGTH_LONG).show();
-                return;
+            // The file is only installed if the game's own loader can read it, and the village he
+            // has is kept until the new one has been proved loadable in place.
+            SaveImport.Result r = SaveImport.install(tmp, dst, new SaveImport.Checker() {
+                @Override public boolean parses(String path) { return nativeSaveParses(path); }
+            });
+            switch (r) {
+                case OK:
+                    Toast.makeText(this, "Village imported, restarting", Toast.LENGTH_LONG).show();
+                    restartApp();
+                    return;
+                case NOT_A_SAVE:
+                    Toast.makeText(this, "That file is not a Castle Siege save", Toast.LENGTH_LONG).show();
+                    return;
+                case FAILED_RESTORED:
+                    Toast.makeText(this, "That save could not be read - your village was left as it was",
+                                   Toast.LENGTH_LONG).show();
+                    return;
+                default:
+                    Toast.makeText(this, "Import failed - your village was left as it was",
+                                   Toast.LENGTH_LONG).show();
+                    return;
             }
-            File bak = new File(dst.getPath() + ".bak");
-            if (bak.exists()) bak.delete();
-            if (dst.exists() && !dst.delete()) throw new IOException("could not replace the save");
-            if (!tmp.renameTo(dst)) throw new IOException("could not install the save");
-            Toast.makeText(this, "Village imported, restarting", Toast.LENGTH_LONG).show();
-            restartApp();
         } catch (Exception e) {
             Toast.makeText(this, "Import failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
@@ -164,21 +173,8 @@ public class MainActivity extends SDLActivity {
         android.os.Process.killProcess(android.os.Process.myPid());
     }
 
-    // Case-insensitive check for the save's magic word in the first 64 bytes.
-    private static boolean looksLikeSave(File f) {
-        byte[] head = new byte[64];
-        int got = 0;
-        try (InputStream in = new FileInputStream(f)) {
-            int n;
-            while (got < head.length && (n = in.read(head, got, head.length - got)) > 0) got += n;
-        } catch (Exception e) {
-            return false;
-        }
-        if (got <= 0) return false;
-        String s = new String(head, 0, got, java.nio.charset.StandardCharsets.ISO_8859_1)
-                .toLowerCase(java.util.Locale.ROOT);
-        return s.contains("castlesiege");
-    }
+    /** The game's own save parser (native), used to prove a file before it replaces the village. */
+    private static native boolean nativeSaveParses(String path);
 
     private static void copy(InputStream in, OutputStream out) throws IOException {
         final byte[] buf = new byte[8192];
