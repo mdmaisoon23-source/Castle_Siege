@@ -234,6 +234,32 @@ inline int KeepSaveIndex() {
     return -1;
 }
 
+// Index in SaveData::buildings of the first base-layout cell with that char, or -1. Same walk as
+// KeepSaveIndex, which is the 'K' case of this.
+inline int SaveIndexOfChar(char want) {
+    const char* const* L = BaseLayoutRows();
+    bool used[8][8] = {};
+    int idx = 0;
+    for (int gy = 0; gy < 8; ++gy)
+        for (int gx = 0; gx < 8; ++gx) {
+            if (used[gy][gx]) continue;
+            char ch = L[gy][gx];
+            if (ch == '.') continue;
+            if (ch == want) {
+                if (ch == 'K') used[gy][gx + 1] = used[gy + 1][gx] = used[gy + 1][gx + 1] = true;
+                return idx;
+            }
+            ++idx;
+        }
+    return -1;
+}
+
+// Level of the first base-layout cell with that char in a save (1 when there is no save yet).
+inline int LevelOfChar(const SaveData& s, char ch) {
+    const int i = SaveIndexOfChar(ch);
+    return (i >= 0 && i < (int)s.buildings.size()) ? s.buildings[i].level : 1;
+}
+
 // The player's Age = the Keep's level in a save (1 when there is no save yet).
 inline int AgeOfSave(const SaveData& s) {
     const int i = KeepSaveIndex();

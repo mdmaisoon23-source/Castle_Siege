@@ -6,6 +6,7 @@
 #include "../engine/Gfx.h"
 #include "../engine/Save.h"
 #include "ArmyData.h"
+#include "BuildingData.h"
 
 namespace cs {
 namespace {
@@ -15,7 +16,13 @@ using gfx::Mul;
 using gfx::Alpha;
 
 constexpr float kCanvasW = 1280.f, kCanvasH = 720.f;
-constexpr int kCampCapacity = 50; // ESTIMATE
+// Camp capacity grows with the village. A fresh village already carries 77 troops that take 98
+// housing, so a flat 50 (which this was) left every TRAIN button dead from the first minute.
+// The floor clears the starting army; the Keep (which is the Age) and the three troop buildings
+// add to it as he upgrades them, so the wall does not come back later.
+constexpr int kCampFloor = 110;
+constexpr int kCampPerKeepLevel = 20;
+constexpr int kCampPerTroopLevel = 10;
 constexpr int kTroopN = kTroopCount;
 constexpr const char* kTroopAtlas = "ui/troops_packed.png";
 constexpr float kTroopAtlasW = 1152.f;   // nine 128px cells: the two Dec 19 units are on the end
@@ -33,12 +40,22 @@ public:
             for (int i = 0; i < kSaveTroopTypes; ++i) army_[i] = save.army[i];
             training_ = save.training;
             gold_ = save.hasGold ? save.gold : 500;
+            lvlKeep_ = AgeOfSave(save);
+            lvlBarracks_ = LevelOfChar(save, 'B');
+            lvlArchery_ = LevelOfChar(save, 'A');
+            lvlStable_ = LevelOfChar(save, 'S');
             heroLvl_[0] = save.heroLvl[0]; heroLvl_[1] = save.heroLvl[1];
         } else {
             for (int i = 0; i < 3; ++i) res_[i] = 1000.f;
             for (int i = 0; i < kSaveTroopTypes; ++i) army_[i] = 0;
             training_.clear();
         }
+        cap_ = kCampFloor + kCampPerKeepLevel * std::max(0, lvlKeep_ - 1)
+             + kCampPerTroopLevel * (std::max(0, lvlBarracks_ - 1) + std::max(0, lvlArchery_ - 1)
+                                     + std::max(0, lvlStable_ - 1));
+        if (const char* d = std::getenv("CS_DEBUG_CAP"))   // dev: print what the camp allows and why
+            std::printf("[camp] capacity %d (floor %d, keep %d, barracks %d, archery %d, stable %d)\n",
+                        cap_, kCampFloor, lvlKeep_, lvlBarracks_, lvlArchery_, lvlStable_);
         if (std::getenv("CS_TEST_TRAIN")) {
             if (training_.empty()) {
                 training_.push_back({ 0, (float)kTroops[0].trainSeconds, (float)kTroops[0].trainSeconds });
@@ -151,7 +168,7 @@ private:
         if (HeroRow(i)) return false;
         const TroopDef& d = kTroops[i];
         return res_[0] >= d.costFood && res_[1] >= d.costWood && res_[2] >= d.costStone &&
-               UsedHousing() + d.housing <= kCampCapacity;
+               UsedHousing() + d.housing <= cap_;
     }
 
     // Same speed-up as the building panel and the University: gold buys the rest of the front of the queue.
@@ -176,8 +193,8 @@ private:
             Toast("Not enough resources");
             return;
         }
-        if (UsedHousing() + d.housing > kCampCapacity) {
-            Toast("Camp full");
+        if (UsedHousing() + d.housing > cap_) {
+            Toast("Camp full - upgrade the Keep or a Barracks for more room");
             return;
         }
         res_[0] -= d.costFood;
@@ -262,18 +279,24 @@ private:
     void DrawCapacity(gfx::Painter& p) {
         p.Bevel(24, 96, 840, 48, RGB(0.52f, 0.48f, 0.42f));
         const int used = UsedHousing();
-        const bool over = used > kCampCapacity;      // a save can end up here; say so, it is why TRAIN is dead
-        gfx::DrawTextOutlined(p, 40, 106, 24, "Army " + std::to_string(used) + "/" + std::to_string(kCampCapacity),
-                              over ? RGB(1.f, 0.45f, 0.38f) : RGB(1, 1, 1));
+        const bool over = used > cap_;
+        const std::string head = "Army " + std::to_string(used) + "/" + std::to_string(cap_);
+        gfx::DrawTextOutlined(p, 40, 106, 24, head, over ? RGB(1.f, 0.45f, 0.38f) : RGB(1, 1, 1));
+        // Where the number comes from, so "no room" is something he can act on.
+        gfx::DrawTextOutlined(p, 40 + p.TextWidth(head, 24) + 14, 112, 14,
+                              "Keep " + std::to_string(lvlKeep_) + ", Barracks " + std::to_string(lvlBarracks_) +
+                              ", Archery " + std::to_string(lvlArchery_) + ", Stable " + std::to_string(lvlStable_),
+                              RGB(0.82f, 0.84f, 0.88f));
         Rect b{ 220, 108, 624, 24 };
         p.Fill(b.x - 2, b.y - 2, b.w + 4, b.h + 4, RGB(0.08f, 0.09f, 0.11f));
         p.Fill(b.x, b.y, b.w, b.h, RGB(0.22f, 0.24f, 0.28f));
-        float f = std::clamp(used / (float)kCampCapacity, 0.f, 1.f);
+        float f = std::clamp(used / (float)cap_, 0.f, 1.f);
         if (f > 0) {
             if (over) p.VGrad(b.x, b.y, b.w * f, b.h, RGB(0.90f, 0.36f, 0.30f), RGB(0.62f, 0.16f, 0.14f));
             else p.VGrad(b.x, b.y, b.w * f, b.h, RGB(0.40f, 0.82f, 0.32f), RGB(0.16f, 0.55f, 0.18f));
         }
-        if (over) gfx::DrawTextOutlined(p, b.x + b.w - 48, b.y + 3, 16, "OVER", RGB(1.f, 0.92f, 0.88f));
+        if (over) gfx::DrawTextOutlined(p, b.x + b.w - 96, b.y + 3, 16,
+                                        "OVER by " + std::to_string(used - cap_), RGB(1.f, 0.92f, 0.88f));
     }
 
     void DrawList(gfx::Painter& p) {
@@ -315,12 +338,12 @@ private:
         p.Fill(908, top, 324, 2, RGB(0.1f, 0.1f, 0.12f, 0.5f));
         const int used = UsedHousing();
         gfx::DrawTextOutlined(p, 908, top + 20, 17, "Army space", RGB(0.9f, 0.9f, 0.95f));
-        const std::string cap = std::to_string(used) + " / " + std::to_string(kCampCapacity);
+        const std::string cap = std::to_string(used) + " / " + std::to_string(cap_);
         gfx::DrawTextOutlined(p, 1196 - p.TextWidth(cap, 17), top + 20, 17, cap, RGB(1.f, 0.95f, 0.7f));
         p.Fill(906, top + 46, 328, 24, RGB(0.08f, 0.09f, 0.11f));
         p.Fill(908, top + 48, 324, 20, RGB(0.22f, 0.24f, 0.28f));
-        const float f = std::clamp(used / (float)kCampCapacity, 0.f, 1.f);
-        const bool over = used > kCampCapacity;   // matches the red OVER bar at the top of the screen
+        const float f = std::clamp(used / (float)cap_, 0.f, 1.f);
+        const bool over = used > cap_;   // matches the red OVER bar at the top of the screen
         if (f > 0.f) p.VGrad(908, top + 48, 324 * f, 20, over ? RGB(0.92f, 0.30f, 0.24f) : RGB(0.40f, 0.82f, 0.32f),
                              over ? RGB(0.62f, 0.10f, 0.08f) : RGB(0.16f, 0.55f, 0.18f));
     }
@@ -380,6 +403,8 @@ private:
     Services* s_ = nullptr;
     float t_ = 0.f, mx_ = 0.f, my_ = 0.f, toastT_ = 0.f;
     std::string toast_;
+    int cap_ = kCampFloor;                 // camp capacity, recomputed from the save on entry
+    int lvlKeep_ = 1, lvlBarracks_ = 1, lvlArchery_ = 1, lvlStable_ = 1;
     float res_[3] = {};
     int army_[kSaveTroopTypes] = {};
     int heroLvl_[2] = {};
