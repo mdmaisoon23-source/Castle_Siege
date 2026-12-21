@@ -67,6 +67,13 @@ constexpr float kAtlasW = 1280.f, kAtlasH = 640.f, kCell = 160.f;
 // Your castle (the next screen after Loading): walled base with real building art, resources and the Attack button.
 class HomeScene final : public IScene {
 public:
+    // Back from the castle goes up to the title. Without this the application's default (go to the
+    // castle) re-entered Home, which only cleared the selected building and looked like a dead key.
+    bool OnBack() override {
+        if (s_) s_->changeScene(CreateTitleScene());
+        return true;
+    }
+
     void OnEnter(Services& s) override {
         s_ = &s; Build();
         if (Game().replayRaid >= 0) { StartLogReplay(Game().replayRaid); Game().replayRaid = -1; }

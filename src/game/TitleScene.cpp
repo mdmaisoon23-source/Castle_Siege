@@ -10,6 +10,7 @@ constexpr float kCanvasW = 1280.f, kCanvasH = 720.f;
 
 class TitleScene final : public IScene {
 public:
+    bool IsTitleScreen() const override { return true; }
     void OnEnter(Services& s) override {
         s_ = &s;
         s.audio->LoadBankAsync("Title.bank");

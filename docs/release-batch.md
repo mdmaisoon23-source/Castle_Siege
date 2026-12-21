@@ -1,3 +1,9 @@
+## Published in the 2026-12-21 build (asset 915576453, sha256 9d5f1564, versionCode 202612212, "0.9 2026-12-21b")
+- The phone's back button works: it used to do nothing at all. Back on the title leaves the game, back on the
+  castle goes up to the title, back on any other screen goes up to the castle, and back in a battle asks the
+  same leave-the-fight question the close button asks.
+- (same build) The peace treaty no longer comes back to life after a raid; Settings shows the build string.
+
 ## Published in the 2026-12-21 build (asset 915479687, sha256 ad98e319, versionCode 20261221)
 - The peace treaty no longer comes back to life after a raid: an expired treaty used to reappear on the HUD
   behind the raid card and really did protect the castle again. Countdown now reads 0h 00m 00s with the raid.

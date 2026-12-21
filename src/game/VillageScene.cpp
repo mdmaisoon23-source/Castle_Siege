@@ -885,6 +885,15 @@ private:
         return { (a + b) * 0.5f, (b - a) * 0.5f };
     }
 
+    // Back leaves the fight. A fight already under way asks the same question the close button does,
+    // so a stray back press cannot throw a battle away without a word.
+    bool OnBack() override {
+        if (!s_) return false;
+        if (over_ || !started_) { s_->changeScene(CreateHomeScene()); return true; }
+        confirmQuit_ = true;
+        return true;
+    }
+
     void UpdateUi(const InputState& in) {
         if (confirmQuit_) {
             stayHot_ = Hit(stayRect_, in);

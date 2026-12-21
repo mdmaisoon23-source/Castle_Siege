@@ -187,6 +187,17 @@ void Application::OnMouse(float px, float py, bool down) {
     input_.ptrCount = n;
 }
 
+// The phone's back button used to do nothing at all: the activity stayed resumed and the screen did
+// not change, which on Android reads as the app being stuck. Back now leaves the screen you are on -
+// the title leaves the game, anything else goes up to the castle - and a scene with something better
+// to do with it (the battle's leave-the-fight question) handles it itself.
+bool Application::OnBackKey() {
+    if (scene_ && scene_->OnBack()) return true;
+    if (scene_ && scene_->IsTitleScreen()) return false;   // back on the title leaves the game
+    pending_ = CreateHomeScene();
+    return true;
+}
+
 void Application::OnPointer(int id, float px, float py, bool down) {
     Vec2 c = render_->CanvasSize();
     float scale = std::min(pw_ / c.x, ph_ / c.y);

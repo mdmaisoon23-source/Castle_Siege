@@ -128,6 +128,9 @@ int main(int, char**) {
                 break;
             }
             case SDL_KEYDOWN:
+                if (e.key.keysym.sym == SDLK_AC_BACK) {          // the phone's back button / gesture
+                    if (!app.OnBackKey()) running = false;
+                }
                 if (e.key.keysym.sym == SDLK_F11) {                 // fullscreen anywhere, saved like the toggle
                     cs::Settings().fullscreen = !cs::Settings().fullscreen;
                     cs::ApplySettings(nullptr);   // volume unchanged here; the window mode is what moved

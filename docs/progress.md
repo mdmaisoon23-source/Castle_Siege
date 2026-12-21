@@ -1962,3 +1962,15 @@ Fix: MaybeRaid keeps the peace value it had when the raid fired and puts it back
 then writes 0 to the file. Proved with a save carrying peace 3600 and a 2-hour-old saved stamp: before the fix
 the same run showed "Peace Treaty 1h 00m 00s" over the raid card and wrote peace 3600 back (pr_before.png);
 after it, "0h 00m 00s" and peace 0.000 in the file (pr_after.png).
+
+2026-12-21, the phone's back button
+-----------------------------------
+On Android the back button did nothing at all: the activity stayed resumed and the screen did not change, so
+the only way out of the game was the home gesture. Now back leaves the screen you are on - the title leaves the
+game, the castle goes up to the title, every other screen goes up to the castle - and the battle asks the same
+leave-the-fight question its close button asks, so a stray press cannot throw a fight away. IScene gained
+OnBack()/IsTitleScreen(); main_sdl maps SDLK_AC_BACK. The first attempt was wrong in a way only the phone
+showed: without a Home override, back on the castle re-entered Home and merely cleared the selected building,
+which is exactly what a dead key looks like. Proved on the x86_64 emulator: home -> BACK -> title -> BACK ->
+launcher (backkeys2.png), the app leaving cleanly. Version bumped to 0.9 2026-12-21b / versionCode 202612212
+because two different builds went up on the same day and the string has to tell them apart.

@@ -148,6 +148,10 @@ public:
     virtual void Update(float dt, const InputState&) = 0;
     virtual void Render() = 0;
     virtual void OnExit() {}
+    // The phone's back button. Return true when the scene did something with it; false lets the
+    // application decide - leave the game from the title, otherwise go back up to the castle.
+    virtual bool OnBack() { return false; }
+    virtual bool IsTitleScreen() const { return false; }
 };
 
 struct Services {
@@ -233,6 +237,7 @@ public:
     void OnResize(uint32_t w, uint32_t h);
     void OnMouse(float px, float py, bool down);   // pixel coords
     void OnPointer(int id, float px, float py, bool down);   // touch pointer, pixel coords
+    bool OnBackKey();                   // Android back button: true keeps the app running
     void Shutdown();
 private:
     JobSystem jobs_;
