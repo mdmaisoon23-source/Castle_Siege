@@ -1999,3 +1999,19 @@ That is a loot farm, not a crash: every cleared castle can be fought again for i
 here because the campaign economy was tuned to the curve and he told us to leave it alone; the options are (a)
 hide Replay on a win and keep it only after a loss, (b) let Replay run the fight with no loot, or (c) leave it as
 a deliberate farm. His call.
+
+2026-12-21, IMPORT SAVE will take any file and replace the village (found by reading; patch written but NOT applied)
+-------------------------------------------------------------------------------------------------------------------
+Settings -> IMPORT SAVE opens the system picker with type "*/*" and MainActivity.onActivityResult copies whatever
+comes back straight over save/castle.sav, then restarts. There is no check that the file is a save at all: pick a
+photo, a PDF or a .sav from another game and the village is replaced by it. The damage is not silent - on the next
+start LoadGame fails, SaveWasUnreadable() keeps the file as castle.sav.bad and the player gets the "your save could
+not be read" toast plus a fresh village - but the old village is gone from the game's point of view unless he finds
+the .bad file and knows to import it back.
+The save format has a magic header line ("CastleSiegeSave ...", see Save.cpp), so the fix is a guard in
+MainActivity.onActivityResult, after the copy into dst+".incoming" and before anything is deleted: read the first
+64 bytes of the incoming file, and if they do not contain "castlesiege" (case-insensitive) delete the temp file,
+Toast "That file is not a Castle Siege save", and return without touching the current save.
+NOT APPLIED: this box lost the Android SDK/JDK in the rebuild, so a Java change could not be compiled or run here,
+and an uncompiled change in the bundle would risk breaking the build for whoever pushes it. Apply and compile it
+when the toolchain is back.
