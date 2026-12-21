@@ -282,12 +282,9 @@ private:
         const bool over = used > cap_;
         const std::string head = "Army " + std::to_string(used) + "/" + std::to_string(cap_);
         gfx::DrawTextOutlined(p, 40, 106, 24, head, over ? RGB(1.f, 0.45f, 0.38f) : RGB(1, 1, 1));
-        // Where the number comes from, so "no room" is something he can act on.
-        gfx::DrawTextOutlined(p, 40 + p.TextWidth(head, 24) + 14, 112, 14,
-                              "Keep " + std::to_string(lvlKeep_) + ", Barracks " + std::to_string(lvlBarracks_) +
-                              ", Archery " + std::to_string(lvlArchery_) + ", Stable " + std::to_string(lvlStable_),
-                              RGB(0.82f, 0.84f, 0.88f));
-        Rect b{ 220, 108, 624, 24 };
+        // (where the number comes from is written under the Army space line in the side panel,
+        //  which has room for it; the bar row is taken up by the bar itself)
+        Rect b{ 300, 108, 544, 24 };
         p.Fill(b.x - 2, b.y - 2, b.w + 4, b.h + 4, RGB(0.08f, 0.09f, 0.11f));
         p.Fill(b.x, b.y, b.w, b.h, RGB(0.22f, 0.24f, 0.28f));
         float f = std::clamp(used / (float)cap_, 0.f, 1.f);
@@ -340,6 +337,11 @@ private:
         gfx::DrawTextOutlined(p, 908, top + 20, 17, "Army space", RGB(0.9f, 0.9f, 0.95f));
         const std::string cap = std::to_string(used) + " / " + std::to_string(cap_);
         gfx::DrawTextOutlined(p, 1196 - p.TextWidth(cap, 17), top + 20, 17, cap, RGB(1.f, 0.95f, 0.7f));
+        // Where the capacity comes from, so "no room" is something he can act on.
+        gfx::DrawTextOutlined(p, 908, top + 78, 13,
+                              "Keep " + std::to_string(lvlKeep_) + " + Barracks " + std::to_string(lvlBarracks_) +
+                              " + Archery " + std::to_string(lvlArchery_) + " + Stable " + std::to_string(lvlStable_),
+                              RGB(0.80f, 0.83f, 0.88f));
         p.Fill(906, top + 46, 328, 24, RGB(0.08f, 0.09f, 0.11f));
         p.Fill(908, top + 48, 324, 20, RGB(0.22f, 0.24f, 0.28f));
         const float f = std::clamp(used / (float)cap_, 0.f, 1.f);
