@@ -2233,3 +2233,25 @@ shows the hero.
 Small cosmetic note, not changed: the hero rows still print "8 spaces" / "10 spaces" in the troop column even
 though a hero never takes camp space - the army-space bar correctly leaves them out (98 / 270 with the King
 recruited). Worth tidying only if a build is going out anyway.
+
+## 2026-12-22 - Settings persist, and the heroes really do fight
+
+Settings: with no save/settings.txt the screen starts at music 70% and sound 80%; each tap moves a bar by
+10%, the values go to save/settings.txt as `music 0.500` / `sfx 0.900` after two music-down taps and one
+sound-up tap, and a fresh process reads them back unchanged. Shots /downloads/settings_after.png,
+/downloads/settings_restart.png.
+
+Also caught while shooting it: the desktop binary in build/ still carried the 21j version string because it
+was linked before the 21k bump, so every harness run tonight was reporting a stale build number even though
+the code was 21k. Rebuilt; the screen now reads "0.9 2026-12-21k", matching the held APK
+(/downloads/settings_rebuilt.png).
+
+Heroes in battle, measured rather than assumed. A 10-infantry army alone takes the level-1 castle in 159
+simulated seconds; the same ten men with the King and the Sultan at level 5 take it in 30, both at three
+stars and with no losses:
+
+    level 1, 10 infantry, herolvl 0 0   [sim] result=win pct=100.0 stars=3 clock=159
+    level 1, 10 infantry, herolvl 5 5   [sim] result=win pct=100.0 stars=3 clock=30
+
+So the +18%-a-level the Hall of Heroes sells is real and lands in the fight. In a big army it is simply
+drowned out: at level 10 with the played 77-troop army, heroes at 5 changed the clear from 34 s to 35 s.
