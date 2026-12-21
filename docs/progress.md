@@ -2049,3 +2049,24 @@ verified by downloading it back (same size and sha256, version string read out o
 Contents beyond 21b: the IMPORT SAVE guard in MainActivity.java (copy to <save>.incoming, check the
 first 64 bytes for "castlesiege", refuse with a Toast and delete the temp file otherwise) and the
 battle-loss fix, which 21b's APK never had. Not proved: this APK running on real hardware.
+
+## 2026-12-21 21:09 IST - watching a raid back wrecked the village; fixed and published as 0.9 2026-12-21d
+
+Found on the desktop harness and proved with a stderr print plus the save file. The battle screen is
+only ever a replay: MaybeRaid() applies a raid's real damage when it happens (a handful of buildings
+scaled from the percent), and both entry points to the fight - the raid card's "Watch replay" and the
+Defense Log's "Watch" - re-run the recorded fight. That re-run copied every building that fell in the
+simulation into the LIVE village (HomeScene.cpp, the `if (battleOn_)` branch), so watching one replay
+marked the whole castle damaged, walls and grass included, and the next save kept it.
+
+Proof: instrumented run printed 55 lines ("cell 0 (T) fell in the replay -> marked damaged", then one
+per cell). From a clean save (0 of 55 damaged) one replay followed by a save left 54 of 55 buildings
+damaged. After removing the write, the same scenario leaves 0 of 55 and the replay still plays and
+still shows the castle coming down (screenshot /downloads/replay_fixed.png).
+
+APK 0.9 2026-12-21d: versionCode 202612214, 13,520,994 bytes,
+sha256 87868788f6be480d6b0a5b6fea0bbd8205c93ccde91fd4e8cdddf315b80e3067, cert 99:E6:3B:9C:...:43:22,
+release asset 916561156, verified by downloading it back. Not run on a phone.
+
+Still unfixed and deliberately untouched: the Replay button on the ATTACK result card pays the loot a
+second time (measured earlier: 21,017/54,805/25,440 + 150 gold doubled). That is an economy call.
