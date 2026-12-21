@@ -2211,3 +2211,25 @@ Balance observation, not a fault, and deliberately not changed: with the save's 
 level 1 the level-10 castle still falls at three stars, costing 37 of 77 troops; at the save's real troop
 levels (6-9, from its Barracks 5 / Archery 7 / Stable 7) it costs 2. The difficulty ramp is real but shallow,
 and how steep the campaign should feel is the user's call, not something to change under a held build.
+
+## 2026-12-22 - A five-deep training queue, Finish now, and pennant levelling at the Hall of Heroes
+
+Two more loops checked end to end on the desktop build, both sound, no code change (the held build stands).
+
+Training queue: five taps on the Army Camp (three Infantry, two Archers) queued five entries in order -
+`training 5`, the front running while the panel listed NEXT 1. Infantry, 2. Infantry, 3. Archer, 4. Archer -
+and the army-space bar read 103 / 270, which is the 98 the troops take plus the 5 the queued men will
+(/downloads/queue5.png). "Finish now 3 gold" then completed the front entry at once: the save came out
+`army 24 16 ...`, `training 4`, `gold 646 -> 643`, and the next entry took the front with a fresh timer
+(/downloads/queue_finish.png). The 3 gold is FinishGold = max(3, ceil(remaining / 120)) on a 27s entry.
+
+Hall of Heroes: the King at level 0 costs 3 pennants (the ladder is 3, 5, 7, 9, 11 to the level-5 cap). One
+tap took pennants 3 -> 0 and wrote `herolvl 1 0`, the panel moving to "King Level 1 / 5" with the next price
+at 5 (/downloads/hero_level1.png); a second tap with no pennants answered "Not enough pennants" and charged
+nothing (/downloads/hero_nopennants.png). The Army Camp then reads "King x 1 - Level 1 / 5" while the Sultan
+still reads "x 0 - not recruited" (/downloads/army_hero_lvl1.png), so the level reaches every screen that
+shows the hero.
+
+Small cosmetic note, not changed: the hero rows still print "8 spaces" / "10 spaces" in the troop column even
+though a hero never takes camp space - the army-space bar correctly leaves them out (98 / 270 with the King
+recruited). Worth tidying only if a build is going out anyway.
