@@ -2143,3 +2143,32 @@ Also closed the open question from 21i: buying a Mill on the Build screen is not
 goes to 1 and the save's building count stays put until Home next opens, which is by design; opening Home
 places it on the first free tile, writes `building 1 4 1 0 4 0.000 10.000 0 0` (type 4 = Mill, 10 s build),
 takes a builder and clears `built`. Count 54 -> 55. Not a bug.
+
+## Held build 21k (not published - main asked for one build in the morning)
+
+Publishing stopped at 21j (asset 917220062, remote head 3e6ad12). Everything below is in the working
+tree and the local build only; see /workspace/held-build-notes.md for the running list.
+
+### The raid card left the gold out (23:50 IST)
+
+Taking a real offline raid through: the castle held at 2%, and the Defense Log and the save agreed on every
+number (food 2,632, wood 6,007, stone 3,307, gold 2, 23 infantry lost). The card on the castle screen showed
+the three stores and the garrison but no gold line at all, even though ApplyRaid really does take the gold -
+it said "Taken from your stores" and dropped a whole column the log was showing.
+
+- the card's rows now flow: the stores the raiders reached, then the gold, then the garrison, then the
+  wrecked buildings, with tighter leading only when a raid fills all six lines
+
+Proved with the same fixture (peace expired, last raid 5 h ago, gold 500,000): card reads Food -2632,
+Wood -6007, Stone -3307, Gold -2250, "Garrison losses: 23 infantry", "1 building wrecked", and the save comes
+out at gold 497,752 (500,000 - 2,250 plus the village's own tax over the run) with the raid record carrying
+2250. Shot /downloads/raid_gold_big.png. Earlier shot /downloads/raid_card_gold.png shows the same card with
+a 2-gold raid.
+
+Checked and sound while doing it: the offline raid fires only after the three-hour gap and only with the
+treaty expired; resources and the garrison are deducted exactly as the card and the Defense Log report; the
+Defense Log entry matches the card line for line; raidsHeld increments on a held castle.
+
+Balance note, not a bug: a 2%-destroyed raid that the castle held still cost the whole 23-man infantry
+garrison. The simulation fights the garrison it was given, so this is the raid model's own weighting, not a
+reporting error - the card, the log and the save all say 23.

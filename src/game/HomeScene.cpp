@@ -1339,21 +1339,33 @@ private:
         gfx::DrawTextCentered(p, x + w / 2, y + 214, 22, "Taken from your stores", RGB(0.85f, 0.8f, 0.7f));
         static const char* kRes[3] = { "Food", "Wood", "Stone" };
         // A store the raiders did not touch is left out: the row used to read "Stone  -0", which looks
-        // like a loss of nothing rather than a store they never reached.
-        int shown = 0;
+        // like a loss of nothing rather than a store they never reached. The gold they carried off is in
+        // here too - the Defense Log has always shown a gold column, so this card said "taken from your
+        // stores" and quietly dropped it. The lines flow because a raid can now fill six of them.
+        std::vector<std::pair<std::string, cs::Color>> rows;
         for (int i = 0; i < 3; ++i)
             if (raid_.lost[i] > 0)
-                gfx::DrawTextCentered(p, x + w / 2, y + 244 + shown++ * 26, 20,
-                                      std::string(kRes[i]) + "  -" + std::to_string(raid_.lost[i]), RGB(0.95f, 0.6f, 0.45f));
-        if (shown == 0)
-            gfx::DrawTextCentered(p, x + w / 2, y + 244, 20, "nothing - your stores were untouched", RGB(0.7f, 0.92f, 0.7f));
-        if (damagedCount_ > 0)
-            gfx::DrawTextCentered(p, x + w / 2, y + 348, 20,
-                                  std::to_string(damagedCount_) +
-                                      (damagedCount_ == 1 ? " building wrecked - tap it to repair" : " buildings wrecked - tap them to repair"),
-                                  RGB(1.f, 0.72f, 0.45f));
+                rows.push_back({ std::string(kRes[i]) + "  -" + std::to_string(raid_.lost[i]), RGB(0.95f, 0.6f, 0.45f) });
+        if (raid_.gold > 0)
+            rows.push_back({ "Gold  -" + std::to_string(raid_.gold), RGB(1.f, 0.88f, 0.45f) });
+        if (rows.empty())
+            rows.push_back({ "nothing - your stores were untouched", RGB(0.7f, 0.92f, 0.7f) });
         if (raid_.troopsLost > 0)
-            gfx::DrawTextCentered(p, x + w / 2, y + 244 + 78, 20, "Garrison losses: " + std::to_string(raid_.troopsLost) + " infantry", RGB(0.95f, 0.6f, 0.45f));
+            rows.push_back({ "Garrison losses: " + std::to_string(raid_.troopsLost) + " infantry", RGB(0.95f, 0.6f, 0.45f) });
+        if (damagedCount_ > 0)
+            rows.push_back({ std::to_string(damagedCount_) +
+                                 (damagedCount_ == 1 ? " building wrecked - tap it to repair"
+                                                     : " buildings wrecked - tap them to repair"),
+                             RGB(1.f, 0.72f, 0.45f) });
+        // Six lines is the most this card holds above the replay button: tighten the leading and start a
+        // little higher only then, so the common raid keeps exactly the spacing it had.
+        const bool tight = rows.size() > 5;
+        const float step = tight ? 22.f : 26.f;
+        float ry = y + (tight ? 236.f : 244.f);
+        for (const auto& row : rows) {
+            gfx::DrawTextCentered(p, x + w / 2, ry, 20, row.first, row.second);
+            ry += step;
+        }
         Rect r = ReplayRect();
         const bool hot = mx_ >= r.x && mx_ <= r.x + r.w && my_ >= r.y && my_ <= r.y + r.h;
         p.Bevel(r.x, r.y, r.w, r.h, hot ? RGB(1.f, 0.80f, 0.30f) : RGB(0.78f, 0.62f, 0.26f));
