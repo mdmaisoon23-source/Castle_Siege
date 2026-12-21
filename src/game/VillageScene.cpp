@@ -1079,10 +1079,17 @@ private:
         r.percent = (int)std::round(Pct() * 100.f); r.stars = Stars(); r.win = r.stars > 0;
         r.delta = r.stars > 0 ? 10 * r.stars + 5 : -(15 + (int)(h % 11));
         r.hero = Game().hero;
-        for (int i = 0; i < 6; ++i) r.troops[i] = std::max(0, startCounts_[i] - counts_[i]);
+        // Losses are the troops that died, not the troops that walked onto the field: everything still
+        // standing at the end comes home (see the army banking below), so counting the whole deployment
+        // as lost made the result card say "Lost: Infantry x36" over an army that never shrank.
+        int standingByType[kUT] = {};
+        for (const Unit& u : units_) if (u.alive && u.type >= 0 && u.type < kUT) ++standingByType[u.type];
+        auto killed = [&](int t) { return std::max(0, startCounts_[t] - counts_[t] - standingByType[t]); };
+        for (int i = 0; i < 6; ++i) r.troops[i] = killed(i);
         // The Battle Log keeps six troop slots, so the two Dec 19 units are logged with their kin.
-        r.troops[1] += std::max(0, startCounts_[kCross] - counts_[kCross]);
-        r.troops[4] += std::max(0, startCounts_[kRam] - counts_[kRam]);
+        r.troops[1] += killed(kCross);
+        r.troops[4] += killed(kRam);
+        for (int i = 0; i < kUT; ++i) lost_[i] = killed(i);   // the result card shows the same numbers
         // Loot comes out of the enemy's storages: the share of the castle's resource buildings
         // (storehouse counts double) that were destroyed, not just the overall destruction %.
         float storTotal = 0.f, storLost = 0.f;
@@ -1153,9 +1160,7 @@ private:
         // same troops could attack forever; the result panel has always reported the losses.
         for (int i = 0; i < kUT && i < cs::kSaveTroopTypes; ++i) {
             if (i == kKing || i == kMage) continue;
-            int standing = 0;
-            for (const Unit& u : units_) if (u.alive && u.type == i) ++standing;
-            home.army[i] = std::max(0, counts_[i] + standing);
+            home.army[i] = std::max(0, counts_[i] + standingByType[i]);
         }
         home.exists = true;
         cs::SaveGame(home);
@@ -2815,7 +2820,7 @@ private:
             std::string line; int extra = 0;
             for (int i = 0; i < kUT; ++i) {
                 if (i == kKing || i == kMage) continue;
-                const int lost = std::max(0, startCounts_[i] - counts_[i]);
+                const int lost = lost_[i];
                 if (lost <= 0) continue;
                 const std::string part = std::string(St(i).name) + " x" + std::to_string(lost);
                 const std::string cand = line.empty() ? part : line + ", " + part;
@@ -2869,6 +2874,7 @@ private:
     int resDmgLv_ = 0, resHpLv_ = 0;   // University research levels read at battle start
     int troopLvl_[kUT] = {};           // troop level per type, from the player's training buildings
     int startCounts_[kUT] = {};   // snapshot of deployable counts at battle start (for troop losses)
+    int lost_[kUT] = {};          // troops actually killed this fight (deployed minus still standing)
     int sel_ = 0, heroId_[2] = { -1, -1 };
     float heroCd_[2] = { 0, 0 };       // short guard between uses, so one tap fires once
     int   heroCharges_[2] = { 0, 0 };  // ability charges left this battle (wiki: x1 at level 1 up to x4)
