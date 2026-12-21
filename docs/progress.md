@@ -1974,3 +1974,15 @@ showed: without a Home override, back on the castle re-entered Home and merely c
 which is exactly what a dead key looks like. Proved on the x86_64 emulator: home -> BACK -> title -> BACK ->
 launcher (backkeys2.png), the app leaving cleanly. Version bumped to 0.9 2026-12-21b / versionCode 202612212
 because two different builds went up on the same day and the string has to tell them apart.
+
+2026-12-21, the result card that counted every troop sent as lost (pending publish)
+------------------------------------------------------------------------------------
+Found by playing a full battle on the emulator: hero select -> Battle! -> four squads deployed by tapping the
+field -> fast-forward -> VICTORY, 3 stars, 100% destruction, loot banked exactly (+33,180 / +86,899 / +39,500
+food/wood/stone, +110 gold). The card said "Lost: Infantry x36" and the Battle Log records the same, but the
+save's army was still 41 - Finish() banks survivors (counts_ + units still standing), so nothing had been lost.
+Cause: both the card and the log computed startCounts_ - counts_, which is the number DEPLOYED, not the number
+killed. Fix: standingByType[] once in Finish(), killed(t) = startCounts_[t] - counts_[t] - standingByType[t],
+lost_[] member filled from it, the card reads lost_[i], the log uses killed(), and the army write reuses
+standingByType. Not published yet (a workspace rebuild took the Android toolchain and the push credential);
+the fix is committed in the tree and needs one proof before it goes out.
