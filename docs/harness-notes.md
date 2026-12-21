@@ -39,3 +39,15 @@ fresh village and the bad file is still kept.
 Gold and resource figures move while the game runs (villagers produce, raids take), so a purchase or
 an upgrade cost can only be judged by diffing the save around a controlled change, never by a single
 reading.
+
+Toast timing: a click presses on frame f and releases on f+6, and the build renders well under 60 fps on
+this box, so a toast that lasts 2.2 s is already gone by frame 95. Shoot 8-12 frames after the release
+(CS_SHOT_FRAME=f+10) or the message you are trying to photograph will not be there - the first two
+over-capacity shots came back clean for exactly this reason.
+
+CS_TEST_CLICKS syntax is `frame:px,py|frame:px,py`. The first number is the frame, so `"f:988,189"` means
+frame 0 and never fires; write `"60:988,189"` for a press on frame 60.
+
+Army Camp: row TRAIN buttons at x 988, rows at y 189, 245, 301, 357, 413 (Infantry, Archer, Cavalry,
+Templar, Catapult), then Crossbowman 525 and Battering Ram 581. King and Sultan have no TRAIN - they read
+TRAIN IN SHOP. CS_DEBUG_CAP=1 prints "[camp] capacity N (floor .., keep .., barracks .., archery .., stable ..)".

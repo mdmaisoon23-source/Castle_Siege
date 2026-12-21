@@ -2172,3 +2172,21 @@ Defense Log entry matches the card line for line; raidsHeld increments on a held
 Balance note, not a bug: a 2%-destroyed raid that the castle held still cost the whole 23-man infantry
 garrison. The simulation fights the garrison it was given, so this is the raid model's own weighting, not a
 reporting error - the card, the log and the save all say 23.
+
+## 2026-12-22 - Watch replay and a camp that is already over capacity: checked, no change needed
+
+Two areas that were still unproved on the desktop build, both now checked end to end and both sound. No
+code change, so the held build (0.9 2026-12-21k) stands.
+
+- Watch replay of a defence raid: with CS_TEST_REPLAY the Defence replay plays the recorded fight - header
+  "Defence replay - Baron_Voss is attacking", the garrison against the raiders, a running "Castle destroyed"
+  counter and a live "Raiders still in the castle" count - and when it ends it drops back onto the report card
+  with the recorded numbers intact ("YOUR DEFENCE HELD", 2%, Food -2632, Wood -6007, Stone -3307, Gold -2,
+  "Garrison losses: 23 infantry"). The save comes out unchanged apart from `saved`: no wrecked flags, no
+  resource moves, so the replay does not touch the live village. Shots /downloads/defence_replay6.png and
+  /downloads/defence_replay5.png. The counter starting at 0% is the fight's own progress, not a stale record.
+- Army camp already over capacity: a save carrying 421 housing against a capacity of 270 opens the Army
+  screen at "Army 421/270" with a red bar and "OVER by 151", the queue panel repeating "421 / 270" and the
+  provenance line "Keep 1 + Barracks 5 + Archery 7 + Stable 7". Tapping TRAIN then answers with "Camp full -
+  upgrade the Keep or a Barracks for more room", the army line is untouched and nothing is charged.
+  Shot /downloads/army_over_f70.png.
