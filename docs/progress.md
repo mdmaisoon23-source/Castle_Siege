@@ -2736,3 +2736,17 @@ Proved: on the played save, in move mode, a tap on the wall at grid (7,1) - wind
 leave it where it started, so the toggle is not sticky in one direction. Note for anyone repeating it:
 the toggle only reaches the file on the 10 s autosave or when the castle screen is left, and a click
 inside Move mode cannot leave the screen - the MOVE button has to be tapped off first.
+
+## 2026-12-22 - A PvP attack's loot, card against save
+
+The result card's numbers were proved against the save for a campaign battle this evening; the same check
+for a Home ATTACK skirmish was only historical. Run again on a save with room in the stores (8,000 food /
+9,000 wood / 4,000 stone, `looted` zeroed) so the loot could actually be banked:
+
+- card: +40,067 food, +104,939 wood, +47,699 stone, +133 gold, "No troops lost", 100%, three stars,
+  trophies 137 (/downloads/partial_loot2.png)
+- save: `looted 0 0 0` -> `looted 40067 104939 47699`, gold 646 -> 779, trophies 102 -> 137
+
+Card, save and the lifetime `looted` counter agree to the unit. Still unproved: the live estimate shown
+mid-fight against the card of the *same* fight ending short of 100% - the two runs that reached a partial
+state either ran out of the bash call or finished at 100%.
