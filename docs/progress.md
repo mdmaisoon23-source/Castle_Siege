@@ -2458,3 +2458,21 @@ Housekeeping: the local clone's git pack went unreadable partway through this st
 "nothing to commit" while the file on disk was changed). The tree was re-cloned from clone-build at 25bd681,
 the two version edits re-applied and committed as 21627ec, and the branch pushed. Nothing in the source moved
 with it: the fix itself was already on the branch.
+
+## 2026-12-22 - The goal list checked end to end, and two goals relabelled to what they count
+
+The Objectives screen was the one goal-list surface never looked at on its own. Two runs, both photographed:
+a brand-new village (no save) reads 0 / 30 complete with every row unticked and every progress at 1 / 2,
+1 / 4, 1 / 8, 1 / 6, 1 / 2 - the starting levels, once, as they should be (/downloads/goals_fresh2.png);
+a played save reads 13 / 30 complete, and every tick agrees with the file: the Archer Tower at 9 ticks all
+three Fortification tiers, the Mill at 7 ticks the first two and leaves 7 / 8 open, the Stable at 7 ticks all
+three Cavalry tiers, the campaign line's three stars count as one win (1 / 3), looted 21,017 / 229,726 /
+144,982 ticks the wood and stone tiers it has passed and none of the food ones, raids held at 0 ticks nothing,
+gold reads 646 off the save, and progress stops at the number needed (30,000 / 30,000) rather than running
+past it (/downloads/goals_played2.png).
+
+One thing the screen showed that the code had wrong: the two "Bring in the Cavalry" tiers below "Raise the
+Stable to level 2" read "Train cavalry to level 3" and "Train cavalry to level 6", but they measure the
+Stable's level (kStableLevel) - this clone has no per-troop levels to measure, troops are counts. A player
+upgrading his Stable would have watched "Train cavalry" tick itself. The wording now matches the measurement:
+"Raise the Stable to level 3" and "Raise the Stable to level 6". Nothing about when they pay changed.

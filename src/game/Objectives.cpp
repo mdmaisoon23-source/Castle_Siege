@@ -53,8 +53,10 @@ const ObjectiveDef kDefs[kObjectiveCount] = {
     { "Forester", "Raise a Mill to level 8", 6 },
 
     { "Bring in the Cavalry", "Raise the Stable to level 2", 4 },
-    { "Bring in the Cavalry", "Train cavalry to level 3", 8 },
-    { "Bring in the Cavalry", "Train cavalry to level 6", 15 },
+    // These two read the Stable's level (kStableLevel), the way the tier above does: this clone has
+    // no per-troop levels to measure, so the goal says what it actually counts.
+    { "Bring in the Cavalry", "Raise the Stable to level 3", 8 },
+    { "Bring in the Cavalry", "Raise the Stable to level 6", 15 },
 
     { "Scholar", "Research 3 technologies", 2 },
     { "Scholar", "Research 10 technologies", 8 },
