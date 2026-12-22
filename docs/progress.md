@@ -2750,3 +2750,12 @@ for a Home ATTACK skirmish was only historical. Run again on a save with room in
 Card, save and the lifetime `looted` counter agree to the unit. Still unproved: the live estimate shown
 mid-fight against the card of the *same* fight ending short of 100% - the two runs that reached a partial
 state either ran out of the bash call or finished at 100%.
+
+## 2026-12-22 - The publish pipeline re-run with the held fixes in the tree
+
+Nothing was published. The APK pipeline was run end to end on the current tree (both held fixes in it) to
+make sure the next publish is a version bump and nothing else: native build for arm64-v8a, assets, dex,
+zipalign, apksigner with the private release key, `apksigner verify` passing, certificate 99e63b9c, the
+manifest at versionCode 202612228 / "0.9 2026-12-21r", and `lib/arm64-v8a/libmain.so` reading
+"0.9  2026-12-21r". The smoke APK (13,561,954 bytes, sha256 7ba95311...) was deleted afterwards so no
+artifact carrying 21r's version but extra fixes can be mistaken for the release.
