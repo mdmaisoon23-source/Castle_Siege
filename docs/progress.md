@@ -2670,3 +2670,30 @@ reads "0.9  2026-12-21r" (checked by downloading it and reading the exe).
 In it: goals settle on the two-second tick so a goal met on the castle screen pays at once; trophies are counted
 (the save carries `trophies`, the battle banks the log's delta, both HUDs draw it); the ARMY plate is captioned;
 the two Cavalry goals say what they measure.
+
+## 2026-12-22 - Build capacity: the castle could run more builders than the HUD allows
+
+The HUD says "Build Capacity n/4", and every screen that starts a build checks for four. The Build screen's
+check only counted buildings already under construction, and a building bought there is not under construction
+until the castle places it - which happens on the next visit to the castle screen. So a player with nothing
+building could buy row after row in one visit (each purchase saw zero busy builders), come back to the castle,
+and watch all of them start at once: five long builds going up against a HUD that says 4. Old saves can already
+hold more than four waiting, so the placement side needs the cap too, not only the shop.
+
+Fixed: `kBuilderCap` lives in `BuildingData.h` and every check reads it. The Build screen counts waiting
+buildings with the busy ones (`BuildersUsed()`), refuses the fifth purchase with "No builders free (4/4) - place
+what you have bought first", and greys the rows to "BUSY n/4". The castle places only as many as there are
+builders free and leaves the rest waiting in the save ("New building placed - the rest wait for a free builder").
+The castle HUD's "/4" and the upgrade screen's check read the same constant.
+
+Proved, before and after, on a copy of the played fixture with the Keep raised to level 5 so five long builds
+(Archery 1h, Stable 30h, Church 3h, Quarry 12h, Storehouse 2h30m) were on offer:
+
+- before: five purchases in one visit were all accepted (every row back to a green BUILD with "x1" beside it,
+  /downloads/cap6_hud.png), the castle then placed all five, the HUD read "Build Capacity 5/4"
+  (/downloads/cap5of4_home.png) and the save carried five construction timers at once.
+- after: the fifth purchase is refused with the message above and every row reads "BUSY 4/4"
+  (/downloads/cap_fixed_build.png); the castle places four and the save keeps none waiting
+  (`built 0 0 0 0 0 0 0 0 0 0`, four timers). A save that already holds six waiting (the legacy case) places
+  four and leaves `built 0 0 0 0 0 1 0 1 0 0` - the Farm and Quarry wait for a free builder - with the HUD
+  reading 4/4 (/downloads/cap_fixed_legacy.png).

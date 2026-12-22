@@ -5,6 +5,9 @@
 namespace cs {
 
 constexpr int kBuildingCount = 10;
+// Builders a castle has. The Home HUD shows it as "n/4" and every screen that starts a build
+// checks it, so the number lives here once.
+constexpr int kBuilderCap = 4;
 
 struct BuildingDef {
     const char* name;

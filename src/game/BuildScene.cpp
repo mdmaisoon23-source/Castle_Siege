@@ -59,6 +59,18 @@ public:
         return busy;
     }
 
+    // Buildings bought but not placed yet already own a builder: the Home screen starts one the
+    // moment it puts them down. Counting only what is under construction let a player with nothing
+    // building buy every row in one visit and then watch five builds start at once against a HUD
+    // that says 4 - the capacity has to count these too.
+    int PendingBuilds() const {
+        int n = 0;
+        for (int i = 0; i < cs::kSaveBuildTypes; ++i) n += save_.built[i];
+        return n;
+    }
+
+    int BuildersUsed() const { return BusyBuilders() + PendingBuilds(); }
+
     void TryBuild(int i) {
         s_->audio->PlayEvent("ui/click");
         const BuildingDef& d = kBuildings[i];
@@ -69,10 +81,14 @@ public:
         }
         if (AlreadyHave(i)) { msg_ = std::string("You already have the ") + d.name; msgT_ = 2.f; return; }
         if (!CanAfford(d)) { msg_ = std::string("Not enough resources for ") + d.name; msgT_ = 2.f; return; }
-        // check builder capacity
-        int busy = 0;
-        for (const auto& b : save_.buildings) if (b.remaining_secs > 0.f) busy++;
-        if (busy >= 4) { msg_ = "No builders free"; msgT_ = 2.f; return; }
+        // check builder capacity, counting the buildings bought here that are still waiting to be
+        // placed - they own a builder the moment the Home screen puts them down
+        if (BuildersUsed() >= cs::kBuilderCap) {
+            msg_ = std::string("No builders free (" + std::to_string(BuildersUsed()) + "/" +
+                               std::to_string(cs::kBuilderCap) + ") - place what you have bought first");
+            msgT_ = 2.5f;
+            return;
+        }
         res_[0] -= d.costFood; res_[1] -= d.costWood; res_[2] -= d.costStone;
         if (!hasSave_) { save_ = SaveData{}; save_.exists = true; hasSave_ = true; }
         for (int k = 0; k < 3; ++k) save_.resources[k] = res_[k];
@@ -265,12 +281,12 @@ private:
             if (d.costStone > 0) DrawCost(p, row.x + 600, row.y + 12, d.costStone, cc[2]);
             Rect b = BtnRect(i);
             const bool locked = AgeLocked(i);
-            const bool noBuilder = !locked && !AlreadyHave(i) && BusyBuilders() >= 4;
+            const bool noBuilder = !locked && !AlreadyHave(i) && BuildersUsed() >= cs::kBuilderCap;
             bool ok = CanBuy(i) && !noBuilder, hot = Hit(b);
             p.Bevel(b.x, b.y, b.w, b.h, !ok ? RGB(0.40f, 0.40f, 0.42f) : hot ? RGB(0.30f, 0.78f, 0.30f) : RGB(0.20f, 0.62f, 0.22f));
             gfx::DrawTextCentered(p, b.x + b.w / 2, b.y + 6, 20,
                 locked ? ("AGE " + std::to_string(BuildingAgeRequired(i, 1)))
-                       : (AlreadyHave(i) ? "BUILT" : (noBuilder ? "BUSY 4/4" : "BUILD")),
+                       : (AlreadyHave(i) ? "BUILT" : (noBuilder ? ("BUSY " + std::to_string(BuildersUsed()) + "/" + std::to_string(cs::kBuilderCap)) : "BUILD")),
                 ok ? RGB(1, 1, 1) : RGB(0.7f, 0.7f, 0.7f));
             if (save_.built[i] > 0) {
                 // Right-aligned against the food column: at a fixed x it ran into long names

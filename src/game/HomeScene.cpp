@@ -455,10 +455,14 @@ private:
                     if (k.construction_remaining > 0.f) builders_busy_++;
                     cells_.push_back(k);
                 }
-                // buildings bought on the Build screen are placed on free ground, one per type left in the save
+                // buildings bought on the Build screen are placed on free ground, one per type left in the save.
+                // Each one starts a builder, so only as many go up as there are builders free - the rest stay
+                // in the save and are placed on a later visit. Without this a save could open five builds at
+                // once against a HUD that says 4, and the Build screen let you buy them all in one visit.
                 bool placed = false, noRoom = false;
+                int freeBuilders = std::max(0, cs::kBuilderCap - builders_busy_);
                 for (int t = 0; t < cs::kSaveBuildTypes; ++t)
-                    while (save.built[t] > 0) {
+                    while (save.built[t] > 0 && freeBuilders > 0) {
                         int fx = -1, fy = -1;
                         for (int y = 1; y < N - 1 && fx < 0; ++y)
                             for (int x = 1; x < N - 1 && fx < 0; ++x) {
@@ -472,8 +476,10 @@ private:
                         k.construction_total = BuildingUpgradeSeconds(t, 0);
                         k.construction_remaining = k.construction_total;
                         k.is_upgrade = false;
-                        cells_.push_back(k); --save.built[t]; placed = true; ++builders_busy_;
+                        cells_.push_back(k); --save.built[t]; placed = true; ++builders_busy_; --freeBuilders;
                     }
+                int waiting = 0;
+                for (int t = 0; t < cs::kSaveBuildTypes; ++t) waiting += save.built[t];
                 if (placed) {
                     save.buildings.clear();
                     for (auto& c : cells_) {
@@ -482,9 +488,11 @@ private:
                         save.buildings.push_back(sb);
                     }
                     Persist(save);
-                    Toast("New building placed. Use Move to arrange it");
+                    Toast(waiting > 0 ? "New building placed - the rest wait for a free builder"
+                                      : "New building placed. Use Move to arrange it");
                 }
                 else if (noRoom) Toast("No free tile for new building");
+                else if (waiting > 0) Toast("No builder free - the new building waits in Build");
             }
         }
         // all cells are finalized (saved levels + bought buildings), so economy can be recomputed
@@ -1148,7 +1156,7 @@ private:
         // top-centre: build capacity + peace treaty
         DrawIconSp(BUILDING, 360, 34, 34);
         gfx::DrawTextOutlined(p, 384, 12, 18, "Build Capacity", RGB(1, 1, 1));
-        gfx::DrawTextOutlined(p, 384, 36, 22, std::to_string(builders_busy_) + "/4", RGB(1.f, 0.95f, 0.6f));
+        gfx::DrawTextOutlined(p, 384, 36, 22, std::to_string(builders_busy_) + "/" + std::to_string(cs::kBuilderCap), RGB(1.f, 0.95f, 0.6f));
         gfx::DrawTextOutlined(p, 600, 12, 18, "Age", RGB(1, 1, 1));
         gfx::DrawTextOutlined(p, 600, 36, 22, std::to_string(Age()), RGB(1.f, 0.85f, 0.45f));
         if (researchActive_ >= 0 && researchRemaining_ > 0.f) {

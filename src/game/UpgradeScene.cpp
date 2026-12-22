@@ -189,7 +189,7 @@ private:
         SavedBuilding& b = save_.buildings[i];
         if (b.level >= kMaxLevel) { msg_ = "Already at max level"; msgT_ = 2.f; return; }
         if (b.remaining_secs > 0.f) { msg_ = "Already under construction"; msgT_ = 2.f; return; }
-        if (builders_busy_ >= 4) { msg_ = "No builders free"; msgT_ = 2.f; return; }
+        if (builders_busy_ >= cs::kBuilderCap) { msg_ = "No builders free"; msgT_ = 2.f; return; }
         if (AgeGated(i)) {
             msg_ = "Requires Age " + std::to_string(BuildingAgeRequired(b.type, b.level + 1));
             msgT_ = 2.f;
