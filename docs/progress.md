@@ -2658,3 +2658,15 @@ Proved: a save with no trophy line (so 102) fought campaign level 2 through the 
 win - the card's crown badge read 137, the save came back as `trophies 137`, and the next launch's castle HUD
 read 137 (/downloads/trophies_won.png, /downloads/trophies_home.png). Gold read 799 on that launch rather than
 796 because the win took `looted` food past 30,000 and the "Loot 30,000 food" goal paid its 3 gold on entry.
+
+## 2026-12-22 - 21r published
+
+Asset 921763953, CastleSiege-android-arm64-0.9-2026-12-21r.apk, versionCode 202612228, 13,553,762 bytes,
+sha256 13e4add4f82c6cfb270a9f4a332a5bd5098b13bb9debadb15da5cafaf2a0f8ee, certificate 99E63B9C, libmain.so
+reads "0.9  2026-12-21r"; the staged file and the download hash the same. The page opens with 21r, 21q is marked
+superseded, 16 assets with every older one untouched, and the Windows zip the workflow rebuilt on the push also
+reads "0.9  2026-12-21r" (checked by downloading it and reading the exe).
+
+In it: goals settle on the two-second tick so a goal met on the castle screen pays at once; trophies are counted
+(the save carries `trophies`, the battle banks the log's delta, both HUDs draw it); the ARMY plate is captioned;
+the two Cavalry goals say what they measure.
