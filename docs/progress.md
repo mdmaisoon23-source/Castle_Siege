@@ -2414,3 +2414,13 @@ recompute. With a raid due on entry the log reads `[prod] food 85.200 wood 40.20
 twice and then `... damaged 1` after the raid - the recompute now runs with the wreckage counted. That run
 wrecked the Archer Tower at 0,0, which produces nothing, so the rates legitimately stay the same; the repair
 case above is the demonstration of the same mechanism on a producer.
+
+## 2026-12-22 - Repairing a high-level building, and the refusal when the stores are bare
+
+An Archer Tower at level 10 costs 300 food / 200 wood / 100 stone to repair - the same 30 / 20 / 10 per level
+rule, at the top of the ladder - and the repair clears the damage flag in the save
+(`building 0 0 10 0 -1 0.000 0.000 0 1` -> `... 0 0`). With the stores emptied and the save stamped as current
+so no offline catch-up could fill them, the same repair is refused: the panel still reads "Archer Tower Level
+10, Repair 300 / 200 / 100", the stores are not touched, and the building stays wrecked in the file
+(/downloads/repair_no_resources.png). So a wrecked building cannot be repaired for free, and a failed attempt
+does not eat what it could not pay.
