@@ -10,6 +10,11 @@ Release-page text, ready to paste:
   arrives where you earn it.
 - The two Cavalry goals now read "Raise the Stable to level 3" and "Raise the Stable to level 6". They always
   measured the Stable's level; the old wording said "Train cavalry", which nothing in the village could satisfy.
+- Trophies count now. The Attack Log showed +35 for a win while the number beside the crown stayed at 102 for
+  ever, because nothing was keeping score. The win or loss is added to your total, and both the castle and the
+  battle screen show it.
+- The Army button on the castle rail says ARMY. It was the one plate with an icon and no label, sitting right
+  above the CAMPAIGN plate, so tapping what looked like the campaign button opened the army camp.
 
 Proof: a village from no save, the Keep's first upgrade started on the castle screen. Before: Keep Level 2, gold
 500, the next-goal line already on level 5, and `objectives 0` in the save (/downloads/keep_goal_before_fix.png).

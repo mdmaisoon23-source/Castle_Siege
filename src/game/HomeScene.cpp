@@ -492,6 +492,7 @@ private:
         if (villagers_.empty()) SpawnVillagers();
         if (loaded) for (int i = 0; i < 3; ++i) res_[i] = std::clamp(save.resources[i], 0.f, resMax_[i]);
         gold_ = (loaded && save.hasGold) ? save.gold : 500;
+        trophies_ = loaded ? save.trophies : 102;
         pennants_ = loaded ? save.pennants : 0;
         for (int i = 0; i < kResearchN; ++i) researchLv_[i] = loaded ? save.research[i] : 0;
         researchActive_ = loaded ? save.research_active : -1;
@@ -1134,7 +1135,7 @@ private:
         p.Fill(14, 12, 230, 56, RGB(0.05f, 0.07f, 0.12f, 0.45f));
         gfx::DrawTextOutlined(p, 24, 16, 22, "Player_421722", RGB(1, 1, 1));
         DrawIconSp(CROWN, 38, 52, 26);
-        gfx::DrawTextOutlined(p, 58, 40, 24, "102", RGB(1.f, 0.9f, 0.4f));
+        gfx::DrawTextOutlined(p, 58, 40, 24, gfx::FmtInt(trophies_), RGB(1.f, 0.9f, 0.4f));
         DrawIconSp(GOLD, 146, 52, 26);
         gfx::DrawTextOutlined(p, 164, 40, 24, gfx::FmtInt(gold_), RGB(1.f, 0.85f, 0.35f));
         // the same light-blue pennant the shop and campaign headers draw, captioned: unlabelled and red
@@ -1886,6 +1887,7 @@ private:
     int sel_ = -1, hover_ = -1;
     float res_[3] = {}, resMax_[3] = {}, prod_[3] = {};
     int gold_ = 500;   // soft currency: battle rewards, shop spending
+    int trophies_ = 102;   // ladder score, shown next to the crown; won and lost with every battle
     int pennants_ = 0; // campaign currency: paid on first clears
     int researchLv_[kResearchN] = {};
     int researchActive_ = -1;

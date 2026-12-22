@@ -737,6 +737,7 @@ private:
         if (save.exists) {
             for (int i = 0; i < 3; ++i) homeRes_[i] = save.resources[i];
             homeGold_ = save.gold;
+            homeTrophies_ = save.trophies;
         }
         oppValid_ = Game().oppValid && Game().campaignLevel < 0;
         oppTrophies_ = Game().oppTrophies;
@@ -1160,6 +1161,10 @@ private:
             home.resources[i] = std::clamp(cur + (float)r.loot[i], 0.f, bankCap(i, cur));
         }
         home.gold = std::clamp(home.gold + r.loot[3], 0, 1000000);   // gold loot, same one-shot banking
+        // The log has always shown "+35" next to a win, and the castle's crown number was the literal 102
+        // it was born with, so the trophies the game kept announcing were never counted anywhere.
+        home.trophies = std::clamp(home.trophies + r.delta, 0, 1000000000);
+        deltaShown_ = r.delta;
         for (int i = 0; i < 3; ++i)                                  // lifetime totals, for the objectives
             home.looted[i] = std::min(1000000000, home.looted[i] + std::max(0, r.loot[i]));
         if (Game().campaignLevel >= 0) {                             // campaign: record stars, pay pennants on a first clear
@@ -2621,7 +2626,8 @@ private:
         ResourceBar(p, 14, 48, 236, mine[0] / oursMax[0], rt, rb, rk, gfx::FmtInt((int)mine[0]), gfx::FmtInt((int)oursMax[0]), false, kApple);
         ResourceBar(p, 14, 104, 236, mine[1] / oursMax[1], wt, wb, wk, gfx::FmtInt((int)mine[1]), gfx::FmtInt((int)oursMax[1]), false, kWood);
         ResourceBar(p, 14, 160, 236, mine[2] / oursMax[2], st, sb, sk, gfx::FmtInt((int)mine[2]), gfx::FmtInt((int)oursMax[2]), false, kStone);
-        Badge(p, 18, 218, "102", false, false);                  // trophies: the number Home's HUD shows
+        Badge(p, 18, 218, gfx::FmtInt(std::max(0, homeTrophies_ + (over_ ? deltaShown_ : 0))), false, false);
+        // trophies: the same number the castle's HUD shows, plus what this battle just won or lost
         Badge(p, 18, 262, gfx::FmtInt(homeGold_ + (over_ ? goldShown_ : 0)), true, false);
 
         float rx = kCanvasW - 14 - 236 - 30;
@@ -2926,6 +2932,8 @@ private:
     // read "20,998 / Max: 20,998" mid-raid and the Max line was not its storage at all.
     float homeRes_[3] = { 12000.f, 8000.f, 3200.f };
     int homeGold_ = 19;
+    int homeTrophies_ = 102;
+    int deltaShown_ = 0;
     // The matched opponent, captured when the battle starts: Finish() clears Game().oppValid, and reading
     // it live made the beaten castle's stores and trophies flip to the campaign castle's on the result
     // screen - the panel showed a different village than the one just wrecked.

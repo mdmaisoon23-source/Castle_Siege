@@ -2640,3 +2640,21 @@ figures match to the unit.
 (The row reads "369d 17h ago" because the fixture's raid timestamp is a made-up one from last year, not because
 of anything in the game.) Revenge is wired: it rolls an opponent under the raider's name and goes through hero
 select like any other attack; Watch replays that raid back, which was proved earlier.
+
+## 2026-12-22 - Trophies: the log kept announcing them and nothing ever counted them
+
+The Attack Log has always shown a trophy change on every battle (+35 for a three-star win, minus 15 to 25 for a
+loss) and an opponent's trophy count. The player's own count next to the crown was the literal string "102" in
+the castle HUD and the same literal in the battle HUD, and the save had no trophy field at all - so winning
+battles moved a number that never moved. Nothing in the game disagreed with itself loudly enough to notice until
+the log was read against the save.
+
+Fixed: `SaveData` carries `trophies` (102 for a save written before it existed, which is the number the old HUD
+showed anyway), written as its own line and read back with the same tolerance as `gold`; `Finish()` banks
+`r.delta` with the loot; the castle HUD and the battle HUD both draw the real count, the battle one adding the
+battle's own delta while the card is up.
+
+Proved: a save with no trophy line (so 102) fought campaign level 2 through the real buttons to a three-star
+win - the card's crown badge read 137, the save came back as `trophies 137`, and the next launch's castle HUD
+read 137 (/downloads/trophies_won.png, /downloads/trophies_home.png). Gold read 799 on that launch rather than
+796 because the win took `looted` food past 30,000 and the "Loot 30,000 food" goal paid its 3 gold on entry.

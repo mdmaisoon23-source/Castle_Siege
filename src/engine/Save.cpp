@@ -171,6 +171,11 @@ bool LoadOne(SaveData& out, const std::string& path) {
             if ((ss >> tok) && ParseInt(tok, v))
                 out.gold = static_cast<int>(std::clamp<long long>(v, 0, 1000000000));
             out.hasGold = true;
+        } else if (key == "trophies") {
+            long long v = 0;
+            std::string tok;
+            if ((ss >> tok) && ParseInt(tok, v))
+                out.trophies = static_cast<int>(std::clamp<long long>(v, 0, 1000000000));
         } else if (key == "research") {
             long long v;
             std::string tok;
@@ -402,6 +407,7 @@ static bool WriteSaveFile(const SaveData& data, const std::string& path) {
         for (int i = 0; i < kSaveBuildTypes; ++i) out << ' ' << data.built[i];
         out << "\n";
         out << "gold " << data.gold << "\n";
+        out << "trophies " << data.trophies << "\n";
         out << "research";
         for (int i = 0; i < 5; ++i) out << ' ' << data.research[i];
         out << "\n";
