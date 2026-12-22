@@ -2337,3 +2337,17 @@ Worth knowing because of the other half of the check: with the stores already fu
 0 / 0 / 0 / 150, which is right - the win clamps the haul to the room the castle has and the log shows what
 was banked, not what was on offer (/downloads/attack_log.png). No fault either way; the log and the save
 agree in both cases.
+
+## 2026-12-22 - An older save loads, and the Age gates open in order
+
+An old-format save - header "CastleSiegeSave v1", building lines with only gx/gy/level/flip and a seven-number
+army line, none of the newer keys - loads cleanly and is upgraded in place: the village comes up with its 55
+buildings, resources 5,000 / 6,000 / 7,000 (5,381 / 6,157 / 7,082 after a few seconds of production), gold
+300 -> 345, pennants 0 and a fresh 14h 38m treaty as the defaults for the keys it never had, and the file is
+written back as v2 with the army padded to nine numbers. No .bad file, no fall back to a fresh village
+(/downloads/old_format_save.png).
+
+Age gates at Age 3 (Keep level 3): the Build list opens the Storehouse (2,500 wood) and the Church (3,600
+food) while the Quarry still reads AGE 4 and the Stable AGE 5, and Barracks reads BUILT because the village
+already has its one (/downloads/build_age3.png). Together with the Age-2 run this shows the ladder opening in
+order rather than all at once.
