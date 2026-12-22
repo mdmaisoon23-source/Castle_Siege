@@ -1,11 +1,25 @@
-## PENDING for the next build (0.9 2026-12-21c, versionCode 202612213)
+## PENDING for the next build (0.9 2026-12-21r when it is built)
+
+Two fixes are in the tree and not in 21q. Both are small, both are proved on the desktop build.
+
 Release-page text, ready to paste:
-- The result card and the Battle Log counted every troop that walked onto the field as lost, so a won fight
-  could read "Lost: Infantry x36" over an army that never shrank. They now count the troops that actually died;
-  survivors come home, as they always did.
-Proof: desktop harness, same castle, four squads -> VICTORY, card "Lost: Infantry x1", save army 24 -> 23.
-Repro: CS_TEST_LEVEL=1 CS_SIM_STEPS=20 CS_TEST_CLICKS="20:380,470|40:360,520|60:1210,480|80:1060,560"
-CS_WINDOW=1600x720 CS_SHOT_SCENE=battle CS_SHOT_FRAME=300 ./build/CastleSiege
+
+- A goal now pays the moment you meet it. The goal list only settled when the castle screen opened, so a goal
+  met while you were standing there - the Keep finishing an upgrade, a raid you held off - paid nothing until
+  you opened another screen and came back, and the next-goal line had already moved on. That is fixed: the gold
+  arrives where you earn it.
+- The two Cavalry goals now read "Raise the Stable to level 3" and "Raise the Stable to level 6". They always
+  measured the Stable's level; the old wording said "Train cavalry", which nothing in the village could satisfy.
+
+Proof: a village from no save, the Keep's first upgrade started on the castle screen. Before: Keep Level 2, gold
+500, the next-goal line already on level 5, and `objectives 0` in the save (/downloads/keep_goal_before_fix.png).
+After: gold 500 -> 502, `objectives 1`, the line on level 5 (/downloads/keep_goal_after_fix.png). The goal list
+itself was checked end to end: a fresh village reads 0 / 30 with every row at its starting level, a played save
+reads 13 / 30 with every tick, count and clamped progress agreeing with the file (/downloads/goals_fresh2.png,
+/downloads/goals_played2.png).
+
+Repro: CS_WINDOW=1600x720 CS_TEST_CLICKS="700:795,642" CS_TEST_SELECT=19 CS_TEST_PANEL_DO=1
+CS_SHOT=/tmp/k.ppm CS_SHOT_FRAME=1300 ./build/CastleSiege, with no save file in save/.
 
 ## Published in the 2026-12-21 build (asset 915576453, sha256 9d5f1564, versionCode 202612212, "0.9 2026-12-21b")
 - The phone's back button works: it used to do nothing at all. Back on the title leaves the game, back on the
