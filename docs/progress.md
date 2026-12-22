@@ -2628,3 +2628,15 @@ The purchase: gold 646 -> 496 (the 150 the row asked) and the save's research ti
 run had used. Closing the game there and opening it again: the research carried on by itself and the save came
 back as `research 1 0 0 0 0` with `researchtimer -1` and gold still 496 - so the timer survives a restart, the
 level lands once, and nothing is charged twice.
+
+## 2026-12-22 - The Defense Log against the save
+
+The log reached through its own plate (LOG): two tabs, Defense Log selected, and one row for the raid in the
+fixture - "Your defense lost! 34%" with two of three stars lit, the attacker VagueCrib69147, x5 infantry lost,
+food 1,280 / wood 860 / stone 0 / gold 40, and Revenge and Watch on the right (/downloads/defense_log.png). The
+save's raid line is `raid 1766000000 34 2 0 1280 860 0 40 2 3 5 ...`, so percent 34, stars 2, and all four loot
+figures match to the unit.
+
+(The row reads "369d 17h ago" because the fixture's raid timestamp is a made-up one from last year, not because
+of anything in the game.) Revenge is wired: it rolls an opponent under the raider's name and goes through hero
+select like any other attack; Watch replays that raid back, which was proved earlier.
