@@ -4,10 +4,37 @@ This box cannot run an Android emulator (no /dev/kvm, 1.98 GB RAM, and emulator 
 start an image below 2560 MB), so nothing below has been seen running on Android. Each item says what
 is proved today and what the phone-side proof would be.
 
+## On the phone, in order (about five minutes)
+
+Install 0.9 2026-12-21m over whatever is on the phone. The save carries over; nothing needs deleting.
+
+1. **It opens.** Tap the icon: the title art comes up, PLAY takes you to the castle. If it closes on
+   the icon tap, that is the first thing to know about.
+2. **The build is the new one.** Gear on the title (or Settings from the castle): the small line at the
+   bottom of the panel must read **0.9 2026-12-21m**. If it reads an older letter, the install did not
+   take and nothing else on this list means anything yet.
+3. **The village looks right.** Buildings sit on their tiles, no black boxes, no missing sprites; the
+   resource bars at the top show your numbers and the Peace Treaty counts down.
+4. **Touch feels right.** Drag to pan the castle, pinch to zoom in and out, tap a building to open its
+   panel, back button goes up a level instead of closing the app.
+5. **A raid lands while you are playing.** Leave the castle screen open for a couple of minutes with
+   the treaty out: the raid report should come up on its own (this is the fix in 21m; before it, a raid
+   only ever arrived when the app was restarted).
+6. **Watch a raid back.** On a raid report, tap "Watch replay": the fight plays, and when it ends the
+   castle must look exactly as it did before - same buildings, same resources.
+7. **Import a save.** Settings, IMPORT SAVE, pick a castle.sav you have exported. It should either load
+   that village or refuse it cleanly with a message; a crash or a silent nothing is what we need to
+   know about.
+
+If any step misbehaves, a screenshot plus which step is enough - the phone's own files and app-kill
+behaviour are the parts this box cannot imitate.
+
+## The technical version
+
 1. **The app launches at all.** No arm64 build has ever been run on hardware. Proof needed: it opens
    to the title screen and PLAY reaches the village.
 2. **Settings shows the version.** The version string is compiled in (src/game/Version.h) and read back
-   from the built APK, but never displayed on a device.
+   from the built APK, but never displayed on a device. In 21m it must read 0.9 2026-12-21m.
 3. **The import plumbing.** The gate itself is proved headlessly (docs/import-guard.md), but the
    Android side is not: the picker handing over the URI, the copy to castle.sav.incoming, the JNI call
    `nativeSaveParses` reaching libmain.so, the Toast, and the restart. A wrong JNI wiring would show up
