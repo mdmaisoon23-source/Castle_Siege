@@ -2476,3 +2476,19 @@ Stable to level 2" read "Train cavalry to level 3" and "Train cavalry to level 6
 Stable's level (kStableLevel) - this clone has no per-troop levels to measure, troops are counts. A player
 upgrading his Stable would have watched "Train cavalry" tick itself. The wording now matches the measurement:
 "Raise the Stable to level 3" and "Raise the Stable to level 6". Nothing about when they pay changed.
+
+## 2026-12-22 - A goal met on the castle screen paid nothing until the player left it
+
+The goal list pays the first time a goal is met, but the check only ran when the castle screen opened
+(`SettleObjectives()` in `OnEnter`). A goal met while standing there - the Keep finishing its upgrade, a raid
+being held off - was skipped by the next-goal line, which only shows goals still open, and the gold waited
+until the player left the screen and came back. The first thing a new player does is upgrade the Keep, and
+level 1 -> 2 is 45 game seconds (0.3 real), so this is the very first goal they meet: the Keep reached level 2,
+the line jumped straight to "Advance the Keep to level 5  2 / 5", and the 2 gold for level 2 never arrived
+(/downloads/keep_goal_before_fix.png: Keep Level 2, gold 500; the save after that run had `objectives 0`).
+
+Fixed by settling on the same two-second tick that refreshes the next-goal line, skipped while a building is
+being dragged so a settle cannot write the layout out from under a drag. Same run after the fix: gold 500 ->
+502, `objectives 1` in the save, Keep Level 2, and the line on "Advance the Keep to level 5  2 / 5"
+(/downloads/keep_goal_after_fix.png). The gold is paid the moment the goal is met, on the screen where it is
+met.

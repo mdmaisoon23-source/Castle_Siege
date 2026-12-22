@@ -199,7 +199,15 @@ public:
         if (raidCheckT_ >= 30.f) { raidCheckT_ = 0.f; MaybeRaid(); }
         toastT_ = std::max(0.f, toastT_ - dt);
         nextT_ -= dt;
-        if (nextT_ <= 0.f) { nextT_ = 2.f; RefreshNextObjective(); }
+        if (nextT_ <= 0.f) {
+            nextT_ = 2.f;
+            // A goal met while he is standing here - an upgrade finishing, a raid held off - has to pay
+            // now. Settling only when the castle screen opens meant the next-goal line skipped it and the
+            // gold waited until he left the screen and came back: the Keep reached level 2, the line moved
+            // on to level 5, and the 2 gold for level 2 never arrived.
+            if (drag_ < 0) SettleObjectives();
+            RefreshNextObjective();
+        }
         mx_ = in.mouseX; my_ = in.mouseY;
         UpdateTouch(in);
         // resources trickle in from farms / mills / quarries (spec-driven per building level)
