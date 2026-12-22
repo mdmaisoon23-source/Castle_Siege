@@ -2604,3 +2604,14 @@ buildings, campaign stars, objectives, looted totals and the raid list are byte-
 
 So the idle loop is quiet: production clamps at the caps instead of drifting past them, no phantom raid fires
 with the treaty out, no timer creeps into the save, and nothing rewrites the fields it has no business in.
+
+## 2026-12-22 - Buying a crate in the Shop, through the buttons
+
+A castle with 5,000 / 5,000 / 5,000 in the stores and 646 gold: castle, SHOP, BUY on the Food Crate row. The save
+afterwards reads gold 646 -> 546 and food 5,000 -> 11,816 (the 5,000 crate plus the production of the run), wood
+5,000 -> 5,856 and stone 5,000 -> 5,392 from production alone - so the crate cost exactly its 100 gold and put
+exactly its 5,000 food in.
+
+The screen itself agrees: the header reads Gold 546, the footer "You have Food 11,816 / Wood 5,856 / Stone 5,392"
+matches the save to the unit, and Merchant's Cart at 600 gold has its BUY plate dimmed because 546 will not cover
+it (/downloads/shop_food_crate.png).
