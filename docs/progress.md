@@ -2504,3 +2504,22 @@ a type - Farm, Mill, Lumber Camp, Quarry, Storehouse - use the real wiki table.
 
 Worth knowing, not a bug: every wall is its own row on that screen (the layout has thirty of them), so the list
 is wall-heavy at the top and the real buildings are further down. The real game groups walls.
+
+## 2026-12-22 - The result card's loot, against the save, on a won campaign battle
+
+One controlled run: a played castle with its stores knocked down to 5,000 / 5,000 / 5,000, campaign level 1
+(already three-starred), fought with CS_TEST_LEVEL=1 CS_SIM_STEPS=20 through the usual deploy clicks. The card
+read VICTORY, three stars, Destruction 100%, +21,017 food, +54,805 wood, +25,440 stone, +150 gold, "No troops
+lost"; the castle's own bars behind it read 26,017 / 59,805 / 30,440 and 796 gold, and the enemy's bars read
+25,687 / 66,983 / 31,094 (/downloads/loot_card.png).
+
+The save agrees to the unit: resources 5,000 / 5,000 / 5,000 -> 26,017 / 59,805 / 30,440, `looted` 21,017 /
+229,726 / 144,982 -> 42,034 / 284,531 / 170,422, gold 646 -> 796. The enemy's remaining bars are their stores
+minus exactly what the card took (46,705 - 21,017 = 25,688, 121,789 - 54,805 = 66,984, 56,535 - 25,440 =
+31,095, each a unit off from the truncation). The campaign line stays at three stars and the pennants stay at
+three, so re-clearing a cleared level pays no second first-clear bonus.
+
+Worth knowing: while the fight is running the panel's loot is an estimate (45% of the castle's stores times the
+destruction percentage) and the card replaces it with what the storage-based share actually banks when the
+fight ends. At 100% destruction, as here, the two agree; below that the live numbers can move when the card
+appears.
