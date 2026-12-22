@@ -2351,3 +2351,15 @@ Age gates at Age 3 (Keep level 3): the Build list opens the Storehouse (2,500 wo
 food) while the Quarry still reads AGE 4 and the Stable AGE 5, and Barracks reads BUILT because the village
 already has its one (/downloads/build_age3.png). Together with the Age-2 run this shows the ladder opening in
 order rather than all at once.
+
+## 2026-12-22 - Home ATTACK: the hero screen and a matched opponent you can reroll
+
+ATTACK from the castle opens "Select your heroes for battle!" - the hero cards by civilization with the locked
+ones marked I / II / III, one hero selected (Heroes Selected: 1/1), and a footer that names the next raid and
+what is in it: "Next raid: LadyMorgana, 2,577 trophies, stores 47,880 food / 125,400 wood / 57,000 stone / 159
+gold" (/downloads/attack_opponent.png). Those stores are not the campaign's fixed 46,705 / 121,789 / 56,535, so
+this is a generated opponent rather than a campaign castle.
+
+"Find another" rerolls it on the spot, free: the next frame reads "Next raid: Baron_Voss, 2,065 trophies,
+stores 50,820 food / 133,100 wood / 60,500 stone / 169 gold" (/downloads/attack_findanother.png). So the player
+sees who he is about to hit and what he can carry off before committing, and can look for a fatter castle.
