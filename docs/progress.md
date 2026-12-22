@@ -2536,3 +2536,16 @@ Level 6 with one infantry squad deployed is a DEFEAT at 0% destruction before an
 first: "Lost: Infantry x3"), so there was nothing partial to measure (/downloads/loot_partial.png). The
 estimate-versus-card question stands as written above: the panel's mid-fight numbers are an estimate the card
 replaces, and at anything below 100% destruction they can differ.
+
+## 2026-12-22 - Attacking with an empty army, and the way back out
+
+The first thing a new player can do wrong is tap ATTACK before training anything, and the game already handles
+it: the battle screen comes up with "NO TROOPS IN YOUR ARMY - You cannot attack without troops. Train them on the
+Army page, then load them here and pick your target.", with TRAIN TROOPS and BACK TO CASTLE
+(/downloads/attack_no_troops.png). TRAIN TROOPS opens the Army Camp, which reads "Army 0/110" with every TRAIN
+button live and the capacity line "Keep 1 + Barracks 1 + Archery 1 + Stable 1" - so the level-1 village can
+still train its full starting 110 troops and nothing about the level-1 fix closed that door
+(/downloads/attack_no_troops_train.png).
+
+The click path was Home ATTACK -> hero select -> BATTLE -> the dialog, so the guard sits where a player meets it
+rather than at the door of the hero page.
