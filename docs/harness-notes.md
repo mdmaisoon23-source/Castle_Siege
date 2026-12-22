@@ -51,3 +51,24 @@ frame 0 and never fires; write `"60:988,189"` for a press on frame 60.
 Army Camp: row TRAIN buttons at x 988, rows at y 189, 245, 301, 357, 413 (Infantry, Archer, Cavalry,
 Templar, Catapult), then Crossbowman 525 and Battering Ram 581. King and Sultan have no TRAIN - they read
 TRAIN IN SHOP. CS_DEBUG_CAP=1 prints "[camp] capacity N (floor .., keep .., barracks .., archery .., stable ..)".
+
+## A whole PvP attack, headlessly (proved 21:49)
+
+The Home ATTACK button is reachable with clicks alone; no touch drag is needed to deploy.
+
+    DISPLAY=:N CS_WINDOW=1600x720 CS_SHOT_SCENE=home CS_SIM_STEPS=6 \
+      CS_TEST_CLICKS="200:238,650|320:800,655|380:320,560|410:380,600|440:250,480|470:1300,600|500:1350,500|530:1250,400" \
+      CS_SHOT=/tmp/pvp.ppm CS_SHOT_FRAME=900 timeout 100 ./build/CastleSiege
+
+- Home ATTACK is window 238,650; the hero screen's Battle! is 800,655; each later click is a deploy tap on
+  open ground outside the walls (press sets dragOK_, release deploys the selected squad, and the slot
+  selected at battle start is Infantry). Squads are 9/8/6/1 per tap, and the 0.28 s deploy gap means
+  clicks ~30 frames apart never collide.
+- **Do not click before frame ~150 on the Home screen**: the first frames are still starting up and the
+  release is lost. 200 is safe. The hero screen also ignores clicks until it has been up 0.4 s.
+- CS_SIM_STEPS=6 runs the 4m40s clock out in about 500 frames, which is what makes a full fight fit in
+  one bash call.
+- The run that proved it: VICTORY, 3 stars, 100% destruction, "Storage full - the rest was left behind",
+  +179 gold, "No troops lost"; the save moved gold 646 -> 825 and trophies 102 -> 137, the army was
+  untouched, and battlelog.txt gained `1 100 3 35 3016 <when> VagueCrib69147 ... 179` - the same 35
+  trophies and 179 gold the card showed.
