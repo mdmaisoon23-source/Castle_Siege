@@ -2567,3 +2567,16 @@ The Campaign screen itself, reached through the real button: ten levels by name 
 REPLAY), River Crossing (ATTACK), Stone Watch through The Citadel (LOCKED) - with gold 646 and pennants 3 in the
 header and the footer "Clear a level to unlock the next one. A first clear pays 3 pennants."
 (/downloads/campaign_screen.png).
+
+## 2026-12-22 - The campaign loop through the real buttons
+
+The campaign had only ever been driven by CS_TEST_LEVEL, which jumps straight into a battle. This run used the
+buttons: castle, CAMPAIGN, ATTACK on row 2 (River Crossing), hero select, BATTLE, deploy four squads.
+
+- The card: VICTORY, three stars, Destruction 100%, "Storage full - the rest was left behind" over +150 gold and
+  "No troops lost" - the honest message for a castle already sitting at 292,500 / 667,500 / 367,500
+  (/downloads/campaign_level2_card.png).
+- The save: gold 646 -> 796, campaign 3 0 -> 3 3, pennants 3 -> 6 (the first clear's three). `looted` did not move,
+  which is right: the stores were full, so nothing was banked, and that line counts what was banked.
+- Back on the Campaign screen: level 2 now reads three stars and REPLAY, level 3 (Stone Watch) has become
+  ATTACK, 4-10 stay LOCKED, and the header reads gold 796 / pennants 6 (/downloads/campaign_after_win.png).
