@@ -2325,3 +2325,15 @@ Not proved, and why: turning a wall in Move mode. The code path is a tap that fl
 "Turned", and the flip is written by the next SaveLayout, but the harness has no wall tile-to-pixel map (the
 only known anchor is the farm at 2,1 from the drag test) and two attempts at computing a wall's screen point
 missed the tile. Worth a phone check rather than more guessing here.
+
+## 2026-12-22 - The Attack Log records what was actually banked
+
+Fought level 3 with the sim and then opened the log's second tab: the entry reads "Victory!, 100%, three
+stars, +35 trophies", the opponent and their trophies, the loot bars and the time, with "Fight again" on the
+right (/downloads/attack_log2.png). The numbers match the save exactly - stores at 1,000 each went to 22,017 /
+55,805 / 26,440 and the log line carries 21017 / 54805 / 25440 / 150 gold.
+
+Worth knowing because of the other half of the check: with the stores already full the same fight logged
+0 / 0 / 0 / 150, which is right - the win clamps the haul to the room the castle has and the log shows what
+was banked, not what was on offer (/downloads/attack_log.png). No fault either way; the log and the save
+agree in both cases.
