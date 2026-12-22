@@ -2308,3 +2308,20 @@ Shop at full stores: with food, wood and stone all at their caps, BUY on the Foo
 Title screen: it is the original key art with one PLAY plate and the settings gear - there is no separate
 continue/new-game, PLAY opens the saved village and a first run with no save file builds one (already proved
 end to end). Shot /downloads/title_screen.png.
+
+## 2026-12-22 - Leaving a battle, and a full crew of builders
+
+Leaving a fight: the leave question now has a face - "Leave the battle? / The troops you have deployed stay
+lost, and the raid ends here." with KEEP FIGHTING and LEAVE (/downloads/battle_leave_dialog.png). LEAVE runs
+the real settle: the result panel reads "DEFEAT, Destruction 0%, No loot taken, No troops lost", the army
+line is untouched because nothing had been deployed, and the campaign line is unchanged, which is what a
+zero-star finish should do (/downloads/battle_after_leave.png).
+
+Builders: with four buildings already under construction the Upgrade list marks those rows "Building - 21s
+left" and a fifth UPGRADE answers "No builders free" and charges nothing - resources 292,500 / 667,500 /
+367,500 before and after (/downloads/builders_busy.png).
+
+Not proved, and why: turning a wall in Move mode. The code path is a tap that flips the tile and toasts
+"Turned", and the flip is written by the next SaveLayout, but the harness has no wall tile-to-pixel map (the
+only known anchor is the farm at 2,1 from the drag test) and two attempts at computing a wall's screen point
+missed the tile. Worth a phone check rather than more guessing here.
