@@ -2391,3 +2391,14 @@ Proved with a save at 1,000 / 1,000 / 1,000: intact, it fills to 292,500 / 667,5
 with the damage flag set on every farm, mill, lumberyard and quarry in the base layout, food and stone stay at
 1,000 / 1,000 while wood still climbs to 167,246 from the one Mill the fixture bought later and did not mark
 (building 1 4, type 4) - so production now follows the buildings that are actually standing, one at a time.
+
+## 2026-12-22 - Repairing a wrecked building restarts its production (21o)
+
+The 21n change stopped wrecked buildings producing, but repairing one did not recompute the economy: the
+building looked fixed and stayed silent until the app was restarted. DoRepair now calls RecomputeEconomy on the
+spot.
+
+Proved with every producer wrecked and the stores at 1,000: repairing the farm at 1,1 charges 210 / 140 / 70 and
+food goes 1,000 -> 790 (the cost) and then climbs again, 1,021.995 by the time the run ends, while stone stays
+at 930 and the untouched Mill keeps adding wood (/downloads/repair_restarts.png). Before this the same run sat
+at exactly 790.

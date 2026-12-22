@@ -642,6 +642,9 @@ private:
         for (int i = 0; i < 3; ++i) if (res_[i] < cost[i]) { Toast("Not enough resources to repair"); return; }
         for (int i = 0; i < 3; ++i) res_[i] -= cost[i];
         c.damaged = false;
+        // A repaired building has to start earning again on this frame: production is a sum worked out by
+        // RecomputeEconomy, and without this the building looked fixed but stayed silent until a restart.
+        RecomputeEconomy();
         SaveLayout();
         Toast(std::string(NameOf(c.c)) + " repaired");
     }
