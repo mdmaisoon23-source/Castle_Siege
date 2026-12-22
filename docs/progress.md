@@ -2372,3 +2372,10 @@ With Sharpened Blades at level 4 and 5,000 gold, the list offers the last level 
 nothing (/downloads/research_max.png), while the other four lines still show their own prices and times
 (150 / 25s, 200 / 50s, 200 / 50s, 250 / 1m 15s). So the ladder is capped where it says it is and a maxed line
 cannot eat gold.
+
+## 2026-12-22 - Heroes at their cap
+
+With both heroes at level 5 and 20 pennants in hand, the Hall of Heroes reads "Level 5 / 5" on both rows with
+grey MAXED buttons, and tapping the King answers "King is fully trained" without spending a pennant - 20
+before and after (/downloads/hero_max.png). The cap matches the +18%-a-level promise the line sells: five
+levels is where it stops.
