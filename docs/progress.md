@@ -2523,3 +2523,16 @@ Worth knowing: while the fight is running the panel's loot is an estimate (45% o
 destruction percentage) and the card replaces it with what the storage-based share actually banks when the
 fight ends. At 100% destruction, as here, the two agree; below that the live numbers can move when the card
 appears.
+
+## 2026-12-22 - A walk through the screens on the current tree, after the goal-settle change
+
+The settle change touched the castle screen's update loop, so a plain walk: a village from no save, GOALS, back,
+UPGRADE, back, SHOP, back. Every screen opened and came back to the castle with the village and the save
+untouched - gold 500, objectives 0, the next-goal line still on "Advance the Keep to level 2  1 / 2", stores
+still producing (/downloads/smoke_tree.png). No crash, no lost state.
+
+Also tried, and not proved: a battle stopped part-way to compare the live loot estimate with the final card.
+Level 6 with one infantry squad deployed is a DEFEAT at 0% destruction before anything lands (the squad dies
+first: "Lost: Infantry x3"), so there was nothing partial to measure (/downloads/loot_partial.png). The
+estimate-versus-card question stands as written above: the panel's mid-fight numbers are an estimate the card
+replaces, and at anything below 100% destruction they can differ.
