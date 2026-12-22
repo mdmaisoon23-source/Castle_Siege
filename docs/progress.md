@@ -2492,3 +2492,15 @@ being dragged so a settle cannot write the layout out from under a drag. Same ru
 502, `objectives 1` in the save, Keep Level 2, and the line on "Advance the Keep to level 5  2 / 5"
 (/downloads/keep_goal_after_fix.png). The gold is paid the moment the goal is met, on the screen where it is
 met.
+
+## 2026-12-22 - The Upgrade screen on a brand-new village
+
+Checked right after the level-1 fix, because the screen lists levels and costs straight off the save. A village
+from no save at all opens it on rows that all read Lv 1 with a live UPGRADE button and 100 / 100 / 50 for the
+base-layout pieces (Archer Tower, Wall, Gate, Farm) - no stale level-7 rows, no 825,000 costs, and nothing on
+the list is gated away from a player at Age 1 (/downloads/upgrade_screen_fresh.png). Base-layout pieces carry
+no type index, so their price is the legacy estimate (100 x level food and wood, 50 x level stone); pieces with
+a type - Farm, Mill, Lumber Camp, Quarry, Storehouse - use the real wiki table.
+
+Worth knowing, not a bug: every wall is its own row on that screen (the layout has thirty of them), so the list
+is wall-heavy at the top and the real buildings are further down. The real game groups walls.
