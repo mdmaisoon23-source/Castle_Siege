@@ -1,30 +1,30 @@
-## PENDING for the next build (0.9 2026-12-21r when it is built)
+## PENDING for the next build (0.9 2026-12-21s when it is built)
 
-Two fixes are in the tree and not in 21q. Both are small, both are proved on the desktop build.
+Two fixes are in the tree and not in 21r. Both are proved on the desktop build; nothing is published.
 
 Release-page text, ready to paste:
 
-- A goal now pays the moment you meet it. The goal list only settled when the castle screen opened, so a goal
-  met while you were standing there - the Keep finishing an upgrade, a raid you held off - paid nothing until
-  you opened another screen and came back, and the next-goal line had already moved on. That is fixed: the gold
-  arrives where you earn it.
-- The two Cavalry goals now read "Raise the Stable to level 3" and "Raise the Stable to level 6". They always
-  measured the Stable's level; the old wording said "Train cavalry", which nothing in the village could satisfy.
-- Trophies count now. The Attack Log showed +35 for a win while the number beside the crown stayed at 102 for
-  ever, because nothing was keeping score. The win or loss is added to your total, and both the castle and the
-  battle screen show it.
-- The Army button on the castle rail says ARMY. It was the one plate with an icon and no label, sitting right
-  above the CAMPAIGN plate, so tapping what looked like the campaign button opened the army camp.
+- You can no longer get more than four buildings going at once. The castle says "Build Capacity n/4", but the
+  Build screen only counted buildings already under construction - and a building you buy there is not under
+  construction until the castle screen places it. So with nothing being built you could buy every row in one
+  visit, and coming back to the castle started them all at once. Now a building waiting to be placed counts
+  against the four: the rows read "BUSY 4/4" and the fifth purchase says "No builders free (4/4) - place what
+  you have bought first". The castle places at most four and the rest wait in the save for a free builder.
+- A save file from an older build no longer opens at level 1. The castle restored a save's buildings only when
+  the file held at least as many as the layout has; a shorter one opened on a fresh level-1 village and the
+  next save wrote that over the file. Now it matches the buildings it does hold by position, keeps their
+  levels, and says "Save from an older build - your buildings were restored by position". Playing cannot
+  produce such a file - it is the IMPORT SAVE path that could hand one over.
 
-Proof: a village from no save, the Keep's first upgrade started on the castle screen. Before: Keep Level 2, gold
-500, the next-goal line already on level 5, and `objectives 0` in the save (/downloads/keep_goal_before_fix.png).
-After: gold 500 -> 502, `objectives 1`, the line on level 5 (/downloads/keep_goal_after_fix.png). The goal list
-itself was checked end to end: a fresh village reads 0 / 30 with every row at its starting level, a played save
-reads 13 / 30 with every tick, count and clamped progress agreeing with the file (/downloads/goals_fresh2.png,
-/downloads/goals_played2.png).
-
-Repro: CS_WINDOW=1600x720 CS_TEST_CLICKS="700:795,642" CS_TEST_SELECT=19 CS_TEST_PANEL_DO=1
-CS_SHOT=/tmp/k.ppm CS_SHOT_FRAME=1300 ./build/CastleSiege, with no save file in save/.
+Proof: a played save with the Keep at Age 5, five long builds on offer. Before: five purchases accepted, the
+castle started all five and the HUD read "Build Capacity 5/4" (/downloads/cap5of4_home.png). After: the fifth
+is refused with the message above and every row reads "BUSY 4/4" (/downloads/cap_fixed_build.png), four place
+and none wait; a save already holding six waiting places four and leaves two, HUD at 4/4
+(/downloads/cap_fixed_legacy.png). Short save: the played save cut to its first 40 building lines opened at
+Max 150,800 with every level ignored (/downloads/short_save.png); after the fix the storage levels come back
+(Max 167,900 / 218,300 / 367,500) with the toast (/downloads/short_save_fixed.png) and leaving the castle
+rewrites the file to 54 pieces with those levels. Regressions: a 55-piece save still restores by index (Max
+292,500 / 667,500) and buy-then-place still places four with four builders busy.
 
 ## Published in the 2026-12-21 build (asset 915576453, sha256 9d5f1564, versionCode 202612212, "0.9 2026-12-21b")
 - The phone's back button works: it used to do nothing at all. Back on the title leaves the game, back on the
