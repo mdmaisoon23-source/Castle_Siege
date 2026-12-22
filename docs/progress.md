@@ -2697,3 +2697,27 @@ Proved, before and after, on a copy of the played fixture with the Keep raised t
   (`built 0 0 0 0 0 0 0 0 0 0`, four timers). A save that already holds six waiting (the legacy case) places
   four and leaves `built 0 0 0 0 0 1 0 1 0 0` - the Farm and Quarry wait for a free builder - with the HUD
   reading 4/4 (/downloads/cap_fixed_legacy.png).
+
+## 2026-12-22 - A save with fewer buildings than the layout opened at level 1
+
+The castle screen restores the save's buildings by index, and it only did that when the save held at
+least as many pieces as today's layout (54). A save with fewer - an export from an older build, or any
+file whose building list is short - skipped the restore entirely: the castle opened on the default
+layout at level 1 with every upgrade gone (Max 150,800 food instead of 292,500), and the first save
+wrote that over the player's file. Nothing said anything, so the loss was silent.
+
+Fixed: when the save holds fewer pieces than the layout, its buildings are matched to the map by grid
+position instead of by index, so the levels, flips, damage and running timers it does hold come back;
+pieces it never had stay at level 1, and the player is told once ("Save from an older build - your
+buildings were restored by position"). Bought-but-unplaced buildings now go through one shared
+`PlaceBoughtBuildings()` used by both paths. The normal path (save at least as long as the layout) is
+untouched.
+
+Proved with a copy of the played save cut down to its first 40 building lines:
+
+- before: Age 1, Max 150,800 / 151,600 / 79,500 - every saved level ignored (/downloads/short_save.png).
+- after: Max 167,900 / 218,300 / 367,500 (the storage the saved pieces carry), the toast shown
+  (/downloads/short_save_fixed.png), and on leaving the castle the file is repaired to 54 pieces with
+  the restored levels (sum of levels 238 -> 252, the extra 14 at level 1).
+- regressions: a 55-piece save still restores by index (Max 292,500 / 667,500), and buy-then-place still
+  places four buildings with four builders busy and nothing left waiting.

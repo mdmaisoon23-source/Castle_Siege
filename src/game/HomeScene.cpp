@@ -455,45 +455,42 @@ private:
                     if (k.construction_remaining > 0.f) builders_busy_++;
                     cells_.push_back(k);
                 }
-                // buildings bought on the Build screen are placed on free ground, one per type left in the save.
-                // Each one starts a builder, so only as many go up as there are builders free - the rest stay
-                // in the save and are placed on a later visit. Without this a save could open five builds at
-                // once against a HUD that says 4, and the Build screen let you buy them all in one visit.
-                bool placed = false, noRoom = false;
-                int freeBuilders = std::max(0, cs::kBuilderCap - builders_busy_);
-                for (int t = 0; t < cs::kSaveBuildTypes; ++t)
-                    while (save.built[t] > 0 && freeBuilders > 0) {
-                        int fx = -1, fy = -1;
-                        for (int y = 1; y < N - 1 && fx < 0; ++y)
-                            for (int x = 1; x < N - 1 && fx < 0; ++x) {
-                                bool free = true;
-                                for (auto& o : cells_) if (x < o.gx + o.n && x + 1 > o.gx && y < o.gy + o.n && y + 1 > o.gy) { free = false; break; }
-                                if (free) { fx = x; fy = y; }
-                            }
-                        if (fx < 0) { noRoom = true; break; }
-                        Cell k = MakeBuilt(t, fx, fy); k.depth = fx + fy + 1.f;
-                        // newly bought buildings start under construction and occupy a builder
-                        k.construction_total = BuildingUpgradeSeconds(t, 0);
-                        k.construction_remaining = k.construction_total;
-                        k.is_upgrade = false;
-                        cells_.push_back(k); --save.built[t]; placed = true; ++builders_busy_; --freeBuilders;
-                    }
-                int waiting = 0;
-                for (int t = 0; t < cs::kSaveBuildTypes; ++t) waiting += save.built[t];
-                if (placed) {
-                    save.buildings.clear();
+            } else {
+                // A save written by an older build can hold fewer pieces than today's layout. Matching by
+                // index would put its levels on the wrong buildings, and skipping the restore - which is
+                // what this used to do - opened the castle at level 1 with every upgrade gone, and the
+                // first save then wrote that over the player's file. Match what it does hold by grid
+                // position, and add the pieces it bought the same way the normal path does.
+                for (const cs::SavedBuilding& b : save.buildings) {
+                    if (b.type >= 0) continue;                        // bought: added below
                     for (auto& c : cells_) {
-                        cs::SavedBuilding sb{ c.gx, c.gy, c.level, c.flip ? 1 : 0, c.type };
-                        sb.remaining_secs = c.construction_remaining; sb.total_secs = c.construction_total; sb.is_upgrade = c.is_upgrade;
-                        save.buildings.push_back(sb);
+                        if (c.gx != b.gx || c.gy != b.gy) continue;
+                        c.flip = b.flip != 0;
+                        c.level = std::clamp(b.level, 1, kMaxLevel);
+                        c.construction_remaining = b.remaining_secs;
+                        c.construction_total = b.total_secs;
+                        c.damaged = b.damaged != 0;
+                        c.is_upgrade = b.is_upgrade;
+                        if (c.construction_remaining > 0.f) builders_busy_++;
+                        break;
                     }
-                    Persist(save);
-                    Toast(waiting > 0 ? "New building placed - the rest wait for a free builder"
-                                      : "New building placed. Use Move to arrange it");
                 }
-                else if (noRoom) Toast("No free tile for new building");
-                else if (waiting > 0) Toast("No builder free - the new building waits in Build");
+                for (const cs::SavedBuilding& b : save.buildings) {
+                    if (b.type < 0 || b.type >= cs::kSaveBuildTypes) continue;
+                    Cell k = MakeBuilt(b.type, b.gx, b.gy);
+                    k.flip = b.flip != 0; k.level = std::clamp(b.level, 1, kMaxLevel);
+                    k.construction_remaining = b.remaining_secs;
+                    k.construction_total = b.total_secs;
+                    k.damaged = b.damaged != 0;
+                    k.is_upgrade = b.is_upgrade;
+                    if (k.construction_remaining > 0.f) builders_busy_++;
+                    cells_.push_back(k);
+                }
+                oldLayoutSave_ = true;
+                Toast("Save from an older build - your buildings were restored by position");
+                toastT_ = 8.f;
             }
+            PlaceBoughtBuildings(save);
         }
         // all cells are finalized (saved levels + bought buildings), so economy can be recomputed
         RecomputeEconomy();
@@ -707,6 +704,47 @@ private:
         builders_busy_++;
         SaveLayout();
         Toast(std::string(NameOf(c.c)) + " upgrade started");
+    }
+
+    // Buildings bought on the Build screen are placed on free ground, one per type left in the save.
+    // Each one starts a builder, so only as many go up as there are builders free - the rest stay in
+    // the save and are placed on a later visit. Without this a save could open five builds at once
+    // against a HUD that says 4, and the Build screen let you buy them all in one visit.
+    void PlaceBoughtBuildings(cs::SaveData& save) {
+        bool placed = false, noRoom = false;
+        int freeBuilders = std::max(0, cs::kBuilderCap - builders_busy_);
+        for (int t = 0; t < cs::kSaveBuildTypes; ++t)
+            while (save.built[t] > 0 && freeBuilders > 0) {
+                int fx = -1, fy = -1;
+                for (int y = 1; y < N - 1 && fx < 0; ++y)
+                    for (int x = 1; x < N - 1 && fx < 0; ++x) {
+                        bool free = true;
+                        for (auto& o : cells_) if (x < o.gx + o.n && x + 1 > o.gx && y < o.gy + o.n && y + 1 > o.gy) { free = false; break; }
+                        if (free) { fx = x; fy = y; }
+                    }
+                if (fx < 0) { noRoom = true; break; }
+                Cell k = MakeBuilt(t, fx, fy); k.depth = fx + fy + 1.f;
+                // newly bought buildings start under construction and occupy a builder
+                k.construction_total = BuildingUpgradeSeconds(t, 0);
+                k.construction_remaining = k.construction_total;
+                k.is_upgrade = false;
+                cells_.push_back(k); --save.built[t]; placed = true; ++builders_busy_; --freeBuilders;
+            }
+        int waiting = 0;
+        for (int t = 0; t < cs::kSaveBuildTypes; ++t) waiting += save.built[t];
+        if (placed) {
+            save.buildings.clear();
+            for (auto& c : cells_) {
+                cs::SavedBuilding sb{ c.gx, c.gy, c.level, c.flip ? 1 : 0, c.type };
+                sb.remaining_secs = c.construction_remaining; sb.total_secs = c.construction_total; sb.is_upgrade = c.is_upgrade;
+                save.buildings.push_back(sb);
+            }
+            Persist(save);
+            Toast(waiting > 0 ? "New building placed - the rest wait for a free builder"
+                              : "New building placed. Use Move to arrange it");
+        }
+        else if (noRoom) Toast("No free tile for new building");
+        else if (waiting > 0) Toast("No builder free - the new building waits in Build");
     }
 
     Cell MakeBuilt(int t, int gx, int gy) {
@@ -1884,6 +1922,7 @@ private:
     float t_ = 0, mx_ = 0, my_ = 0, peace_ = 0, toastT_ = 0, saveT_ = 0, raidCheckT_ = 0;
     std::string toast_;
     int builders_busy_ = 0;
+    bool oldLayoutSave_ = false;   // the save held fewer pieces than today's layout; restored by position
     float saveWarnT_ = 0.f;   // rate-limits the "could not save" toast
     // The training queue, carried here as well as on the Army screen: troops have to keep training while
     // you are building, fighting or away from the game, not only while the Army screen is open.
