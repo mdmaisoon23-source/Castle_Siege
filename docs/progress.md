@@ -2445,3 +2445,16 @@ draw order changes. Rebuilt and re-ran a village from no save at all: the farm p
 and objectives stay 0 (/downloads/fresh_village_level1.png). Nothing else in the code selects a sprite or
 a rule by level, so the change moves numbers only - production, storage, upgrade costs and the defence
 that a raid resolves against.
+
+## 2026-12-22 - 21q published: a new village starts at level 1
+
+Asset 919821216, CastleSiege-android-arm64-0.9-2026-12-21q.apk, versionCode 202612227, 13,553,762 bytes,
+sha256 c552b49560abfe55d3d0b9b0e280af1e55bf957ec5998471fd4ff2addad5b2de, certificate 99E63B9C, libmain.so
+reads "0.9  2026-12-21q". Verified by downloading the asset back and hashing it (the local build and the
+download match) and by reading the version string out of the downloaded library. The page now opens with 21q
+and 21p is marked superseded; all fourteen older assets are untouched.
+
+Housekeeping: the local clone's git pack went unreadable partway through this step (`git add` reported
+"nothing to commit" while the file on disk was changed). The tree was re-cloned from clone-build at 25bd681,
+the two version edits re-applied and committed as 21627ec, and the branch pushed. Nothing in the source moved
+with it: the fix itself was already on the branch.
