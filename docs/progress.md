@@ -2549,3 +2549,21 @@ still train its full starting 110 troops and nothing about the level-1 fix close
 
 The click path was Home ATTACK -> hero select -> BATTLE -> the dialog, so the guard sits where a player meets it
 rather than at the door of the hero page.
+
+## 2026-12-22 - The Army button had no label, and the Campaign screen
+
+Looking for the campaign screen, a click on the plate that reads "CAMPAIGN" opened the Army Camp instead. The
+cause: the left rail stacks back, LOG, MOVE, ARMY, CAMPAIGN, ATTACK, and the ARMY plate is drawn with its icon
+only - no caption - while the CAMPAIGN plate sits directly beneath it with a small caption inside its own plate.
+So the icon plate at the top read as the button the caption under it named. The BUILD plate had exactly this
+problem once and was captioned for the same reason ("the one button that starts a build was the only one you
+had to guess at"); the Army plate had been missed.
+
+Fixed by captioning it the way the rest of the rail is captioned: the icon moves up to y + 30 at 44px and "ARMY"
+sits at y + 60 inside the plate (/downloads/rail_army_label.png). The rail now reads LOG, MOVE, ARMY, CAMPAIGN,
+ATTACK with a label on every plate.
+
+The Campaign screen itself, reached through the real button: ten levels by name - Border Raid (three stars,
+REPLAY), River Crossing (ATTACK), Stone Watch through The Citadel (LOCKED) - with gold 646 and pennants 3 in the
+header and the footer "Clear a level to unlock the next one. A first clear pays 3 pennants."
+(/downloads/campaign_screen.png).

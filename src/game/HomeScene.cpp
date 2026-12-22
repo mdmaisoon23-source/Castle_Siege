@@ -1204,7 +1204,10 @@ private:
           }
           gfx::DrawTextCentered(p, gx, goalsR_.y + 60, 16, "GOALS", RGB(1, 1, 1)); }
         StoneButton(p, armyR_, armyHot_);
-        DrawIconSp(ARMY, armyR_.x + armyR_.w / 2, armyR_.y + armyR_.h / 2, 56);
+        // Captioned like the rest of the rail. The icon alone had no label, and the CAMPAIGN caption sits
+        // directly under this plate, so the army button read as the campaign button.
+        DrawIconSp(ARMY, armyR_.x + armyR_.w / 2, armyR_.y + 30, 44);
+        gfx::DrawTextCentered(p, armyR_.x + armyR_.w / 2, armyR_.y + 60, 14, "ARMY", RGB(1, 1, 1));
         // battle log (scroll icon) and move-mode (four arrows) buttons
         StoneButton(p, logR_, logHot_);
         { // captioned inside the plate like the right rail: above the plate, the caption sat under the
