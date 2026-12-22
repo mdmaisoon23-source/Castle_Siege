@@ -2721,3 +2721,18 @@ Proved with a copy of the played save cut down to its first 40 building lines:
   the restored levels (sum of levels 238 -> 252, the extra 14 at level 1).
 - regressions: a 55-piece save still restores by index (Max 292,500 / 667,500), and buy-then-place still
   places four buildings with four builders busy and nothing left waiting.
+
+## 2026-12-22 - Turning a wall in Move mode, proved headlessly
+
+Move mode's wall turn was on the "cannot be checked on this box" list because there was no tile-to-pixel
+map to aim at. There is: the isometric projection is `sx = 640 + (gx-gy)*49`, `sy = 88 + (gx+gy)*33.5` in
+design space (the 88 is the clamped camera offset, not kOY=128), and a click in a 1600x720 window is
+`design + 160` in x. `CS_DEBUG_DRAG=1` prints what a press picked up, which is how the offset was found
+in three probes.
+
+Proved: on the played save, in move mode, a tap on the wall at grid (7,1) - window 1100,400 - logs
+`[drag] pick W at 7,1` and a drop on the same tile, and the save's flip for that building goes
+`building 7 1 6 1 -1` -> `building 7 1 6 0 -1` once the screen is left (SaveLayout). Four taps in a row
+leave it where it started, so the toggle is not sticky in one direction. Note for anyone repeating it:
+the toggle only reaches the file on the 10 s autosave or when the castle screen is left, and a click
+inside Move mode cannot leave the screen - the MOVE button has to be tapped off first.
