@@ -2363,3 +2363,12 @@ this is a generated opponent rather than a campaign castle.
 "Find another" rerolls it on the spot, free: the next frame reads "Next raid: Baron_Voss, 2,065 trophies,
 stores 50,820 food / 133,100 wood / 60,500 stone / 169 gold" (/downloads/attack_findanother.png). So the player
 sees who he is about to hit and what he can carry off before committing, and can look for a fatter castle.
+
+## 2026-12-22 - University at its top level
+
+With Sharpened Blades at level 4 and 5,000 gold, the list offers the last level for 750 gold (150 x (4+1)) and
+25 real seconds; buying it took the gold to 4,250 and finishing it cost 3 more (4,247), with the save landing on
+`research 5 0 0 0 0`. At level 5 the row reads "Lv 5/5, MAX LEVEL" with a grey MAX button and a click charges
+nothing (/downloads/research_max.png), while the other four lines still show their own prices and times
+(150 / 25s, 200 / 50s, 200 / 50s, 250 / 1m 15s). So the ladder is capped where it says it is and a maxed line
+cannot eat gold.
