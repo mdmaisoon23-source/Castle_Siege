@@ -2615,3 +2615,16 @@ exactly its 5,000 food in.
 The screen itself agrees: the header reads Gold 546, the footer "You have Food 11,816 / Wood 5,856 / Stone 5,392"
 matches the save to the unit, and Merchant's Cart at 600 gold has its BUY plate dimmed because 546 will not cover
 it (/downloads/shop_food_crate.png).
+
+## 2026-12-22 - Research started, carried across a restart, and finished
+
+The University driven by its own buttons: castle, RESEARCH, RESEARCH on the Sharpened Blades row. The screen
+lists the five lines with their levels, gold costs and times - Lv 0/5, 150 gold, 25s for the first two, 50s for
+the harvest and milling lines, 1m 15s for Stonecutting - over the footer "Each level adds +5% to the listed
+effect. Research runs while you play." (/downloads/research_done.png).
+
+The purchase: gold 646 -> 496 (the 150 the row asked) and the save's research timer line becomes
+`researchtimer 0 2282.454 3600.000` - line 0 running, 2282 of its 3600 spec seconds left after the seconds the
+run had used. Closing the game there and opening it again: the research carried on by itself and the save came
+back as `research 1 0 0 0 0` with `researchtimer -1` and gold still 496 - so the timer survives a restart, the
+level lands once, and nothing is charged twice.
