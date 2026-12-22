@@ -607,6 +607,12 @@ private:
         for (int i = 0; i < 3; ++i) prod_[i] *= ResearchMultiplier(researchLv_[kProdResearch[i]]);
         // the Shop and the battle loot bank clamp against the same caps the HUD calls "Max"
         for (int i = 0; i < 3; ++i) Game().storageMax[i] = resMax_[i];
+        if (std::getenv("CS_DEBUG_PROD")) {
+            int n = 0;
+            for (const Cell& c : cells_) if (c.damaged) ++n;
+            std::fprintf(stderr, "[prod] food %.3f wood %.3f stone %.3f caps %.0f %.0f %.0f damaged %d\n",
+                         prod_[0], prod_[1], prod_[2], resMax_[0], resMax_[1], resMax_[2], n);
+        }
     }
 
     static constexpr int kMaxLevel = 10;
@@ -1323,6 +1329,9 @@ private:
             const size_t at = (size_t)((long long)k * (long long)targets.size() / dmgCount);
             cells_[targets[std::min(at, targets.size() - 1)]].damaged = true;
         }
+        // The wrecked cells were marked after Build() had already summed production, so without this the
+        // buildings the raid just wrecked would keep earning for the rest of the session.
+        RecomputeEconomy();
         SaveLayout();
         damagedCount_ = 0;
         for (const Cell& c : cells_) if (c.damaged) ++damagedCount_;

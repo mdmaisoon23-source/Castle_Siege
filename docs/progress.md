@@ -2402,3 +2402,15 @@ Proved with every producer wrecked and the stores at 1,000: repairing the farm a
 food goes 1,000 -> 790 (the cost) and then climbs again, 1,021.995 by the time the run ends, while stone stays
 at 930 and the untouched Mill keeps adding wood (/downloads/repair_restarts.png). Before this the same run sat
 at exactly 790.
+
+## 2026-12-22 - The raid's own wreckage has to stop earning too (21p)
+
+21o made a repair recompute production, but a raid marks its damage after Build() has already summed the
+economy, so the buildings that raid just wrecked kept earning for the rest of the session. MaybeRaid now
+recomputes once the damage is in place.
+
+Evidence: a new dev hook (CS_DEBUG_PROD=1) prints the production sum, the caps and the damaged count at every
+recompute. With a raid due on entry the log reads `[prod] food 85.200 wood 40.200 stone 18.400 ... damaged 0`
+twice and then `... damaged 1` after the raid - the recompute now runs with the wreckage counted. That run
+wrecked the Archer Tower at 0,0, which produces nothing, so the rates legitimately stay the same; the repair
+case above is the demonstration of the same mechanism on a producer.
