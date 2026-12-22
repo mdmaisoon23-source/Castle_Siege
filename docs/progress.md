@@ -2424,3 +2424,24 @@ so no offline catch-up could fill them, the same repair is refused: the panel st
 10, Repair 300 / 200 / 100", the stores are not touched, and the building stays wrecked in the file
 (/downloads/repair_no_resources.png). So a wrecked building cannot be repaired for free, and a failed attempt
 does not eat what it could not pay.
+
+## 2026-12-22 - A brand-new village opened at levels 3-9, and paid itself 45 gold on the second launch
+
+Found while checking the NEXT tracker in the castle header. `HomeScene::Build()` fills every base-layout
+cell from one aggregate initialiser, and a per-tile hash - `3 + Hash01(gx * 17 + gy * 5) * 7` - was landing
+in the `level` field instead of the depth jitter it reads like. The Keep was the only piece the layout
+reset (`case 'K': k.level = 1`), so a first-run village had a level-1 Keep (Age 1) and every other
+building at level 3-9: the farm panel opened on "Farm / Level 7 / Cost 825,000", the store house alone put
+the food cap at 292,500, and the walls and towers a new player raids with were level 3-9 too.
+
+The objective check reads levels out of the save, so the first launch (no save yet, so levels 1) paid
+nothing, and the second launch paid eight objectives at once - Fortification x3, Forester x2, Cavalry x3,
+45 gold - for buildings the player never touched: gold 500 -> 545, objectives 0 -> 3832
+(/downloads/fresh_village_farm2.png, and the farm panel in that same shot still reads Level 7).
+
+Fixed by giving the base layout level 1 and keeping depth as it was (`gx + gy + 1.f`), so nothing about
+draw order changes. Rebuilt and re-ran a village from no save at all: the farm panel now reads
+"Farm / Level 1 / Cost 400", the caps are 150,800 / 151,600 / 79,500, and on the relaunch gold stays 500
+and objectives stay 0 (/downloads/fresh_village_level1.png). Nothing else in the code selects a sprite or
+a rule by level, so the change moves numbers only - production, storage, upgrade costs and the defence
+that a raid resolves against.

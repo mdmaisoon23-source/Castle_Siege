@@ -353,7 +353,12 @@ private:
             for (int gx = 0; gx < N; ++gx) {
                 char c = L[gy][gx];
                 if (used[gy][gx]) continue;
-                Cell k{ c, gx, gy, 1, WALL, 1.f, false, 3 + (int)(gfx::Hash01(gx * 17 + gy * 5) * 7), gx + gy + 1.f };
+                // Level 1 for every base-layout piece: this is a new castle, and the starting village is
+                // where the player begins. A per-tile hash used to land in the level field here, so a
+                // brand-new village opened with its farms, mills, towers and store house at levels 3-9 -
+                // "Farm Level 7, Cost 825,000" on the first screen, caps in the hundreds of thousands,
+                // and on the second launch eight objectives (45 gold) paid themselves off those levels.
+                Cell k{ c, gx, gy, 1, WALL, 1.f, false, 1, gx + gy + 1.f };
                 bool edgeH = (gy == 0 || gy == N - 1);
                 switch (c) {
                 case 'W': k.sp = WALL; k.mult = 1.0f; k.vs = 0.5f; k.flip = !edgeH; break;
