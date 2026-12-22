@@ -591,7 +591,10 @@ private:
         for (auto& c : cells_) {
             if (!c.is_upgrade && c.construction_remaining > 0.f) continue; // new build: nothing until done
             int type = c.type >= 0 ? c.type : TypeForChar(c.c);
-            int pr = BuildingProductionResource(type);
+            // A wrecked building is rubble on the screen and costs gold to repair, so it must not keep
+            // filling the stores while it sits there - only production stops, its storage still counts, so
+            // a wrecked Storehouse never cuts the stock the castle already holds.
+            int pr = c.damaged ? -1 : BuildingProductionResource(type);
             if (pr >= 0) prod_[pr] += BuildingProductionPerSecond(type, c.level);
             if (c.c == 'O') resMax_[0] += SiloFoodStorage(c.level); // Silo is village-only, no type index
             else {

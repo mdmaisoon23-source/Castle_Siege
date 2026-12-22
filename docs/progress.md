@@ -2379,3 +2379,15 @@ With both heroes at level 5 and 20 pennants in hand, the Hall of Heroes reads "L
 grey MAXED buttons, and tapping the King answers "King is fully trained" without spending a pennant - 20
 before and after (/downloads/hero_max.png). The cap matches the +18%-a-level promise the line sells: five
 levels is where it stops.
+
+## 2026-12-22 - A wrecked building stops producing (21n)
+
+RecomputeEconomy added up every cell's production without looking at the damage flag, so a farm the raiders
+had wrecked - drawn as rubble, with a repair bill on its panel - went on filling the stores. The fix skips
+damaged cells for production only; their storage still counts, so a wrecked Storehouse can never cut the stock
+the castle already holds (the same rule as the 21j banking fix).
+
+Proved with a save at 1,000 / 1,000 / 1,000: intact, it fills to 292,500 / 667,500 / 367,500 within seconds;
+with the damage flag set on every farm, mill, lumberyard and quarry in the base layout, food and stone stay at
+1,000 / 1,000 while wood still climbs to 167,246 from the one Mill the fixture bought later and did not mark
+(building 1 4, type 4) - so production now follows the buildings that are actually standing, one at a time.
