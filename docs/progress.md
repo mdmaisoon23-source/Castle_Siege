@@ -2580,3 +2580,17 @@ buttons: castle, CAMPAIGN, ATTACK on row 2 (River Crossing), hero select, BATTLE
   which is right: the stores were full, so nothing was banked, and that line counts what was banked.
 - Back on the Campaign screen: level 2 now reads three stars and REPLAY, level 3 (Stone Watch) has become
   ATTACK, 4-10 stay LOCKED, and the header reads gold 796 / pennants 6 (/downloads/campaign_after_win.png).
+
+## 2026-12-22 - A save that cannot be written says so, instead of losing the session
+
+The one failure mode that costs a player a whole evening is a game that cannot write its save folder and never
+mentions it - an unzipped copy under Program Files, a read-only drive, a full disk. Proved here by making the
+save path impossible to create (the save directory replaced by a plain file, so every write fails): the castle
+screen comes up with a red banner across the top reading "Saving failed - move the game to a folder it can write
+to, or the next launch loses this session", the toast "Could not save - the game can't write to its save
+folder", and the build's own log line `[save] write failed` (/downloads/save_write_failed.png). The game keeps
+playing; it just tells the truth about the session.
+
+The write path itself is two-generation safe: the save is written to a temp file and closed, the previous save is
+copied to castle.sav.bak, then the old file is removed and the temp renamed into place - so a run that dies
+between the remove and the rename still loads from the .bak (recovery from .bak was proved earlier today).
