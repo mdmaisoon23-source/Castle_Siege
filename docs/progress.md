@@ -2594,3 +2594,13 @@ playing; it just tells the truth about the session.
 The write path itself is two-generation safe: the save is written to a temp file and closed, the previous save is
 copied to castle.sav.bak, then the old file is removed and the temp renamed into place - so a run that dies
 between the remove and the rename still loads from the .bak (recovery from .bak was proved earlier today).
+
+## 2026-12-22 - 110 seconds left alone on the castle screen
+
+The castle screen with nothing touched, a played save (stores at 292,500 / 667,500 / 367,500, gold 646, army
+98/270, treaty out), run for one minute fifty. The save afterwards differs in exactly two lines: `peace`
+52,670.000 -> 52,563.703 (the 106 seconds that passed) and `saved` (the new timestamp). Resources, gold, army,
+buildings, campaign stars, objectives, looted totals and the raid list are byte-identical.
+
+So the idle loop is quiet: production clamps at the caps instead of drifting past them, no phantom raid fires
+with the treaty out, no timer creeps into the save, and nothing rewrites the fields it has no business in.
